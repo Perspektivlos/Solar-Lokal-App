@@ -222,8 +222,14 @@ async def collect_live(cfg: Dict[str, Any]) -> Dict[str, Any]:
     pv_power = pv_ac_power + pv_dc_power
     grid_power = shelly.get("total_power", 0) or 0
 
-    trucki_bp = trucki.get("battery_power", 0) or 0
-    battery_discharge_w = max(0.0, -trucki_bp)
+    trucki_bp = trucki.get("battery_power")
+    ac_display = trucki.get("ac_display_w")
+    if ac_display is not None:
+        battery_discharge_w = max(0.0, float(ac_display))
+    elif trucki_bp is not None:
+        battery_discharge_w = max(0.0, -float(trucki_bp))
+    else:
+        battery_discharge_w = 0.0
     battery_charge_w = max(0.0, pv_dc_power)
     battery_net = battery_charge_w - battery_discharge_w
 
@@ -256,4 +262,6 @@ async def collect_live(cfg: Dict[str, Any]) -> Dict[str, Any]:
         },
     }
     result["phase2"] = build_phase2_model(result)
+    result["legacy_summary"] = result["summary"]
+    result["summary"] = result["phase2"]["summary"]
     return result

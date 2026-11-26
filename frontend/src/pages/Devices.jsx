@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { getConfig, putConfig, getDeviceInfo, discoverDevice, discoverAll, getSmartShuntPhase2Live } from "../lib/api";
 import IntroCard from "../components/IntroCard";
 import AlarmSettings from "../components/AlarmSettings";
@@ -124,6 +124,8 @@ export default function Devices() {
   const [discovering, setDiscovering] = useState({});
   const [discoveringAll, setDiscoveringAll] = useState(false);
   const [phase2Live, setPhase2Live] = useState(null);
+  const [phase2Error, setPhase2Error] = useState("");
+  const [phase2Loading, setPhase2Loading] = useState(true);
   const { pref: motionPref, setPref: setMotionPref } = useMotion();
 
   useEffect(() => { getConfig().then(setCfg); }, []);
@@ -134,12 +136,16 @@ export default function Devices() {
       setInfo(map);
     }).catch(() => {});
   }, []);
-  useEffect(() => {
-    let active = true;
-    const load = () => getSmartShuntPhase2Live().then((value) => { if (active) setPhase2Live(value); }).catch(() => {});
-    load(); const timer = setInterval(load, 5000);
-    return () => { active = false; clearInterval(timer); };
+  const loadPhase2 = useCallback(async () => {
+    setPhase2Loading(true);
+    try { setPhase2Live(await getSmartShuntPhase2Live()); setPhase2Error(""); }
+    catch { setPhase2Error("SmartShunt-Livedaten konnten nicht geladen werden."); }
+    finally { setPhase2Loading(false); }
   }, []);
+  useEffect(() => {
+    loadPhase2(); const timer = setInterval(loadPhase2, 5000);
+    return () => clearInterval(timer);
+  }, [loadPhase2]);
 
   if (!cfg) return <div className="font-mono text-sm text-white/55">Lade Konfiguration...</div>;
 
@@ -223,6 +229,8 @@ export default function Devices() {
         </div>
       </div>
 
+      {phase2Error && <div role="alert" className="glass border-l-[3px] border-l-red-400 p-4 flex flex-wrap items-center justify-between gap-3" data-testid="devices-phase2-error"><span className="text-sm text-red-200">{phase2Error}</span><button type="button" onClick={loadPhase2} data-testid="devices-phase2-retry" className="btn-neo px-3 py-2 font-mono text-[10px] uppercase">Erneut laden</button></div>}
+      {phase2Loading && !phase2Live && <div className="glass p-5 font-mono text-xs text-white/40" data-testid="devices-phase2-loading">SmartShunt-Livedaten werden geladen…</div>}
       {phase2Live && <Phase2Devices live={phase2Live} diagnosticsPath="/diagnose" />}
 
       {/* Demo Mode */}

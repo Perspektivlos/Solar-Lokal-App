@@ -1,6 +1,6 @@
 /* Vier große Geräte-KPI-Karten (SCADA-Control-Room-Look) – ersetzen die
  * bisherige 6-Kachel-LCD-Leiste. Werte kommen aus dem Live-/Today-Payload.
- * Karten: Solar PV · Batterie 48V · Hausverbrauch · Stromnetz. */
+ * Karten: Solar PV · SmartShunt Batterie DC · Hausverbrauch · Stromnetz. */
 import { Sun, BatteryCharging, Home, Cable } from "lucide-react";
 import { COLOR, formatNum } from "./solar-ui";
 import { HOYMILES_NOMINAL_W, VICTRON_PEAK_W, mpptPeakW, utilizationPercent } from "../lib/mppt";
@@ -149,7 +149,7 @@ export default function DeviceCards({ live, today, display }) {
       ],
     },
     {
-      testid: "device-card-battery", accent: COLOR.battery, icon: BatteryCharging, title: "Batterie 48V", desc: labels.battery,
+      testid: "device-card-battery", accent: COLOR.battery, icon: BatteryCharging, title: "SmartShunt · Batterie DC", desc: labels.battery,
       badge: { label: known(batterySoc) ? `${formatNum(batterySoc, 0)} % SoC` : "Nicht verfügbar", color: COLOR.battery },
       bigValue: signedPower(battery), bigUnit: "W", bigPercent: batterySoc, percentLabel: "SoC", bigNote: `${battState} · ${smartshunt?.status || "unavailable"}`,
       rows: [

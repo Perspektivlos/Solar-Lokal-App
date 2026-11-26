@@ -17,6 +17,19 @@ FIELDS = {'pv_kwh', 'consumption_kwh', 'grid_import_kwh', 'grid_export_kwh',
           'battery_discharge_kwh', 'pv_direct_kwh', 'battery_to_house_kwh',
           'pv_export_kwh', 'battery_export_kwh', 'battery_discharge_charge_pct',
           'round_trip_pct', 'measurement_available', 'sample_count', 'measured_duration_s'}
+FIELDS.update({
+    'phase2_measurement_available', 'battery_dc_charge_kwh', 'battery_dc_discharge_kwh',
+    'inverter_ac_output_kwh', 'pv_ac_kwh', 'mppt_dc_kwh', 'house_ac_kwh',
+    'phase2_grid_import_kwh', 'phase2_grid_export_kwh',
+    'battery_dc_measurement_available', 'battery_dc_measured_duration_s',
+    'inverter_ac_measurement_available', 'pv_ac_measurement_available',
+    'mppt_dc_measurement_available', 'house_ac_measurement_available',
+    'grid_measurement_available', 'source_note',
+})
+BOOL_FIELDS = {'measurement_available', 'phase2_measurement_available',
+               'battery_dc_measurement_available', 'inverter_ac_measurement_available',
+               'pv_ac_measurement_available', 'mppt_dc_measurement_available',
+               'house_ac_measurement_available', 'grid_measurement_available'}
 
 
 @pytest.mark.parametrize('params', [{}, {'day_offset': 0}, {'day_offset': 1}])
@@ -25,8 +38,9 @@ def test_today_public_contract(params):
     assert response.status_code == 200
     data = response.json()
     assert set(data) == FIELDS
-    assert isinstance(data['measurement_available'], bool)
-    assert all(isinstance(v, (int, float)) and v >= 0 for k, v in data.items() if k != 'measurement_available')
+    assert all(isinstance(data[key], bool) for key in BOOL_FIELDS)
+    assert isinstance(data['source_note'], str)
+    assert all(isinstance(v, (int, float)) and v >= 0 for k, v in data.items() if k not in BOOL_FIELDS | {'source_note'})
     print(params, data)
 
 
@@ -35,9 +49,10 @@ def test_today_public_default_matches_zero():
     explicit = requests.get(f'{BASE_URL}/api/today', params={'day_offset': 0}, timeout=30).json()
     assert set(default) == set(explicit) == FIELDS
     # Poller can add one snapshot between requests; allow only one sample's drift.
-    for field in FIELDS - {'measurement_available'}:
+    for field in FIELDS - BOOL_FIELDS - {'source_note'}:
         assert abs(default[field] - explicit[field]) <= (5 if field.endswith('_w') else 1)
-    assert default['measurement_available'] == explicit['measurement_available']
+    for field in BOOL_FIELDS:
+        assert default[field] == explicit[field]
 
 
 @pytest.mark.parametrize('offset', [0, 1])

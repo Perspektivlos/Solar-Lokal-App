@@ -1,0 +1,42 @@
+[
+  [
+    "1920 offline AC node/card/pct all modes",
+    true
+  ],
+  [
+    "1920 offline inspector no fabricated AC zero",
+    true
+  ],
+  [
+    "1920 missing AC dashes and genuine zero preserved",
+    true
+  ],
+  [
+    "390 offline AC node/card/pct all modes",
+    true
+  ],
+  [
+    "390 offline inspector no fabricated AC zero",
+    true
+  ],
+  [
+    "390 missing AC dashes and genuine zero preserved",
+    true
+  ],
+  [
+    "Devices initial503 visible alert + retry restores panel",
+    true
+  ],
+  [
+    "Devices refresh503 marks retained data and recovers",
+    true
+  ],
+  [
+    "Diagnose Phase1 503 keeps audit/alarms and working local probe",
+    true
+  ],
+  [
+    "Diagnose intro documents11 checks/5 devices including retention",
+    true
+  ]
+]

@@ -27,7 +27,9 @@ def test_demo_nominal_and_live_balance():
     assert s['pv_power'] == pytest.approx(s['pv_ac_power'] + s['pv_dc_power'], abs=0.11)
     assert s['battery_power'] == pytest.approx(s['battery_charge_w'] - s['battery_discharge_w'], abs=0.11)
     assert s['grid_power'] == data['shelly']['total_power']
-    assert s['battery_soc'] == data['trucki']['soc']
+    assert s['battery_soc'] == data['smartshunt']['soc_pct']
+    assert s['battery_power'] == data['smartshunt']['power_w']
+    assert s['inverter_ac_power_w'] == data['phase2']['inverter_ac']['output_w']
     assert all(math.isfinite(s[k]) for k in ('pv_power', 'grid_power', 'battery_power'))
 
 

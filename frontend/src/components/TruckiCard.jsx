@@ -10,7 +10,7 @@ const switchState = (v) =>
 // Trucki2Shelly-Speicherkarte: SoC, VBAT, Setpoints, AC-Output/ZEPC.
 export default function TruckiCard({ trucki, acOnly = false }) {
   const hasPower = trucki?.battery_power !== null && trucki?.battery_power !== undefined && trucki?.battery_power !== "" && Number.isFinite(Number(trucki.battery_power));
-  const hasAcPower = Number.isFinite(Number(trucki?.ac_display_w));
+  const hasAcPower = trucki?.ac_display_w !== null && trucki?.ac_display_w !== undefined && trucki?.ac_display_w !== "" && Number.isFinite(Number(trucki.ac_display_w));
   const power = acOnly && hasAcPower ? Number(trucki.ac_display_w) : hasPower ? Number(trucki.battery_power) : null;
   const powerText = (acOnly ? hasAcPower : hasPower) ? `${power > 0 ? "+" : power < 0 ? "−" : ""}${formatNum(Math.abs(power), 0)}` : "–";
   const hasSoc = trucki?.soc !== null && trucki?.soc !== undefined && trucki?.soc !== "" && Number.isFinite(Number(trucki.soc));

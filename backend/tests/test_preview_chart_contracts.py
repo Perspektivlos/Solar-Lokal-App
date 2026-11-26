@@ -38,6 +38,9 @@ def test_battery_soc_history_contract():
     assert response.status_code == 200
     points = response.json()['points']
     assert points
-    for point in points:
+    battery_points = [point for point in points if point.get('battery_power') is not None]
+    assert battery_points, 'no canonical SmartShunt battery points available'
+    for point in battery_points:
         assert isinstance(point['battery_power'], (float, int))
         assert isinstance(point['battery_soc'], (float, int)) and 0 <= point['battery_soc'] <= 100
+        assert point.get('battery_source') == 'smartshunt'

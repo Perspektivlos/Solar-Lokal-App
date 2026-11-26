@@ -43,6 +43,8 @@ const ADDED_INFO = {
   "report-page": { icon: FileText, desc: "Dieser Bericht: Changelog, Zeitachse mit Vorher/Nachher-Vorschau, Arbeitsweise und Technik." },
   "changelog-auto": { icon: Wrench, desc: "Diese Liste pflegt sich selbst – jeder auf „Erledigt\" gesetzte Roadmap-Punkt erscheint hier." },
   "report-print": { icon: Printer, desc: "Bericht drucken oder als PDF speichern – hell und druckerfreundlich oder im dunklen Leitstand-Design." },
+  "smartshunt-phase2": { icon: BatteryCharging, desc: "SmartShunt IP65 300A als maßgebliche DC-Batteriequelle; Trucki/SUN bleibt strikt getrennte AC-Regelquelle." },
+  "smartshunt-influx": { icon: Database, desc: "Eigenes Influx-Measurement mit Instanz, Status, V/A/W/SoC, Zusatzsensoren und nativen Gerätezählern." },
 };
 
 const fmtDate = (d) => {
@@ -57,6 +59,7 @@ const REPLACED = [
   { before: "Footer-Roadmap-Dialog (Popup)", after: "Fixe Versions-Fußleiste + eigene Doku-Seite", why: "Dauerhaft sichtbarer Status und ausführliche Doku statt kleinem Overlay." },
   { before: "Statische Roadmap (fest im Code)", after: "Dauerhaft editierbare Roadmap", why: "Punkte lassen sich in der App pflegen und werden installationsweit gespeichert." },
   { before: "Seitlich scrollbares Flussdiagramm (Handy)", after: "Echtes Hochformat-Layout", why: "Auf dem Handy von oben nach unten lesbar, ohne horizontales Scrollen." },
+  { before: "Trucki-Spannung und geschätzter SoC als Batteriequelle", after: "SmartShunt DC + Trucki/SUN AC strikt getrennt", why: "Direkte Batterie-Messung ohne stillen Fallback und ohne Vermischung von DC- und AC-Leistung." },
 ];
 
 const REMOVED = [
@@ -80,6 +83,8 @@ const TIMELINE = [
     ids: ["display-settings", "docs-footer"] },
   { sort: "2026-10-29", date: "29.10.2026", title: "Editierbare Roadmap (v1.5.0)", desc: "Roadmap in der App bearbeiten & speichern, „Was ist neu?\"-Fenster beim Versionssprung.", before: { v: "roadmap-static", label: "Statisch" }, after: { v: "roadmap-edit", label: "Editierbar" },
     ids: ["roadmap-edit"] },
+  { sort: "2026-11-06", date: "06.11.2026", title: "SmartShunt Phase 2 · kanonisch übernommen", desc: "Lokale Hardware- und Influx-Nachweise bestanden. Dashboard, Energiefluss, Geräte, Diagnose, Verlauf, Alarme und Historie nutzen SmartShunt DC; Trucki/SUN bleibt AC-Regelquelle.", before: { v: "dashboard", label: "Trucki-Schätzung" }, after: { v: "dashboard", label: "SmartShunt DC / SUN AC" },
+    ids: ["smartshunt-phase2", "smartshunt-influx"] },
 ];
 const COVERED = new Set(TIMELINE.flatMap((m) => m.ids));
 const sortKey = (d) => (/^\d{4}-\d{2}/.test(d || "") ? d : "9999");

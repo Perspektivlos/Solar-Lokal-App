@@ -1,0 +1,66 @@
+{
+  "summary": "Independent iteration47 fix verification passed: full safe backend suite257/257, UI87/87 groups at1920x800 and390x844, production build successful. Offline SUN inspector now shows exact unavailable dashes in all modes; missing fields and genuine numeric0 remain distinct. Diagnose11-check documentation matches isolated selftest including retention and SmartShunt. Updated authoritative-AC house assertion passes.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/smartshunt/probe (cloud environment limitation)", "issue": "Real read-only cloud probe returns structured hardware failure: MQTT-Broker nicht erreichbar (TimeoutError). UI handles this correctly; physical hardware success was not reverified here. Existing separately supplied local evidence remains the hardware/Influx acceptance basis."}
+    ]
+  },
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": [
+    "/app/tests/run_backend_acceptance.py",
+    "/app/backend/tests/test_phase2_review.py",
+    "/app/backend/tests/test_canonical_phase2_review.py",
+    "/app/backend/tests/test_canonical_phase2_fix_retest.py",
+    "/app/test_reports/backend_manifest_48.json",
+    "/app/test_reports/backend_run_48.log",
+    "/app/test_reports/pytest/backend_acceptance_48_batch_1.xml through backend_acceptance_48_batch_13.xml",
+    "/app/tests/canonical_phase2_fix_retest_ui.py",
+    "/app/tests/canonical_phase2_ui_review.py",
+    "/app/tests/phase2_ui_review.py",
+    "/app/tests/phase2_ui_acceptance.py",
+    "/app/tests/phase2_chart_barriers_review.py",
+    "/app/tests/phase2_duplicate_chart_review.py",
+    "/app/test_reports/ui_fix_results_48.json",
+    "/app/test_reports/ui_canonical_results_48.json",
+    "/app/test_reports/ui_core_results_48.json",
+    "/app/test_reports/ui_edge_results_48.json",
+    "/app/test_reports/ui_barrier_results_48.json",
+    "/app/test_reports/ui_duplicate_results_48.json",
+    "/app/test_reports/ui_daybalance_results_48.json",
+    "/app/test_reports/frontend_build_48.log"
+  ],
+  "action_items": [
+    "No remaining functional acceptance blocker found for the requested fixes.",
+    "Keep cloud demo/MOCKED verification separate from supplied physical SmartShunt/Influx evidence; cloud broker connectivity remains unavailable.",
+    "22 unsafe config/control/discovery/selftest-history cases were deliberately omitted. Real control writes and retention/bulk deletion require manual or disposable-data verification.",
+    "Nonblocking follow-up: split routes.py769 lines and EnergyFlow.jsx743 lines into focused modules. Build also reports existing stale Browserslist/deprecation warnings."
+  ],
+  "critical_code_review_comments": [
+    "EnergyFlow inspector now explicitly checks target/ac_display/max availability and null-aware ZEPC/AC-output; exact dashes verified, including nested Soll/Ist. Genuine0W and false/AUS survive.",
+    "House regression now uses ac_display_w; isolated authoritative AC, genuine0 and fallback variants pass. Diagnose isolated fake-DB selftest returns11 entries including DB-Retention and SmartShunt, matching intro11 Checks/5 Geräte.",
+    "Existing routes.py and EnergyFlow.jsx exceed700-line modularity guideline; nonblocking maintenance follow-up."
+  ],
+  "updated_files": [
+    "/app/tests/canonical_phase2_fix_retest_ui.py",
+    "/app/test_reports/iteration_48.json",
+    "/app/test_reports/backend_manifest_48.json",
+    "/app/test_reports/backend_run_48.log",
+    "/app/test_reports/pytest/backend_acceptance_48_batch_1.xml through backend_acceptance_48_batch_13.xml",
+    "/app/test_reports/ui_fix_results_48.json",
+    "/app/test_reports/ui_canonical_results_48.json",
+    "/app/test_reports/ui_core_results_48.json",
+    "/app/test_reports/ui_edge_results_48.json",
+    "/app/test_reports/ui_barrier_results_48.json",
+    "/app/test_reports/ui_duplicate_results_48.json",
+    "/app/test_reports/ui_daybalance_results_48.json",
+    "/app/test_reports/frontend_build_48.log"
+  ],
+  "success_rate": {"backend": "100% (257/257 executed;279 collected;22 safety omissions)", "frontend": "100% (87/87 groups:fix10,canonical18,core29,barriers16,duplicates2,edges7,DayBalance5)"},
+  "test_credentials": "No authentication flows requested or exercised.",
+  "seed_data_creation": "None. No config/DB/hardware mutations performed. Cloud telemetry, browser adverse states and isolated backend fetchers/cursors are MOCKED. Trucki submit only after demo_mode=true and confirmed demo=true. Probes request read-only N/R MQTT evidence, no W commands. General public diagnostics/run never invoked; actual11-count test uses fake DB.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "No application code changed by reviewer. Expanded existing fix harness for exact six inspector rows across three modes and both requested sizes, missing fields/genuine0, independent current SmartShunt, Devices initial/poll503 retry, Phase1 diagnosis isolation and intro11. Full safe suite ran foreground in13 batches<=20 with JUnit. All passed without retries. UI regression artifacts preserved via output-path adaptation to48; legacy edge label expectation adapted in-memory to canonical SmartShunt DC/Sun-2000 AC rather than legacy labels. Charts cover source/poll600/601 boundaries, duplicate cadence, race and60-second refresh; DayBalance compares seven API numeric fields. No duplicate/missing interactive testids, global horizontal overflow or browser runtime exceptions found. Latest backend error-log section shows reload/startup only. Additional inspector screenshot capture initially hit screenshot-helper type error after assertion; single retry succeeded at both sizes, unrelated to application. Two read-only cloud probe flows consistently report MQTT broker timeout; no new physical/Influx proof claimed.",
+  "rca of the issue": "Iteration47 inspector bug discarded null using ||0/round. Explicit known checks now produce AC-Ausgang–, Soll/Ist–/–, Limit–, Nenn/Auslastung–·–, ZEPC–, AC-Output– without fabricated0W/0%. Exact checks pass at desktop/mobile and all modes. Documentation mismatch resolved by listing retention and11 checks; outdated house assertion now follows authoritative AC instead of DC battery estimate. Remaining cloud probe failure is broker reachability timeout, correctly surfaced as structured diagnostic outcome."
+}

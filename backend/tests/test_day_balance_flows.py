@@ -93,7 +93,13 @@ def test_empty_or_single_snapshot(rows):
     data = asyncio.run(load_function('today', rows)())
     assert data['measurement_available'] is False
     assert data['sample_count'] == len(rows)
-    assert all(v == 0 for k, v in data.items() if k not in {'measurement_available', 'sample_count'})
+    non_numeric = {
+        'measurement_available', 'phase2_measurement_available', 'battery_dc_measurement_available',
+        'inverter_ac_measurement_available', 'pv_ac_measurement_available',
+        'mppt_dc_measurement_available', 'house_ac_measurement_available',
+        'grid_measurement_available', 'sample_count', 'source_note',
+    }
+    assert all(v == 0 for k, v in data.items() if k not in non_numeric)
 
 
 @pytest.mark.parametrize('charge,expected', [(500, 0), (510, 50), (1000, 50)])

@@ -1,0 +1,77 @@
+[
+  [
+    "1920 canonical /",
+    true
+  ],
+  [
+    "1920 canonical /verlauf",
+    true
+  ],
+  [
+    "1920 canonical /geraete",
+    true
+  ],
+  [
+    "1920 canonical /diagnose",
+    true
+  ],
+  [
+    "1920 canonical /steuerung",
+    true
+  ],
+  [
+    "1920 canonical /integrationen",
+    true
+  ],
+  [
+    "390 canonical /",
+    true
+  ],
+  [
+    "390 canonical /verlauf",
+    true
+  ],
+  [
+    "390 canonical /geraete",
+    true
+  ],
+  [
+    "390 canonical /diagnose",
+    true
+  ],
+  [
+    "390 canonical /steuerung",
+    true
+  ],
+  [
+    "390 canonical /integrationen",
+    true
+  ],
+  [
+    "hardware link canonical diagnosis",
+    true
+  ],
+  [
+    "MOCKED unavailable DC dashes and independent AC",
+    true
+  ],
+  [
+    "MOCKED offline AC uses dashes not zero",
+    false,
+    "('0W', '0W')"
+  ],
+  [
+    "MOCKED devices phase2 failure visible",
+    false,
+    "SmartShunt section silently absent without error"
+  ],
+  [
+    "MOCKED Phase1 outage does not hide canonical audit",
+    false,
+    "Phase1 503 hides canonical Phase2 source audit/probe with no error"
+  ],
+  [
+    "no browser runtime exceptions",
+    true
+  ]
+]

@@ -26,7 +26,7 @@ from server import (
 from collectors import collect_live
 from alarms import evaluate_alarms, summarize_alarms, merge_thresholds
 from discovery import discover_device, DEVICE_LABELS, annotate_changes
-from smartshunt import SMARTSHUNT_INSTANCE
+from smartshunt import SMARTSHUNT_INSTANCE, build_smartshunt_state
 from smartshunt_routes import router as smartshunt_router
 from phase2_routes import router as phase2_router
 from phase2 import summarize_phase2_points
@@ -82,8 +82,12 @@ def _discharge_w(row: Dict[str, Any]) -> float:
 
 def _flow_components(row: Dict[str, Any]) -> Dict[str, float]:
     pv = max(0.0, _safe_power(row, "pv_power"))
-    charge = _charge_w(row)
-    discharge = _discharge_w(row)
+    if row.get("phase2_source") == "smartshunt":
+        charge = max(0.0, _safe_power(row, "pv_dc_power_w"))
+        discharge = max(0.0, _safe_power(row, "trucki_ac_output_w"))
+    else:
+        charge = _charge_w(row)
+        discharge = _discharge_w(row)
     pv_ac = max(0.0, pv - charge)
     grid = _safe_power(row, "grid_power")
     grid_export = max(0.0, -grid)
@@ -144,6 +148,7 @@ def _summarize_energy_rows(rows: List[Dict[str, Any]]) -> Dict[str, Any]:
     ratio = (discharge / charge * 100) if charge > 0.05 else 0.0
     clamp = lambda value: max(0.0, min(100.0, value))
     duration_h = measured_seconds / 3600.0
+    has_phase2 = any(row.get("phase2_source") == "smartshunt" for row in rows)
     phase2_points = [{
         "ts": row.get("ts"), "status": row.get("smartshunt_status") or "unavailable",
         "battery_source_ts": row.get("smartshunt_received_at"),
@@ -152,7 +157,19 @@ def _summarize_energy_rows(rows: List[Dict[str, Any]]) -> Dict[str, Any]:
         "pv_ac_power_w": row.get("pv_ac_power_w"), "pv_dc_power_w": row.get("pv_dc_power_w"),
         "house_ac_power_w": row.get("house_ac_power_w"), "grid_power_w": row.get("grid_power"),
     } for row in rows]
-    phase2_totals = summarize_phase2_points(phase2_points)
+    phase2_totals = summarize_phase2_points(phase2_points) if has_phase2 else {
+        "battery_dc_charge_kwh": 0.0, "battery_dc_discharge_kwh": 0.0,
+        "inverter_ac_output_kwh": 0.0, "pv_ac_kwh": 0.0, "mppt_dc_kwh": 0.0,
+        "house_ac_kwh": 0.0, "grid_import_kwh": 0.0, "grid_export_kwh": 0.0,
+        "measurement_available": False, "measured_duration_s": 0.0,
+        "battery_dc_measurement_available": False, "battery_dc_measured_duration_s": 0.0,
+        "inverter_ac_measurement_available": False, "pv_ac_measurement_available": False,
+        "mppt_dc_measurement_available": False, "house_ac_measurement_available": False,
+        "grid_measurement_available": False, "sample_count": len(rows),
+        "source_note": "Für diesen Zeitraum liegen keine SmartShunt-Phase-2-Felder vor",
+    }
+    phase2_totals["phase2_grid_import_kwh"] = phase2_totals.pop("grid_import_kwh", 0.0)
+    phase2_totals["phase2_grid_export_kwh"] = phase2_totals.pop("grid_export_kwh", 0.0)
     return {
         "pv_kwh": round(pv, 3),
         "consumption_kwh": round(house, 3),
@@ -188,7 +205,11 @@ async def energy_balance(period: str = "day", limit: int = 14) -> Dict[str, Any]
     else:
         start = (datetime.now(timezone.utc) - timedelta(days=limit * 31)).isoformat()
     projection = {"_id": 0, "ts": 1, "pv_power": 1, "house_power": 1, "grid_power": 1,
-                  "battery_power": 1, "battery_charge_w": 1, "battery_discharge_w": 1}
+                  "battery_power": 1, "battery_charge_w": 1, "battery_discharge_w": 1,
+                  "phase2_source": 1, "pv_ac_power_w": 1, "pv_dc_power_w": 1,
+                  "trucki_ac_output_w": 1, "smartshunt_dc_power_w": 1,
+                  "smartshunt_status": 1, "smartshunt_received_at": 1,
+                  "house_ac_power_w": 1}
     max_rows = min(1000000, max(20000, limit * (6000 if period == "day" else 180000)))
     cursor = db.snapshots.find({"ts": {"$gte": start}}, projection).sort("ts", -1).limit(max_rows)
     rows = (await cursor.to_list(max_rows))[::-1]
@@ -411,6 +432,11 @@ async def history(range: str = "1h") -> Dict[str, Any]:
             row["battery_voltage_v"] = row.get("smartshunt_voltage_v")
             row["battery_current_a"] = row.get("smartshunt_current_a")
             row["battery_source"] = "smartshunt"
+        else:
+            row["legacy_battery_power"] = row.get("battery_power")
+            row["battery_power"] = None
+            row["battery_soc"] = None
+            row["battery_source"] = "unavailable"
     # downsample if too many points
     if len(rows) > 600:
         step = max(1, len(rows) // 600)
@@ -660,6 +686,17 @@ async def diagnostics_run() -> Dict[str, Any]:
         ping_http("Trucki2Shelly", _d("trucki").get("ip", ""), ["/status", "/"], "trucki", _mqtt_data["trucki"]["_ts"]),
         ping_http("Victron VenusOS", _d("victron").get("ip", ""), ["/api/v1/system", "/"], "victron", _mqtt_data["victron"]["_ts"]),
     )
+    if demo:
+        add("SmartShunt IP65 300A", None, "Demo-Modus aktiv · Instanz 290 simuliert")
+    else:
+        battery_raw = (_mqtt_data["victron"].get("batteries") or {}).get(SMARTSHUNT_INSTANCE, {})
+        smart_state = build_smartshunt_state(battery_raw, mqtt_connected=bool(_mqtt_state.get("connected")))
+        identity = smart_state.get("identity") or {}
+        add(
+            "SmartShunt IP65 300A",
+            smart_state.get("status") == "current" and bool(identity.get("valid")),
+            f"Instanz 290 · {smart_state.get('status')} · {identity.get('connection') or 'keine Verbindung'} · Alter {smart_state.get('age_seconds') if smart_state.get('age_seconds') is not None else '–'} s",
+        )
 
     # Summary
     n_pass = sum(1 for r in results if r["ok"] is True)

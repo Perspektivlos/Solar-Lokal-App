@@ -187,7 +187,7 @@ export default function Dashboard() {
   const hoymilesUtil = utilizationPercent(ahoy?.total_power, hoymilesPeak);
 
   const batteryDetails = [
-    { label: "Zweck & Funktion", body: `SmartShunt misst den LiFePO4-Speicher DC-seitig. Aktuell ${batteryKind === "LADEN" ? "lädt" : batteryKind === "ENTLADEN" ? "entlädt" : "im Leerlauf"} er mit ${formatNum(Math.abs(summary.battery_power), 0)} W bei ${formatNum(smartshunt?.soc_pct, 0)} % SoC.` },
+    { label: "Zweck & Funktion", body: `SmartShunt misst den LiFePO4-Speicher DC-seitig. Aktuell ${batteryKind === "LADEN" ? "lädt" : batteryKind === "ENTLADEN" ? "entlädt" : "im Leerlauf"} er mit ${formatNum(summary.battery_power == null ? null : Math.abs(summary.battery_power), 0)} W bei ${formatNum(smartshunt?.soc_pct, 0)} % SoC.` },
     { label: "Datenquellen", body: `Batterie: SmartShunt Instanz 290 (${smartshunt?.status || "unavailable"}). AC-Ausgang und Regelung: Trucki/SUN.${demo_mode ? " Demo-Modus: simulierte Werte." : ""}` },
     { label: "Aktualisierung", body: `Live alle 3 s. Spannung ${formatNum(smartshunt?.voltage_v, 2)} V und SoC stammen direkt aus dem SmartShunt.` },
     { label: "Layout-Gruppen", body: `SmartShunt DC: Laden ${formatNum(summary.battery_charge_w, 0)} W / Entladen ${formatNum(summary.battery_discharge_w, 0)} W. Trucki/SUN AC: Ausgang ${formatNum(summary.inverter_ac_power_w, 0)} W.` },
@@ -284,7 +284,7 @@ export default function Dashboard() {
             >
               <MetricBig
                 label={batteryKind === "LADEN" ? "Ladeleistung netto" : batteryKind === "ENTLADEN" ? "Entladeleistung netto" : "Leistung netto"}
-                value={formatNum(Math.abs(summary.battery_power), 0)} unit="W"
+                value={formatNum(summary.battery_power == null ? null : Math.abs(summary.battery_power), 0)} unit="W"
                 color="text-cyan-300 neon-text-cyan"
                 sub={<Delta prev={prev?.summary?.battery_power} curr={summary.battery_power} />}
                 sparkValues={trail.battery} sparkColor={COLOR.battery}

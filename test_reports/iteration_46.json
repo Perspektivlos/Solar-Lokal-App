@@ -1,0 +1,73 @@
+{
+  "summary": "Independent canonical switchover review: production build and all 240 existing safe backend cases pass. Ten additional canonical cases expose two AC attribution defects (8 pass/2 fail). Browser regression groups pass 54/54; canonical checks pass 15/18, exposing three adverse-state defects. Canonical pages and six-link mobile navigation load correctly at 1920x800 and390x844. Switchover acceptance is NOT unconditional until five findings are fixed.",
+  "backend_issues": {
+    "critical": [
+      {"endpoint": "/api/energy/balance", "issue": "routes.py:207-208 inclusion projection omits phase2_source, pv_dc_power_w and trucki_ac_output_w. New SmartShunt snapshots therefore enter the legacy _flow_components branch and use DC battery charge/discharge as AC allocation. Isolated real-projection reproduction returns self_kwh=0.05 instead of0.06 for the same rows summarized correctly by /today.", "priority": "HIGH"},
+      {"endpoint": "/api/live (and snapshot house_power)", "issue": "collectors.py:225-230 computes house_power from legacy -trucki.battery_power, while phase2.py separately selects ac_display_w for inverter_ac_power_w. When these differ, canonical house identity breaks: isolated input Hoymiles400 + SUN900 + grid100 yields house1500 instead of1400. MQTT parser also has different STATE/ACSETPOINT fallback semantics for those two fields.", "priority": "HIGH"}
+    ],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "EnergyFlow and canonical TruckiCard", "issue": "MOCKED offline Trucki with null ac_display_w, battery_power and canonical inverter_ac_power_w renders0W in BOTH SUN node and gateway card instead of unavailable dashes. EnergyFlow uses inverter_ac_power_w ||0; TruckiCard accepts Number(null)=0 as valid. Source offline indicator itself is correct.", "selector": "[data-testid='flow-sun2000-power'], [data-testid='trucki-power']", "priority": "HIGH"}
+    ],
+    "integration_issues": [
+      {"flow": "Canonical /geraete Phase2 API outage", "issue": "MOCKED503 /api/smartshunt-phase2/live silently removes the entire SmartShunt/device section on initial load. Devices.jsx:139 swallows rejection and conditionally renders only a non-null phase2Live; no loading/error/retry state. Successful stale data can also remain without an error indication by code inspection.", "affected_selectors": ["[data-testid='phase2-devices-view']"]},
+      {"flow": "Canonical /diagnose Phase1 dependency", "issue": "MOCKED503 /api/smartshunt/preview hides otherwise working Phase2 source audit, SmartShunt alarms and hardware probe. Diagnose.jsx:122 couples requests in Promise.all and swallows rejection; line147 requires both payloads. Reproduced with Phase2 endpoint healthy and no displayed error. Standalone Phase2 preview does not have this dependency and passes isolation regression.", "affected_selectors": ["[data-testid='phase2-source-audit']", "[data-testid='smartshunt-probe-button']"]}
+    ],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_canonical_phase2_review.py",
+    "/app/test_reports/pytest/canonical_phase2_46.xml",
+    "/app/tests/canonical_phase2_ui_review.py",
+    "/app/tests/phase2_edge_canonical_review.py",
+    "/app/tests/run_backend_acceptance.py",
+    "/app/test_reports/backend_manifest_46.json",
+    "/app/test_reports/backend_run_46.log",
+    "/app/test_reports/ui_canonical_results_46.json",
+    "/app/test_reports/ui_core_results_46.json",
+    "/app/test_reports/ui_barrier_results_46.json",
+    "/app/test_reports/ui_duplicate_results_46.json",
+    "/app/test_reports/ui_edge_results_46.json",
+    "/app/test_reports/frontend_build_46.log"
+  ],
+  "action_items": [
+    "Preserve source-axis fields in historical energy balance projection and add projection-faithful regression coverage.",
+    "Compute canonical house AC and persisted house fields from the same authoritative Trucki/SUN AC value as inverter_ac_power_w; never net SmartShunt DC or inconsistent legacy estimates.",
+    "Preserve null AC availability in EnergyFlow display/inspector and TruckiCard; distinguish numeric0 from null/missing.",
+    "Add visible loading/error/recovery handling to canonical Devices Phase2 polling.",
+    "Decouple canonical diagnosis source audit/probe from optional Phase1 request; expose each API failure visibly.",
+    "Retest the five findings; do not report262/262 independently verified.22 mutation/retention/discovery cases were safety-omitted as in iteration45.",
+    "General selftest POST/retention history mutation requires disposable data or manual verification; not executed here. Local MQTT/Influx is not reachable from cloud, and user-provided physical evidence remains the external acceptance proof rather than this run. Trucki intentionally offline is not a hardware acceptance blocker."
+  ],
+  "critical_code_review_comments": [
+    "Historical energy projection still strips all additive source fields even though _flow_components now branches on phase2_source; existing tests use projection-ignoring cursors and missed this defect.",
+    "Canonical house_power is copied from legacy summary into Phase2 summary without recomputing the AC identity against the selected inverter AC source.",
+    "Canonical Devices and Diagnose introduced silent error swallowing for new critical source panels; canonical Diagnose regresses the Phase1-isolation guarantee already proven for standalone Phase2.",
+    "EnergyFlow.jsx exceeds700 lines and routes.py exceeds700 lines; split focused display/model and route modules when addressing these defects.",
+    "Diagnose introduction still documents9 checks/4 devices despite the added SmartShunt and retention checks; update informational text."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_canonical_phase2_review.py",
+    "/app/tests/canonical_phase2_ui_review.py",
+    "/app/tests/phase2_edge_canonical_review.py",
+    "/app/test_reports/backend_manifest_46.json",
+    "/app/test_reports/backend_run_46.log",
+    "/app/test_reports/pytest/backend_acceptance_46_batch_1.xml through backend_acceptance_46_batch_12.xml",
+    "/app/test_reports/pytest/canonical_phase2_46.xml",
+    "/app/test_reports/ui_canonical_results_46.json",
+    "/app/test_reports/ui_core_results_46.json",
+    "/app/test_reports/ui_barrier_results_46.json",
+    "/app/test_reports/ui_duplicate_results_46.json",
+    "/app/test_reports/ui_edge_results_46.json",
+    "/app/test_reports/frontend_build_46.log",
+    "/app/test_reports/iteration_46.json"
+  ],
+  "success_rate": {"backend": "99.2% (248/250 executed;240 existing +10 additional;22 existing safety omissions)", "frontend": "95.8% (69/72 groups: core29/29,barriers16/16,duplicates2/2,edges7/7,canonical15/18)"},
+  "test_credentials": "No authentication required or exercised.",
+  "seed_data_creation": "None. No live config changes, discovery, seed/reset, selftest retention or physical control commands. Existing preview control test submits only after demo_mode=true and returns demo=true without writes. Cloud telemetry is MOCKED; adversarial browser states are MOCKED; isolated backend tests use fake records/cursors with no DB mutations.",
+  "retest_needed": true,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Five unresolved findings; no application code fixed. Existing safe suite green, new canonical file intentionally has2 failing tests. Reuse canonical UI run(page) with initial public /smartshunt-phase2 URL: it computes base then navigates to /. Two initial automation deadline failures were a test-start mistake (standalone preview lacks main navigation), not app failures. One SVG inner_text test error corrected to text_content and rerun successfully. Canonical failures reproduced twice; no flaky product failures observed. All six main links fit390px with no document overflow, testids unique and interactive testids present on audited pages. No browser runtime exceptions; intentional mocked503 console network errors are expected. Current backend logs show startup/reload only; frontend/build has nonblocking existing deprecation/Browserslist warnings. Old iteration45 edge artifacts restored after test output-path collision; final results preserved as46. Edge adapter updates old canonical label expectations to new SmartShunt DC/SUN AC contract."
+}

@@ -158,11 +158,11 @@ function GuideView({ config, devInfo, allOpen }) {
   return (
     <div className="space-y-4 max-w-3xl" data-testid="guide-view">
       <Section testid="guide-app" icon={Monitor} title="App-Bedienung" accent="#06B6D4" open={isOpen("app")} onToggle={() => toggle("app")}>
-        <p><b className="text-white/90">Dashboard:</b> Oben vier Geräte-Karten (Solar PV, Batterie 48 V, Hausverbrauch, Stromnetz) mit Live-Werten, darunter der Energiefluss und eine Kennzahlen-Zeile.</p>
+        <p><b className="text-white/90">Dashboard:</b> Oben vier System-Karten. SmartShunt liefert Batterie-DC und SoC; Trucki/SUN liefert getrennt den AC-Ausgang und die Regelwerte.</p>
         <p><b className="text-white/90">Energiefluss:</b> Ansicht <span className="text-cyan-300">Auto / Kompakt / Detail</span> (Kompakt = 5 Knoten, Detail = 6), <span className="text-cyan-300">Fluss an/aus</span> schaltet die Partikelanimation, <span className="text-cyan-300">Tempo 1× / 1.5× / 2×</span> regelt die Geschwindigkeit. Knoten anklicken zeigt Details.</p>
         <p><b className="text-white/90">Favoriten:</b> Geräte, MPPT-Strings oder Phasen über den Stern anpinnen – sie erscheinen oben und lassen sich per Ziehen sortieren.</p>
         <p><b className="text-white/90">Einstellungen (Geräte):</b> Demo/Live, IP-Adressen, Standort, nutzbare Akkukapazität und die Karten-Beschriftungen.</p>
-        <p><b className="text-white/90">Steuerung:</b> Hoymiles-Begrenzung & Trucki/SUN. <b className="text-white/90">Diagnose:</b> Geräte-Selbsttest. <b className="text-white/90">Verlauf:</b> historische Kurven & Energiebilanz.</p>
+        <p><b className="text-white/90">Steuerung:</b> Hoymiles-Begrenzung & Trucki/SUN. <b className="text-white/90">Diagnose:</b> 11 Checks inklusive SmartShunt-Hardwaretest. <b className="text-white/90">Verlauf:</b> getrennte DC-/AC-Kurven und Energiebilanz.</p>
       </Section>
 
       <Section testid="guide-devices" icon={Cpu} title="Anlage & Geräte" accent="#34D399" open={isOpen("devices")} onToggle={() => toggle("devices")}>
@@ -181,6 +181,11 @@ function GuideView({ config, devInfo, allOpen }) {
           <p className="mt-1">Laderegler auf der DC-Seite (Strings 4× 425 Wp & 4× 445 Wp). Laden ausschließlich die Batterie.</p>
           <Row k="Firmware" v={fw("victron")} /><Row k="Zuletzt erkannt" v={det("victron")} />
         </div>
+        <div className="rounded-lg border border-cyan-400/20 p-3">
+          <div className="font-mono text-[11px] uppercase tracking-[0.14em] text-cyan-300">Victron SmartShunt IP65 300A · Instanz 290</div>
+          <p className="mt-1">Maßgebliche, lokale Batteriequelle für Spannung, Strom, DC-Leistung, SoC, Restlaufzeit, Gerätealarme und native Historienzähler. Nur lesend über Venus OS MQTT.</p>
+          <Row k="Topic" v="N/<Portal-ID>/battery/290/#" /><Row k="Schreibbefehle" v="keine W/-Topics" accent="#34D399" />
+        </div>
         <div className="rounded-lg border border-white/8 p-3">
           <div className="font-mono text-[11px] uppercase tracking-[0.14em] text-cyan-300/80">Trucki2Shelly · Lumentree SUN</div>
           <p className="mt-1">RS485-Nulleinspeiser: entlädt die Batterie geregelt auf die AC-Seite und minimiert den Netzbezug.</p>
@@ -195,9 +200,9 @@ function GuideView({ config, devInfo, allOpen }) {
       </Section>
 
       <Section testid="guide-model" icon={Workflow} title="Energie- & Verkabelungsmodell" accent="#FACC15" open={isOpen("model")} onToggle={() => toggle("model")}>
-        <p>Das System ist <b className="text-white/90">DC-gekoppelt</b>: Die Victron-MPPT laden die Batterie auf der DC-Seite, der Hoymiles speist PV direkt als AC ins Haus, und der Trucki/SUN entlädt die Batterie geregelt auf die AC-Seite (<b className="text-white/90">Nulleinspeisung</b>).</p>
+        <p>Das System ist <b className="text-white/90">DC-gekoppelt</b>: SmartShunt misst den Speicher DC-seitig; Trucki/SUN bleibt alleinige AC-Regel- und Ausgangsquelle. DC- und AC-Leistung werden nicht verlustfrei gleichgesetzt.</p>
         <div className="rounded-lg border border-white/8 p-3 font-mono text-[12px] text-cyan-200">
-          Hausverbrauch = Hoymiles-AC + SUN-Entladung + Netzfluss (Shelly)
+          Hausverbrauch AC = Hoymiles-AC + SUN-2000-AC-Ausgang + Netzfluss (Shelly)
         </div>
         <p className="text-white/55 text-[12px]">Hinweis: Die DC-Ladeleistung der Victron-MPPT lädt nur den Akku und zählt <b>nicht</b> direkt als Hauslast – so werden Doppelzählungen vermieden.</p>
       </Section>

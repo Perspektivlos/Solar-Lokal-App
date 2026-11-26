@@ -1,0 +1,79 @@
+{
+  "summary": "Independent iteration46 fix retest: canonical backend10/10 and seven added isolated checks pass; production build passes. Full existing safe suite249/250 passes; one legacy house assertion fails again on retry because it still expects -battery_power rather than authoritative AC. Browser83/85 groups pass at1920x800/390x844. Energy projection, house AC selection, Devices initial/polling retry and Diagnose Phase1 isolation are verified fixed. Offline node/card/pct are fixed, but inspector Soll/Ist still fabricates0W. Requested intro10/5 is present, although the backend actually returns11 checks including retention.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "/api/smartshunt-phase2/live (regression assertion only)", "issue": "Existing tests/test_phase2_review.py:28-29 still calculates house using -trucki.battery_power. Full-suite failure762.5 vs762.2; retry805.6 vs806.0. This is an outdated test expectation, not evidence of a product balance defect; authoritative AC and fallback cases pass. Test deliberately left unchanged."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "EnergyFlow SUN inspector", "issue": "MOCKED offline Trucki with ac_display_w=null,target_w=null,inverter_ac_power_w=null correctly shows dash for AC-Ausgang and utilization but Soll / Ist still renders0 /0W at both desktop and mobile. EnergyFlow.jsx:577 uses ||0 and round(), violating missing-AC never-zero acceptance.", "selector": "[data-testid='flow-inspector'] (Soll / Ist dt/dd)", "priority": "HIGH"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Diagnose introduction", "issues": ["Requested10 Checks/5 Geräte text is implemented, but actual isolated diagnostics_run returns11 checks: six infrastructure checks including DB-Retention plus five devices including SmartShunt. Documentation still omits retention and undercounts total by one."]}
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_canonical_phase2_review.py",
+    "/app/backend/tests/test_canonical_phase2_fix_retest.py",
+    "/app/test_reports/pytest/canonical_phase2_47.xml",
+    "/app/test_reports/pytest/legacy_house_retry_47.xml",
+    "/app/tests/run_backend_acceptance.py",
+    "/app/test_reports/backend_manifest_47.json",
+    "/app/test_reports/backend_run_47.log",
+    "/app/tests/canonical_phase2_ui_review.py",
+    "/app/tests/canonical_phase2_fix_retest_ui.py",
+    "/app/tests/phase2_ui_review.py",
+    "/app/tests/phase2_chart_barriers_review.py",
+    "/app/tests/phase2_duplicate_chart_review.py",
+    "/app/tests/phase2_ui_acceptance.py",
+    "/app/test_reports/ui_canonical_results_47.json",
+    "/app/test_reports/ui_fix_results_47.json",
+    "/app/test_reports/ui_core_results_47.json",
+    "/app/test_reports/ui_barrier_results_47.json",
+    "/app/test_reports/ui_duplicate_results_47.json",
+    "/app/test_reports/ui_edge_results_47.json",
+    "/app/test_reports/ui_daybalance_results_47.json",
+    "/app/test_reports/frontend_build_47.log"
+  ],
+  "action_items": [
+    "Finish offline AC inspector null handling: render unavailable target/actual as dashes, preserving a genuine numeric0. Retest Soll/Ist with missing/null values in all flow modes.",
+    "Update the stale test_phase2_review house expectation to authoritative Trucki AC; retain fallback-specific tests and rerun the safe suite. Do not claim full suite green as-is.",
+    "Reconcile Diagnose selftest documentation with actual11 checks including DB-Retention, without removing an existing health check just to meet the stated10.",
+    "Local hardware/Influx acceptance remains based on user-provided evidence. Cloud read-only probe returns a structured MQTT broker timeout; no physical acceptance was reverified here.",
+    "The22 unsafe config/control/discovery/selftest-history cases remain omitted; general selftest retention/bulk deletion needs disposable data or manual verification."
+  ],
+  "critical_code_review_comments": [
+    "Projection now preserves all required Phase2/source-axis fields, with a projection-faithful regression passed. _flow_components uses MPPT DC and inverter AC instead of SmartShunt DC as AC allocation.",
+    "Remaining EnergyFlow inspector row converts null target/actual via ||0; headline-only offline coverage missed this nested display defect.",
+    "Diagnose allSettled handles rejected Phase1 without suppressing Phase2 audit/alarms or ProbePanel; Devices errors remain visible alongside retained data and retry clears them.",
+    "routes.py770 lines and EnergyFlow.jsx742 lines still exceed the700-line modularity guideline; extract focused route/display helpers in follow-up."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_canonical_phase2_fix_retest.py",
+    "/app/tests/canonical_phase2_fix_retest_ui.py",
+    "/app/test_reports/iteration_47.json",
+    "/app/test_reports/backend_manifest_47.json",
+    "/app/test_reports/backend_run_47.log",
+    "/app/test_reports/pytest/backend_acceptance_47_batch_1.xml through backend_acceptance_47_batch_13.xml",
+    "/app/test_reports/pytest/canonical_phase2_47.xml",
+    "/app/test_reports/pytest/legacy_house_retry_47.xml",
+    "/app/test_reports/ui_canonical_results_47.json",
+    "/app/test_reports/ui_fix_results_47.json",
+    "/app/test_reports/ui_core_results_47.json",
+    "/app/test_reports/ui_barrier_results_47.json",
+    "/app/test_reports/ui_duplicate_results_47.json",
+    "/app/test_reports/ui_edge_results_47.json",
+    "/app/test_reports/ui_daybalance_results_47.json",
+    "/app/test_reports/frontend_build_47.log"
+  ],
+  "success_rate": {"backend": "99.6% (256/257 unique executed cases:249/250 existing safe +7/7 added; canonical10/10 included and rerun;22 safety omissions)", "frontend": "97.6% (83/85 groups:canonical18/18,fix6/8,core29/29,barriers16/16,duplicates2/2,edges7/7,DayBalance5/5)"},
+  "test_credentials": "No auth flows requested or exercised.",
+  "seed_data_creation": "None. No config/DB/hardware mutations performed. Cloud telemetry and browser adverse states are MOCKED; isolated backend cursors/fetchers are MOCKED. Trucki submission only after demo_mode=true and confirmed demo=true. Probe only requests read-only N/R MQTT evidence, no W commands. Public general diagnostics/run never invoked; its SmartShunt/count test uses fake DB.",
+  "retest_needed": true,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "No application code changed. Public env URL used throughout. Safe manifest272 collected/250 executed before seven added cases. Existing stale house regression failed full run and one retry, no flaky product failures. One retry invocation initially lacked exported REACT_APP_BACKEND_URL (test harness collection error), then corrected via sourcing frontend/.env; final retry XML records real assertion failure. Browser sources were executed with output paths adapted to47 so earlier artifacts remain untouched. Full canonical nav/testid audit had no duplicate/missing ids or overflow; no browser runtime exceptions. DayBalance verifies seven numeric API fields and missingDC/today503/recovery. Chart tests cover600/601 boundaries and duplicate source cadence. Cloud probe reported broker timeout as expected, user physical evidence not reproduced. Current backend logs show only reload/startup; build passed with nonblocking existing Browserslist/deprecation warnings. Remaining acceptance blocker is nested offline inspector Soll/Ist; docs and outdated regression are follow-ups.",
+  "rca of the issue": "Reproduce with browser-only /api/live interception: trucki.online=false, ac_display_w=null,battery_power=null,target_w=null and summary.inverter_ac_power_w=null; open canonical dashboard and hover/click flow-sun2000. AC-Ausgang shows dash, but Soll / Ist shows0 /0W. EnergyFlow.jsx:577 rounds trucki?.target_w||0 and trucki?.ac_display_w||0, discarding null availability. Use the existing known/powerReadout helpers for each half. Independent selftest fake DB returns11 names due to retained DB-Retention check; intro enumerates only five infra checks. Stale backend house assertion independently uses the old field while implementation correctly uses AC display."
+}

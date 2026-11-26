@@ -18,7 +18,7 @@ const INTRO_SECTIONS = [
   },
   {
     label: "Selbst-Test · Checks",
-    body: <span><b>9 Checks</b>: Backend-API, MongoDB (Ping + Snapshot-Count), Snapshot-Poller, MQTT (Verbindung + Nachrichten-Zähler), InfluxDB (Verbindung + Writes), 4 Geräte (MQTT-Freshness {"< 90 s"} oder HTTP-Ping mit 1.5s-Timeout).</span>,
+    body: <span><b>11 Checks</b>: Backend-API, MongoDB, Snapshot-Poller, Datenaufbewahrung, MQTT, InfluxDB und 5 Geräte einschließlich SmartShunt Instanz 290.</span>,
   },
   {
     label: "Status-Werte",
@@ -114,12 +114,19 @@ export default function Diagnose() {
   const [history, setHistory] = useState(null);
   const [phase2Live, setPhase2Live] = useState(null);
   const [smartPayload, setSmartPayload] = useState(null);
+  const [phase2Error, setPhase2Error] = useState("");
+  const [phase1Error, setPhase1Error] = useState("");
 
   const reloadRaw = useCallback(() => { getRaw().then(setRaw).catch(() => {}); }, []);
   const reloadAlarms = useCallback(() => { getAlarms().then((a) => setAlarms(a.alarms || [])).catch(() => {}); }, []);
   const reloadHistory = useCallback(() => { getHistory().then(setHistory).catch(() => {}); }, []);
   const reloadSmartShunt = useCallback(() => {
-    Promise.all([getSmartShuntPhase2Live(), getSmartShuntPreview()]).then(([live, payload]) => { setPhase2Live(live); setSmartPayload(payload); }).catch(() => {});
+    Promise.allSettled([getSmartShuntPhase2Live(), getSmartShuntPreview()]).then(([live, payload]) => {
+      if (live.status === "fulfilled") { setPhase2Live(live.value); setPhase2Error(""); }
+      else setPhase2Error("Phase-2-Quellenaudit konnte nicht geladen werden.");
+      if (payload.status === "fulfilled") { setSmartPayload(payload.value); setPhase1Error(""); }
+      else setPhase1Error("SmartShunt-Diagnosedetails waren nicht erreichbar; der lokale Prüfknopf bleibt verfügbar.");
+    });
   }, []);
 
   useEffect(() => {
@@ -144,7 +151,9 @@ export default function Diagnose() {
       {/* Live-Statusbanner */}
       <StatusBanner alarms={alarms} />
 
-      {phase2Live && smartPayload && <Phase2Diagnose live={phase2Live} phase1={smartPayload} />}
+      {phase2Error && <div role="alert" className="glass border-l-[3px] border-l-red-400 p-4 text-sm text-red-200" data-testid="diagnose-phase2-error">{phase2Error}</div>}
+      {phase1Error && <div role="alert" className="glass border-l-[3px] border-l-amber-400 p-4 text-sm text-amber-200" data-testid="diagnose-phase1-error">{phase1Error}</div>}
+      {phase2Live && <Phase2Diagnose live={phase2Live} phase1={smartPayload || {current:phase2Live.smartshunt,topic_base:"N/<Portal-ID>/battery/290/",diagnostics:{checks:[],raw_field_count:Object.keys(phase2Live.smartshunt?.raw||{}).length,message_count:0},events:[]}} />}
 
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <h1 className="text-2xl font-semibold tracking-tight flex items-center gap-3 text-white">

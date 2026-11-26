@@ -366,7 +366,8 @@ export default function EnergyFlow({ summary, trucki, devices, shelly, ahoy, vic
   const pvAcActive = pvAc > 5;
   const chargeActive = charge > 20;
   const dischargeActive = discharge > 20;
-  const inverterAc = phase2 ? (summary?.inverter_ac_power_w || 0) : discharge;
+  const inverterAcMetric = phase2 ? summary?.inverter_ac_power_w : discharge;
+  const inverterAc = known(inverterAcMetric) ? Number(inverterAcMetric) : 0;
   const inverterActive = inverterAc > 20;
   const houseActive = house > 5;
   const pvProducing = pv > 5;
@@ -460,8 +461,8 @@ export default function EnergyFlow({ summary, trucki, devices, shelly, ahoy, vic
         label: phase2 ? "SmartShunt DC" : "Batterie 48V", badge: phase2 ? "DC · 290" : "48V", value: powerReadout(batteryMetric, true), unit: "W", soc, testid: "flow-battery",
         peakW: null, percent: socMetric, percentLabel: "SoC", direction: batteryDirection });
       nodeList.push({ key: "sun2000", x: P.sun2000[0], y: P.sun2000[1], color: phase2 ? "#8B5CF6" : COLOR.dc, active: inverterActive, emblem: "bolt",
-        label: phase2 ? "Sun-2000 AC" : "Sun-2000", badge: "TRUCKI", value: powerReadout(inverterAc), unit: "W", testid: "flow-sun2000",
-        peakW: sunPeak, percent: phase2 ? utilizationPercent(inverterAc, sunPeak) : socMetric, percentLabel: phase2 ? "Ausl." : "SoC", direction: inverterActive ? (phase2 ? "AC-Ausg." : "Entl.") : "Standby" });
+        label: phase2 ? "Sun-2000 AC" : "Sun-2000", badge: "TRUCKI", value: powerReadout(inverterAcMetric, phase2), unit: "W", testid: "flow-sun2000",
+        peakW: sunPeak, percent: phase2 ? utilizationPercent(inverterAcMetric, sunPeak) : socMetric, percentLabel: phase2 ? "Ausl." : "SoC", direction: !known(inverterAcMetric) ? "Offline" : inverterActive ? (phase2 ? "AC-Ausg." : "Entl.") : "Standby" });
     }
     flowDefs = [
       { id: "pv-house", from: "pv", to: "house", color: COLOR.pv, active: pvAcActive, watts: pvAc },
@@ -487,8 +488,8 @@ export default function EnergyFlow({ summary, trucki, devices, shelly, ahoy, vic
         label: phase2 ? "SmartShunt DC" : "Batterie 48V", badge: phase2 ? "DC · 290" : "48V", value: powerReadout(batteryMetric, true), unit: "W", soc, testid: "flow-battery",
         peakW: null, percent: socMetric, percentLabel: "SoC", direction: batteryDirection });
       nodeList.push({ key: "sun2000", x: 900, y: 315, color: phase2 ? "#8B5CF6" : COLOR.dc, active: inverterActive, emblem: "bolt",
-        label: phase2 ? "Sun-2000 AC" : "Sun-2000", badge: "TRUCKI", value: powerReadout(inverterAc), unit: "W", testid: "flow-sun2000",
-        peakW: sunPeak, percent: phase2 ? utilizationPercent(inverterAc, sunPeak) : socMetric, percentLabel: phase2 ? "Ausl." : "SoC", direction: inverterActive ? (phase2 ? "AC-Ausg." : "Entl.") : "Standby" });
+        label: phase2 ? "Sun-2000 AC" : "Sun-2000", badge: "TRUCKI", value: powerReadout(inverterAcMetric, phase2), unit: "W", testid: "flow-sun2000",
+        peakW: sunPeak, percent: phase2 ? utilizationPercent(inverterAcMetric, sunPeak) : socMetric, percentLabel: phase2 ? "Ausl." : "SoC", direction: !known(inverterAcMetric) ? "Offline" : inverterActive ? (phase2 ? "AC-Ausg." : "Entl.") : "Standby" });
     }
     flowDefs = [
       { id: "hoymiles-house", from: "hoymiles", to: "house", color: COLOR.pv, active: pvAcActive, watts: pvAc },
@@ -571,13 +572,15 @@ export default function EnergyFlow({ summary, trucki, devices, shelly, ahoy, vic
       return { title: "Victron MPPT", badge: "VENUS-OS", color: COLOR.dc, rows };
     }
     if (key === "sun2000") {
+      const targetText = known(trucki?.target_w) ? `${round(trucki.target_w)} W` : "–";
+      const actualText = known(trucki?.ac_display_w) ? `${round(trucki.ac_display_w)} W` : "–";
       const rows = [
-        { l: "AC-Ausgang", v: `${round(inverterAc)} W` },
-        { l: "Soll / Ist", v: `${round(trucki?.target_w || 0)} / ${round(trucki?.ac_display_w || 0)} W` },
-        { l: "Limit", v: `${round(trucki?.max_power_w || 0)} W` },
-        { l: phase2 ? "Nenn / Auslastung" : "Nenn / SoC", v: phase2 ? `${sunPeak ? `${round(sunPeak)} W` : "–"} · ${utilizationPercent(inverterAc, sunPeak) == null ? "–" : `${round(utilizationPercent(inverterAc, sunPeak))} %`}` : `${sunPeak ? `${round(sunPeak)} W` : "–"} · ${socMetric == null ? "–" : `${round(socMetric)} %`}` },
-        { l: "ZEPC", v: trucki?.zepc ? "EIN" : "AUS" },
-        { l: "AC-Output", v: trucki?.ac_output ? "EIN" : "AUS" },
+        { l: "AC-Ausgang", v: known(inverterAcMetric) ? `${round(inverterAc)} W` : "–" },
+        { l: "Soll / Ist", v: `${targetText} / ${actualText}` },
+        { l: "Limit", v: known(trucki?.max_power_w) ? `${round(trucki.max_power_w)} W` : "–" },
+        { l: phase2 ? "Nenn / Auslastung" : "Nenn / SoC", v: phase2 ? `${sunPeak ? `${round(sunPeak)} W` : "–"} · ${utilizationPercent(inverterAcMetric, sunPeak) == null ? "–" : `${round(utilizationPercent(inverterAcMetric, sunPeak))} %`}` : `${sunPeak ? `${round(sunPeak)} W` : "–"} · ${socMetric == null ? "–" : `${round(socMetric)} %`}` },
+        { l: "ZEPC", v: trucki?.zepc == null ? "–" : trucki.zepc ? "EIN" : "AUS" },
+        { l: "AC-Output", v: trucki?.ac_output == null ? "–" : trucki.ac_output ? "EIN" : "AUS" },
       ];
       return { title: "Sun-2000 · Trucki", badge: "TRUCKI", color: COLOR.dc, rows };
     }
@@ -616,7 +619,7 @@ export default function EnergyFlow({ summary, trucki, devices, shelly, ahoy, vic
     const rows = [
       { l: "Verbrauch", v: `${round(house)} W` },
       { l: "von Hoymiles", v: `${round(pvAc)} W` },
-      { l: phase2 ? "aus Akku · AC" : "aus Akku", v: `${round(inverterAc)} W` },
+      { l: phase2 ? "aus Akku · AC" : "aus Akku", v: known(inverterAcMetric) ? `${round(inverterAc)} W` : "–" },
       { l: "aus Netz", v: `${round(Math.max(0, grid))} W` },
     ];
     return { title: "Haus", badge: "AC-LAST", color: COLOR.house, rows };

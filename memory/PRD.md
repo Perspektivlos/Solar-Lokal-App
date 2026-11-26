@@ -655,3 +655,14 @@ Lokaler Mosquitto MQTT Broker & InfluxDB Daten-Integration.
 - Desktop 1920×800 und Mobil 390×844 ohne horizontalen Overflow; fünf Preview-Ansichten, Unterrouten und Auto-Refresh geprüft.
 - Cloud-Preview-Telemetrie/-Historie ist weiterhin **DEMO/MOCKED**. Die lokale Phase-1-Hardwareabnahme bleibt der reale Gerätenachweis; ein erneuter lokaler Test folgt vor kanonischer Umschaltung.
 - **Noch offen:** zweite Nutzerabnahme der Phase-2-Vorschau, danach Umschaltung der kanonischen Seiten. PDF-/JSON-Direktexport ohne Archiv bleibt das spätere Arbeitspaket 2E.
+
+## Neuer Abnahmeabschnitt – Phase 2 lokal nachgewiesen und kanonisch übernommen (06.11.2026)
+- Lokaler Phase-2-Nachweis bestanden: SmartShunt Instanz 290 `current`, Hardwareprüfung **ABNAHMEBEREIT**, keine `W/`-Befehle, 80 Prüfnachrichten und 67 empfangene Felder; Trucki/SUN war laut Nutzer absichtlich offline und wurde korrekt als getrennte AC-Quelle behandelt.
+- Lokaler Influx-Nachweis bestanden: Measurement `smartshunt`, Tags `instance=290`, `mode=live`, `status=current`; Pflichtfelder Strom −3,9 A, Leistung −203,2 W, SoC 93,6 % und Spannung 52,09 V sichtbar.
+- Kanonische `/api/live`-Summary, Dashboard, Energiefluss, Geräte, Diagnose, Verlauf und Batteriealarme verwenden SmartShunt DC. Trucki/SUN bleibt AC-Ausgangs-/Regelquelle; Hausleistung nutzt `ac_display_w` und nicht SmartShunt-DC.
+- Historische alte Snapshots ohne Phase-2-Quelle erscheinen für Batterie als nicht verfügbar. SmartShunt-Quellzeitachse, Poll-Duplikate, Stale-/Ausfallbarrieren und AC/DC-Tagesdomänen bleiben getrennt.
+- Geräte- und Diagnosefehler besitzen sichtbare Lade-/Fehler-/Retry-Zustände. Phase-1-Diagnoseausfall blockiert den lokalen Prüfknopf nicht.
+- Mobile Hauptnavigation wurde auf ein width-adaptives 6er-Raster umgestellt; kein horizontaler Seitenüberstand bei 390×844.
+- Testing-Agent iteration_48: **257/257 sichere Backendtests**, **87/87 Browserprüfungen** und Production Build bestanden. 22 produktionsähnlich mutierende Legacyfälle wurden bewusst nicht ausgeführt.
+- **Phase 2 ist softwareseitig, lokal hardwareseitig und Influx-seitig abgenommen; die kanonische Umschaltung ist abgeschlossen.**
+- Offen bleibt Arbeitspaket 2E: direkter PDF-/JSON-Export des bestandenen Hardwareprotokolls ohne Archiv.

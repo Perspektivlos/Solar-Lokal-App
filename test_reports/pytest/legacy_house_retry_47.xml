@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1" time="0.809" timestamp="2026-11-26T20:34:35.277466+00:00" hostname="agent-env-d9ee6047-22d8-4f82-bb28-a3bebcc9e1d5"><testcase classname="tests.test_phase2_review" name="test_live_typed_sources_and_house_balance" time="0.132"><failure message="assert 805.6 == 806.0&#10; +  where 806.0 = round(806.0, 1)">tests/test_phase2_review.py:29: in test_live_typed_sources_and_house_balance
+    assert data['summary']['house_power'] == round(house, 1)
+E   assert 805.6 == 806.0
+E    +  where 806.0 = round(806.0, 1)</failure></testcase></testsuite></testsuites>

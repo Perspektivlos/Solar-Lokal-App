@@ -25,7 +25,7 @@ def test_live_typed_sources_and_house_balance():
     assert data['battery_dc']['power_w'] == data['smartshunt']['power_w']
     assert data['battery_dc']['soc_pct'] == data['smartshunt']['soc_pct']
     assert data['inverter_ac']['output_w'] == max(0, data['trucki']['ac_display_w'])
-    house = max(0, data['ahoy']['total_power'] + max(0, -data['trucki']['battery_power']) + data['shelly']['total_power'])
+    house = max(0, data['ahoy']['total_power'] + max(0, data['trucki']['ac_display_w']) + data['shelly']['total_power'])
     assert data['summary']['house_power'] == round(house, 1)
 
 @pytest.mark.parametrize('span', ['1h','3h','6h','12h','24h'])
