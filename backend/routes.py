@@ -24,6 +24,7 @@ from server import (
     _cleanup_snapshots_once,
 )
 from collectors import collect_live
+from mqtt_client import TRUCKI_TOPIC_PREFIX
 from alarms import evaluate_alarms, summarize_alarms, merge_thresholds
 from discovery import discover_device, DEVICE_LABELS, annotate_changes
 from smartshunt import SMARTSHUNT_INSTANCE, build_smartshunt_state
@@ -494,14 +495,15 @@ async def control_trucki(cmd: TruckiControl) -> Dict[str, Any]:
         return {"ok": True, "demo": True, "response": {"action": cmd.action, "value": cmd.value, "result": "Simuliert"}}
 
     # Neue Trucki-Firmware: Steuerung via MQTT-OVR-Topics statt HTTP
+    p = TRUCKI_TOPIC_PREFIX
     topic_map = {
-        "limit":    ("Trucki/ACSETPOINTOVR", str(int(cmd.value or 0))),
-        "zepc_on":  ("Trucki/ZEPCOVR",       "1"),
-        "zepc_off": ("Trucki/ZEPCOVR",       "0"),
-        "restart":  ("Trucki/REBOOTOVR",     "1"),
-        "max":      ("Trucki/MAXPOWEROVR",   str(int(cmd.value or 0))),
-        "min":      ("Trucki/MINPOWEROVR",   str(int(cmd.value or 0))),
-        "target":   ("Trucki/TARGETOVR",     str(int(cmd.value or 0))),
+        "limit":    (f"{p}/ACSETPOINTOVR", str(int(cmd.value or 0))),
+        "zepc_on":  (f"{p}/ZEPCOVR",       "1"),
+        "zepc_off": (f"{p}/ZEPCOVR",       "0"),
+        "restart":  (f"{p}/REBOOTOVR",     "1"),
+        "max":      (f"{p}/MAXPOWEROVR",   str(int(cmd.value or 0))),
+        "min":      (f"{p}/MINPOWEROVR",   str(int(cmd.value or 0))),
+        "target":   (f"{p}/TARGETOVR",     str(int(cmd.value or 0))),
     }
     if cmd.action == "limit" and cmd.value is None:
         raise HTTPException(400, "value (W) erforderlich für limit")

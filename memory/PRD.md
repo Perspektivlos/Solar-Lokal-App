@@ -678,3 +678,10 @@ Lokaler Mosquitto MQTT Broker & InfluxDB Daten-Integration.
 - Abschließende Selbstverifikation nach der Nacharbeit: **43/43 Backendtests**, Production Build und **30/30 Flussmodi** über fünf AC-Zustände in Desktop 1920×800 und Mobil 390×844 bestanden; Karten, Inspector, Overflow und doppelte `data-testid` wurden zusätzlich geprüft.
 - Der persistente Roadmap-Stand umfasst nun **37 Einträge**; `smartshunt-offline-contract` ist als erledigt vom 28.11.2026 dokumentiert.
 - Die Cloud-/Browser-Gegenprüfung verwendet **MOCKED/DEMO**-Telemetrie. Der eingereichte Screenshot ist der reale lokale Vorher-Nachweis; ein erneuter lokaler Screenshot nach Übernahme des Fixes bleibt die letzte physische Sichtkontrolle.
+
+## Korrektur – Trucki2Shelly-MQTT-Präfix `TRUCKI/` (28.11.2026)
+- Befund: Code nutzte hart codiert `Trucki/` (Subscribe, Dispatch, OVR-Steuertopics); laut T2SG-Handbuch und Anlage (Gerätename `trucki`) sind die Topics immer großgeschrieben: `TRUCKI/#`. MQTT ist case-sensitive – an der echten Anlage wären keine Trucki-Werte empfangen und Steuerbefehle ins Leere gesendet worden.
+- Umsetzung: Konstante `TRUCKI_TOPIC_PREFIX = "TRUCKI"` in `backend/mqtt_client.py`; Subscribe, `_dispatch_mqtt_message` und `_handle_trucki_topic` nutzen sie. `/api/control/trucki` (`backend/routes.py`) veröffentlicht alle OVR-Topics (`ACSETPOINTOVR`, `ZEPCOVR`, `REBOOTOVR`, `MAXPOWEROVR`, `MINPOWEROVR`, `TARGETOVR`) über dieselbe Konstante.
+- Hilfetexte in Steuerung und Integrationen zeigen `TRUCKI/…`; README und `.github/solar-lokal-energy-invariants.md` halten die Schreibweise als Invariante fest.
+- Tests: Dispatch auf `TRUCKI/VBAT`; neu: `Trucki/`/`trucki/` werden nicht geroutet, Subscribe nutzt `TRUCKI/#`, Steuerung enthält keine hart codierten Topics und publiziert alle sieben Aktionen auf `TRUCKI/…` (FakeClient, kein Broker). Gesamtlauf: **273 passed** (Live-API-Test `test_solar_dashboard.py` abgewählt).
+- Unverändert: API-Vertrag, Energieberechnung, Offline-Vertrag, Legacy-HTTP-Fallback und Demo-Modus. Reale Anlagenprüfung (Empfang `TRUCKI/#`, OVR-Wirkung) bleibt lokale Sichtkontrolle.

@@ -22,6 +22,9 @@ except Exception:  # pragma: no cover
 
 logger = logging.getLogger("solar.mqtt")
 
+# T2SG-Gerätename "trucki" -> Topics laut Handbuch immer groß; MQTT ist case-sensitive.
+TRUCKI_TOPIC_PREFIX = "TRUCKI"
+
 
 # ---------- Live data store ----------
 
@@ -136,7 +139,7 @@ def _handle_ahoy_topic(topic: str, payload: bytes, now_iso: str) -> None:
 
 
 def _handle_trucki_topic(topic: str, payload: bytes, now_iso: str) -> None:
-    sub = topic[len("Trucki/"):]
+    sub = topic[len(TRUCKI_TOPIC_PREFIX) + 1:]
     _mqtt_data["trucki"]["raw"][sub] = _parse_mqtt_payload(payload)
     _mqtt_data["trucki"]["_ts"] = now_iso
 
@@ -152,7 +155,7 @@ def _dispatch_mqtt_message(topic: str, payload: bytes) -> None:
         _handle_shelly_topic(topic, payload, now_iso)
     elif topic.startswith("venus/pv/ahoydtu/"):
         _handle_ahoy_topic(topic, payload, now_iso)
-    elif topic.startswith("Trucki/"):
+    elif topic.startswith(f"{TRUCKI_TOPIC_PREFIX}/"):
         _handle_trucki_topic(topic, payload, now_iso)
 
 
@@ -407,7 +410,7 @@ def _mqtt_setup(cfg_mqtt: Dict[str, Any], cfg_victron: Dict[str, Any]) -> None:
             # Device topics seen in user's network
             client_.subscribe("venus/pv/ahoydtu/#")
             client_.subscribe("venus/grid/shellypro/#")
-            client_.subscribe("Trucki/#")
+            client_.subscribe(f"{TRUCKI_TOPIC_PREFIX}/#")
             if victron_enabled:
                 client_.subscribe(f"N/{vrm_id}/#")
                 client_.subscribe(f"N/{vrm_id}/battery/{SMARTSHUNT_INSTANCE}/#")

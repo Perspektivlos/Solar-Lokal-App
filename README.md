@@ -50,6 +50,7 @@ Das Backend fragt die Geräte im lokalen Netzwerk via MQTT (über einen zentrale
     *   **Kanalgenaues Parsing**: Die App parst die JSON-Payloads je Solarmodul-Kanal (`HM1500/ch1` bis `HM1500/ch4`) für DC-Leistung, Spannung und Stromstärke, anstatt nur den aggregierten Kanal 0 anzuzeigen.
     *   Wirkleistungslimit-Rücklesung direkt aus dem Topic `ack_pwr_limit`.
 *   **Trucki2Shelly Gateway**:
+    *   **Topic-Präfix `TRUCKI/`**: Der T2SG-Gerätename ist `trucki`; laut Handbuch werden die Topics immer großgeschrieben. Die App abonniert daher `TRUCKI/#` und sendet Steuerbefehle an `TRUCKI/ACSETPOINTOVR`, `TRUCKI/ZEPCOVR`, `TRUCKI/REBOOTOVR`, `TRUCKI/MAXPOWEROVR`, `TRUCKI/MINPOWEROVR` und `TRUCKI/TARGETOVR`. MQTT unterscheidet Groß- und Kleinschreibung: `Trucki/…` wird weder empfangen noch gesendet. Das Präfix steht zentral in `TRUCKI_TOPIC_PREFIX` (`backend/mqtt_client.py`).
     *   **AC-Ausgang**: Wird ausschließlich aus `TRUCKI/ACDISPLAY` als tatsächlicher Wechselrichter-Ausgang übernommen. `TRUCKI/ACSETPOINT` bleibt ein Sollwert und wird nicht als gemessener AC-Ausgang ausgegeben. Fehlt `ACDISPLAY` oder ist Trucki offline, erscheint der AC-Ausgang als nicht verfügbar; SmartShunt-DC- oder alte Trucki-Batteriewerte werden nicht als Ersatz verwendet.
     *   **Lastkompensation**: Dynamische Schätzung des Ladezustands (SoC) aus der Batteriespannung ($16\text{S } \text{LiFePO}_4$ Kurve), korrigiert um den Spannungsabfall unter Last (Batteriestromstärke).
 *   **Victron SmartSolar MPPTs (VenusOS Large)**:

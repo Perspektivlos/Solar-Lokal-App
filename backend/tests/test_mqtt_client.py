@@ -37,8 +37,9 @@ def test_trucki_soc_load_compensation_raises_estimate() -> None:
 
 def test_dispatch_routes_trucki_and_shelly() -> None:
     _reset_store()
-    mc._dispatch_mqtt_message("Trucki/VBAT", b"52.8")
+    mc._dispatch_mqtt_message("TRUCKI/VBAT", b"52.8")
     assert mc._mqtt_data["trucki"]["raw"]["VBAT"] == 52.8
+    assert mc._mqtt_data["trucki"]["_ts"] is not None
 
     shelly_payload = b'{"a_act_power": 100, "b_act_power": 50, "c_act_power": 25, "total_act_power": 175}'
     mc._dispatch_mqtt_message("venus/grid/shellypro/status/em:0", shelly_payload)
@@ -119,3 +120,87 @@ def test_fetch_ahoy_ac_falls_back_to_ch0() -> None:
     assert res["total_power"] == 542.8
     assert res["limit_percent"] == 100  # kein Limit-Topic -> Default
 
+
+
+def test_trucki_prefix_is_uppercase_per_t2sg_manual() -> None:
+    assert mc.TRUCKI_TOPIC_PREFIX == "TRUCKI"
+
+
+def test_dispatch_ignores_mixed_case_trucki_prefix() -> None:
+    _reset_store()
+    for topic in ("Trucki/VBAT", "trucki/VBAT"):
+        mc._dispatch_mqtt_message(topic, b"52.8")
+    assert mc._mqtt_data["trucki"]["raw"] == {}
+    assert mc._mqtt_data["trucki"]["_ts"] is None
+
+
+def test_subscribe_uses_uppercase_trucki_prefix(monkeypatch) -> None:
+    subscribed = []
+
+    class FakeClient:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        def username_pw_set(self, *args, **kwargs):
+            pass
+
+        def subscribe(self, topic, *args, **kwargs):
+            subscribed.append(topic)
+
+        def publish(self, *args, **kwargs):
+            pass
+
+        def connect_async(self, *args, **kwargs):
+            pass
+
+        def loop_start(self):
+            pass
+
+    monkeypatch.setattr(mc.mqtt, "Client", FakeClient)
+    monkeypatch.setattr(mc, "_mqtt_disconnect", lambda: None)
+    for key in ("client", "connected", "last_error", "vrm_id"):
+        monkeypatch.setitem(mc._mqtt_state, key, None)
+    mc._mqtt_setup({"enabled": True, "host": "TEST_isolated", "port": 1883, "topic_prefix": ""}, {})
+    client = mc._mqtt_state["client"]
+    client.on_connect(client, None, {}, 0)
+    assert "TRUCKI/#" in subscribed
+    assert not any(t.startswith("Trucki/") for t in subscribed)
+
+
+def test_control_trucki_has_no_hardcoded_topics() -> None:
+    import re
+    from pathlib import Path
+    src = (Path(__file__).resolve().parents[1] / "routes.py").read_text(encoding="utf-8")
+    assert not re.search(r"[\"']trucki/(#|\w*OVR)", src, re.IGNORECASE)
+    assert "TRUCKI_TOPIC_PREFIX" in src
+
+
+def test_control_trucki_publishes_ovr_topics_with_prefix(monkeypatch) -> None:
+    import asyncio
+
+    import server  # noqa: F401  isort: skip
+    import routes  # isort: skip
+
+    published = []
+
+    class FakePub:
+        def publish(self, topic, payload, qos=0, retain=False):
+            published.append((topic, payload, retain))
+            return type("Info", (), {"mid": len(published)})()
+
+    async def fake_config():
+        return {"demo_mode": False, "devices": {"trucki": {"ip": "TEST_isolated"}}}
+
+    monkeypatch.setattr(routes, "get_config", fake_config)
+    monkeypatch.setitem(routes._mqtt_state, "client", FakePub())
+    monkeypatch.setitem(routes._mqtt_state, "connected", True)
+    cases = [("limit", 300, "ACSETPOINTOVR", "300"), ("zepc_on", None, "ZEPCOVR", "1"),
+             ("zepc_off", None, "ZEPCOVR", "0"), ("restart", None, "REBOOTOVR", "1"),
+             ("max", 800, "MAXPOWEROVR", "800"), ("min", 50, "MINPOWEROVR", "50"),
+             ("target", 10, "TARGETOVR", "10")]
+    for action, value, suffix, payload in cases:
+        res = asyncio.run(routes.control_trucki(routes.TruckiControl(action=action, value=value)))
+        assert res["via"] == "mqtt"
+        assert res["response"]["topic"] == f"TRUCKI/{suffix}"
+        assert res["response"]["payload"] == payload
+    assert all(t.startswith("TRUCKI/") and r is False for t, _, r in published)
