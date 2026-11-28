@@ -284,7 +284,12 @@ def fetch_trucki_from_mqtt() -> Optional[Dict[str, Any]]:
     # Entladung). Fallback: ACSETPOINT (Sollwert). METER ist der Netz-/Zähler-
     # Messwert (Feedback-Signal) und entspricht dem Shelly-Wert – darf NICHT
     # als Akku-Leistung verwendet werden, sonst zeigen Netz/Akku denselben Wert.
-    inverter_out_w = float(live.get("ACDISPLAY", live.get("ACSETPOINT", 0)) or 0)
+    ac_display_raw = live.get("ACDISPLAY")
+    try:
+        ac_display_w = float(ac_display_raw) if ac_display_raw not in (None, "") else None
+    except (TypeError, ValueError):
+        ac_display_w = None
+    inverter_out_w = ac_display_w if ac_display_w is not None else float(live.get("ACSETPOINT", 0) or 0)
     # SoC-Last-Kompensation nutzt die echte WR-Ausgangsleistung beim Entladen.
     discharge_w = inverter_out_w if state_on else 0.0
     # ZEPC kann sein: "1", "(ENABLED) 1", "(DISABLED) 0", "ON", "0", "1"
@@ -305,7 +310,7 @@ def fetch_trucki_from_mqtt() -> Optional[Dict[str, Any]]:
         "min_power_w": float(live.get("MINPOWER", 0) or 0),
         "max_power_w": float(live.get("MAXPOWER", live.get("POWERLIMIT", 0)) or 0),
         "ac_setpoint_w": float(live.get("ACSETPOINT", 0) or 0),
-        "ac_display_w": float(live.get("ACDISPLAY", 0) or 0),
+        "ac_display_w": ac_display_w,
         "day_energy_kwh": float(live.get("DAYENERGY", 0) or 0),
         "total_energy_kwh": float(live.get("TOTALENERGY", 0) or 0),
         "temperature": temp,

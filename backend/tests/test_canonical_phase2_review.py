@@ -52,7 +52,15 @@ def test_unavailable_smartshunt_has_no_trucki_fallback():
     from phase2 import build_phase2_model
     data = build_phase2_model({'smartshunt':{'status':'unavailable'},'trucki':{'online':True,'battery_power':-900,'soc':80,'battery_voltage':52},'summary':{}})
     assert all(data['summary'][key] is None for key in ['battery_power','battery_soc','battery_voltage_v','battery_current_a'])
-    assert data['summary']['inverter_ac_power_w'] == 900
+    assert data['summary']['inverter_ac_power_w'] is None
+
+
+def test_offline_trucki_ignores_stale_ac_and_battery_values():
+    from phase2 import build_phase2_model
+    data = build_phase2_model({'smartshunt':{'status':'current','power_w':-94},'trucki':{'online':False,'ac_display_w':900,'battery_power':-1000},'summary':{}})
+    assert data['summary']['battery_power'] == -94
+    assert data['summary']['inverter_ac_power_w'] is None
+    assert data['inverter_ac']['output_w'] is None
 
 
 def test_canonical_alarm_ignores_legacy_battery_estimates():

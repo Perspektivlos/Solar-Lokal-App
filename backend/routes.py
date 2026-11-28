@@ -310,6 +310,7 @@ DEFAULT_ROADMAP = [
     {"id": "report-page", "status": "done", "date": "2026-10-29", "title": "Projektbericht mit Zeitachse & Vorher/Nachher-Vorschau"},
     {"id": "changelog-auto", "status": "done", "date": "2026-10-29", "title": "Bericht-Änderungsliste automatisch aus der Roadmap"},
     {"id": "report-print", "status": "done", "date": "2026-10-29", "title": "Projektbericht drucken / als PDF (hell & dunkel)"},
+    {"id": "smartshunt-offline-contract", "status": "done", "date": "2026-11-28", "title": "Trucki/SUN offline ohne Batterie-Fallback oder Restfluss"},
     {"id": "sparklines", "status": "planned", "date": "Phase 2", "title": "Mini-Sparklines (15-Min-Trend) in den Geräte-Karten"},
     {"id": "roadmap-extra", "status": "planned", "date": "Phase 2", "title": "Roadmap: Notizen, Links, Tags & Filter je Punkt"},
     {"id": "threshold-alarms", "status": "planned", "date": "Phase 3", "title": "Schwellwert-Farbalarme je Karte / Kachel"},

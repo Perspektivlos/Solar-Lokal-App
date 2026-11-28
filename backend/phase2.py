@@ -22,11 +22,8 @@ def build_phase2_model(data: Dict[str, Any]) -> Dict[str, Any]:
     legacy = data.get("summary") or {}
     smart_visible = smart.get("status") in {"current", "stale"}
     dc_power = _number(smart.get("power_w"), 1) if smart_visible else None
-    ac_display = _number(trucki.get("ac_display_w"), 1)
-    if ac_display is None:
-        legacy_trucki = _number(trucki.get("battery_power"), 1)
-        ac_display = max(0.0, -legacy_trucki) if legacy_trucki is not None else None
-    else:
+    ac_display = _number(trucki.get("ac_display_w"), 1) if trucki.get("online") is True else None
+    if ac_display is not None:
         ac_display = max(0.0, ac_display)
 
     battery_dc = {
@@ -82,7 +79,7 @@ def build_phase2_model(data: Dict[str, Any]) -> Dict[str, Any]:
             "battery": "SmartShunt DC · Instanz 290",
             "inverter": "Trucki/SUN-2000 AC",
             "house_balance": "Hoymiles AC + Trucki/SUN AC + Shelly Netz",
-            "fallback": "Kein Trucki-Fallback für Batterie V/A/W/SoC",
+            "fallback": "Kein Batterie-/DC-Ersatzwert für Trucki/SUN AC oder SmartShunt V/A/W/SoC",
         },
     }
 

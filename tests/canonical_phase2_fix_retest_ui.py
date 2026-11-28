@@ -36,6 +36,8 @@ async def run(page):
             assert '–' in await page.get_by_test_id('smartshunt-main-ac').inner_text()
             assert '–' not in await page.get_by_test_id('flow-battery-power').text_content()
             assert '–' not in await page.get_by_test_id('smartshunt-main-voltage').inner_text()
+            assert await page.get_by_test_id('flow-photons-battery-sun2000').count() == 0
+            assert await page.get_by_test_id('flow-channel-battery-sun2000').count() == 0
         await check(f'{width} offline AC node/card/pct all modes', offline_readouts)
         async def offline_inspector():
             for mode in ['compact','detail','auto']:

@@ -81,6 +81,7 @@ def test_fetch_trucki_acsetpoint_fallback() -> None:
     mc._mqtt_data["trucki"]["raw"] = {"VBAT": 52.5, "ACSETPOINT": 250.0, "STATE": "ON"}
     res = mc.fetch_trucki_from_mqtt()
     assert res["battery_power"] == -250.0
+    assert res["ac_display_w"] is None
 
 
 def test_fetch_ahoy_parses_json_channel_objects() -> None:

@@ -1,0 +1,52 @@
+{
+  "summary": "Independent offline-SUN verification: backend43/43 and production build pass. Browser49/53 groups pass at1920x800 and390x844. Offline/missing AC correctly disables battery→SUN and SUN→house channels/photons in all3 modes while SmartShunt stays active. Two remaining stale-AC presentation defects reproduced on both sizes.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "TruckiCard acOnly", "issue": "MOCKED online=false with retained ac_display_w=900 displays +900W alongside OFFLINE/AC offline instead of unavailable dash. Canonical SUN node and summary correctly show unavailable.", "selector": "[data-testid='trucki-power']", "priority": "HIGH"},
+      {"component": "EnergyFlow SUN inspector", "issue": "MOCKED offline Trucki retains ac_display_w=900; inspector AC-Ausgang is unavailable but Soll / Ist still displays300 W /900 W, presenting stale900W as current Ist without stale qualification. Reproduced desktop/mobile.", "selector": "[data-testid='flow-inspector-value-1']", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_offline_sun_contract.py",
+    "/app/backend/tests/test_canonical_phase2_fix_retest.py",
+    "/app/backend/tests/test_canonical_phase2_review.py",
+    "/app/backend/tests/test_phase2_review.py",
+    "/app/test_reports/pytest/offline_sun_49_core.xml",
+    "/app/test_reports/pytest/offline_sun_49_sources.xml",
+    "/app/test_reports/pytest/offline_sun_49_regression.xml",
+    "/app/tests/offline_sun_ui_review.py",
+    "/app/test_reports/ui_offline_results_49.json",
+    "/app/test_reports/frontend_build_49.log"
+  ],
+  "action_items": [
+    "Guard TruckiCard acOnly readout with online===true, or use canonical inverter_ac.output_w; offline retained AC must display–, never battery_power.",
+    "Guard SUN inspector Ist with online state/canonical AC metric; preserve genuine online0 and clearly distinguish stale raw diagnostics from current AC.",
+    "Re-run offline_sun_ui_review.py after changes. Physical LAN/MQTT live acceptance remains a local manual check; no hardware connectivity claim is made from preview."
+  ],
+  "critical_code_review_comments": [
+    "phase2.py25 correctly restricts AC to online===True and no battery fallback. collectors.py226-235 similarly excludes offline/stale AC from house balance; HTTP ac_display_w/ac_display aliases verified.",
+    "TruckiCard.jsx13-15 checks finite raw AC but not online; Dashboard.jsx273 supplies raw trucki instead of the sanitized canonical AC source.",
+    "EnergyFlow.jsx576 uses raw trucki.ac_display_w for inspector actualText without online gating, bypassing the correctly sanitized inverterAcMetric used by AC-Ausgang.",
+    "EnergyFlow.jsx remains743 lines; existing nonblocking modularity follow-up already noted initeration48, no refactor performed."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_offline_sun_contract.py",
+    "/app/tests/offline_sun_ui_review.py",
+    "/app/test_reports/iteration_49.json",
+    "/app/test_reports/ui_offline_results_49.json",
+    "/app/test_reports/pytest/offline_sun_49_core.xml",
+    "/app/test_reports/pytest/offline_sun_49_sources.xml",
+    "/app/test_reports/pytest/offline_sun_49_regression.xml",
+    "/app/test_reports/frontend_build_49.log"
+  ],
+  "success_rate": {"backend": "100% (43/43)", "frontend": "92.5% (49/53 groups;4 failures represent2 defects at2 sizes)"},
+  "test_credentials": "No authentication requested or tested.",
+  "seed_data_creation": "None. No application/config/DB/control/hardware mutations. Browser adverse states and isolated backend fetchers/cursors are MOCKED; external preview telemetry is DEMO/MOCKED. Public GET endpoints only; diagnostic selftest exercised solely with fake DB/fetchers in existing regression.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Backend19 existing canonical cases +11 new model/HTTP cases +13 phase2 regressions pass in foreground. Browser five states:offline-stale,offline-missing,online-missing,online-positive80W,online-zero; three view modes at both sizes. All30 flow groups pass, all10 overflow/duplicate-testid groups pass, no runtime exceptions. SmartShunt fixtures-94W/92%/52.36V/-1.88A. Two raw AC display defects remain. Initial test setup errors (exec namespace and missing exported frontend env) corrected; initial mobile inspector hover timeout replaced with center-scroll+click and defect then reproduced. No application code modified. Build succeeds with existing Browserslist/Node deprecation warnings. No local LAN/MQTT/Influx verification or control writes attempted.",
+  "rca of the issue": "Main fix sanitizes summary/model and requires inverterActive for battery→SUN, successfully eliminating the fallback and false flow. Raw trucki retains stale AC by design, but TruckiCard and inspector independently consume that unsanitized field without online gating. Reproduce by interceptingGET/api/live:trucki.online=false,ac_display_w=900,battery_power=-1000; canonical summary/phase2 inverter AC=null and current SmartShunt-94W. Dashboard node shows–/Offline and inactive edges, Trucki card+900W, inspector Soll/Ist300W/900W. Fix presentation consumers rather than modifying canonical source separation."
+}

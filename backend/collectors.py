@@ -99,6 +99,7 @@ async def fetch_trucki(ip: str) -> Optional[Dict[str, Any]]:
         "soc": data.get("soc", 0),
         "battery_voltage": data.get("battery_voltage", 0),
         "battery_power": data.get("battery_power", 0),
+        "ac_display_w": data.get("ac_display_w", data.get("ac_display")),
         "target_w": data.get("target_w", data.get("target")),
         "min_power_w": data.get("min_power_w", data.get("min_power")),
         "max_power_w": data.get("max_power_w", data.get("max_power")),
@@ -222,13 +223,10 @@ async def collect_live(cfg: Dict[str, Any]) -> Dict[str, Any]:
     pv_power = pv_ac_power + pv_dc_power
     grid_power = shelly.get("total_power", 0) or 0
 
-    trucki_bp = trucki.get("battery_power")
-    ac_display = trucki.get("ac_display_w")
-    if ac_display is not None:
-        battery_discharge_w = max(0.0, float(ac_display))
-    elif trucki_bp is not None:
-        battery_discharge_w = max(0.0, -float(trucki_bp))
-    else:
+    ac_display = trucki.get("ac_display_w") if trucki.get("online") is True else None
+    try:
+        battery_discharge_w = max(0.0, float(ac_display)) if ac_display is not None else 0.0
+    except (TypeError, ValueError):
         battery_discharge_w = 0.0
     battery_charge_w = max(0.0, pv_dc_power)
     battery_net = battery_charge_w - battery_discharge_w

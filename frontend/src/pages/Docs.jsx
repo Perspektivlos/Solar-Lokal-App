@@ -205,6 +205,7 @@ function GuideView({ config, devInfo, allOpen }) {
           Hausverbrauch AC = Hoymiles-AC + SUN-2000-AC-Ausgang + Netzfluss (Shelly)
         </div>
         <p className="text-white/55 text-[12px]">Hinweis: Die DC-Ladeleistung der Victron-MPPT lädt nur den Akku und zählt <b>nicht</b> direkt als Hauslast – so werden Doppelzählungen vermieden.</p>
+        <p className="text-white/55 text-[12px]"><b>Offline-Vertrag:</b> Ist Trucki/SUN offline oder fehlt der gemessene AC-Ausgang, zeigt die App `–` und deaktiviert die SUN-Flusslinien. SmartShunt-DC, Trucki-Batteriewerte und AC-Sollwerte werden niemals als Ersatz für einen fehlenden AC-Istwert verwendet.</p>
       </Section>
 
       <Section testid="guide-setup" icon={Server} title="Lokales Setup" accent="#8C92AC" open={isOpen("setup")} onToggle={() => toggle("setup")}>

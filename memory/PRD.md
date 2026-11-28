@@ -666,3 +666,15 @@ Lokaler Mosquitto MQTT Broker & InfluxDB Daten-Integration.
 - Testing-Agent iteration_48: **257/257 sichere Backendtests**, **87/87 Browserprüfungen** und Production Build bestanden. 22 produktionsähnlich mutierende Legacyfälle wurden bewusst nicht ausgeführt.
 - **Phase 2 ist softwareseitig, lokal hardwareseitig und Influx-seitig abgenommen; die kanonische Umschaltung ist abgeschlossen.**
 - Offen bleibt Arbeitspaket 2E: direkter PDF-/JSON-Export des bestandenen Hardwareprotokolls ohne Archiv.
+
+## Neuer Validierungsabschnitt – kanonischer Offline-SUN-Vertrag (28.11.2026)
+- Reale lokale Beobachtung per Nutzer-Screenshot: SmartShunt Instanz 290 blieb `current` und zeigte −94 W, 91,8 % SoC, 52,36 V und −1,88 A. Trucki2Shelly/SUN war absichtlich offline; AC-Ausgang, Sollwert, ZEPC und AC-Output erschienen als nicht verfügbar. Haus- und Netzbezug lagen konsistent bei 584 W.
+- Der Screenshot bestätigte, dass SmartShunt weiterhin alleinige Batterie-DC-Quelle blieb und weder Trucki-Spannung noch Trucki-SoC als Batterie-Fallback erschienen.
+- Die visuelle Nachprüfung fand dennoch einen Restfehler: Die SmartShunt→SUN-Verbindung wurde bei SmartShunt-Entladung animiert, obwohl der SUN-AC-Knoten offline war. Die Vertragsprüfung fand zusätzlich einen stillen AC-Ersatzwert aus `trucki.battery_power`, wenn `ac_display_w` fehlte.
+- Korrigierter Quellenvertrag: `inverter_ac_power_w` stammt ausschließlich aus einem bei online Trucki vorhandenen `ac_display_w`. Offline, fehlende oder ungültige AC-Istwerte bleiben `None`/`–`; `battery_power`, SmartShunt-DC und `ACSETPOINT` sind keine AC-Istwert-Fallbacks.
+- Energiefluss: Batterie→SUN und SUN→Haus sind nur aktiv, wenn ein aktueller autoritativer SUN-AC-Istwert größer als 20 W vorliegt. Eine unabhängige SmartShunt-Entladung hält den SmartShunt-Knoten aktiv, erzeugt aber keinen angenommenen SUN-Fluss.
+- Offline-Rohwertschutz: Trucki-AC-Karte und SUN-Inspector verwerfen bei `online=false` auch noch vorhandene Rohwerte für Ausgang, Soll/Ist, Limit, ZEPC und AC-Output.
+- Testing-Agent iteration_49 bestätigte vor der letzten UI-Nacharbeit **43/43 Backendtests** und den Production Build; 49/53 Browsergruppen bestanden und identifizierten die zwei Offline-Rohwertanzeigen.
+- Abschließende Selbstverifikation nach der Nacharbeit: **43/43 Backendtests**, Production Build und **30/30 Flussmodi** über fünf AC-Zustände in Desktop 1920×800 und Mobil 390×844 bestanden; Karten, Inspector, Overflow und doppelte `data-testid` wurden zusätzlich geprüft.
+- Der persistente Roadmap-Stand umfasst nun **37 Einträge**; `smartshunt-offline-contract` ist als erledigt vom 28.11.2026 dokumentiert.
+- Die Cloud-/Browser-Gegenprüfung verwendet **MOCKED/DEMO**-Telemetrie. Der eingereichte Screenshot ist der reale lokale Vorher-Nachweis; ein erneuter lokaler Screenshot nach Übernahme des Fixes bleibt die letzte physische Sichtkontrolle.

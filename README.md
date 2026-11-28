@@ -50,7 +50,7 @@ Das Backend fragt die Geräte im lokalen Netzwerk via MQTT (über einen zentrale
     *   **Kanalgenaues Parsing**: Die App parst die JSON-Payloads je Solarmodul-Kanal (`HM1500/ch1` bis `HM1500/ch4`) für DC-Leistung, Spannung und Stromstärke, anstatt nur den aggregierten Kanal 0 anzuzeigen.
     *   Wirkleistungslimit-Rücklesung direkt aus dem Topic `ack_pwr_limit`.
 *   **Trucki2Shelly Gateway**:
-    *   **Batterieleistung**: Wird aus dem Topic `Trucki/ACDISPLAY` (tatsächlicher Wechselrichter-Ausgang) bezogen, mit Fallback auf `Trucki/ACSETPOINT`. Dies behebt Messwert-Kopplungen, bei denen fälschlicherweise das Rückmeldesignal `Trucki/METER` (Netz-Zähler) genutzt wurde.
+    *   **AC-Ausgang**: Wird ausschließlich aus `TRUCKI/ACDISPLAY` als tatsächlicher Wechselrichter-Ausgang übernommen. `TRUCKI/ACSETPOINT` bleibt ein Sollwert und wird nicht als gemessener AC-Ausgang ausgegeben. Fehlt `ACDISPLAY` oder ist Trucki offline, erscheint der AC-Ausgang als nicht verfügbar; SmartShunt-DC- oder alte Trucki-Batteriewerte werden nicht als Ersatz verwendet.
     *   **Lastkompensation**: Dynamische Schätzung des Ladezustands (SoC) aus der Batteriespannung ($16\text{S } \text{LiFePO}_4$ Kurve), korrigiert um den Spannungsabfall unter Last (Batteriestromstärke).
 *   **Victron SmartSolar MPPTs (VenusOS Large)**:
     *   Direktes Abgreifen der DC-Ertragsdaten pro MPPT-Instanz via MQTT-Bridge-Topics (`N/<vrm_id>/solarcharger/<instance>/...`).
@@ -215,7 +215,9 @@ Die Phase-1-Ansicht liegt getrennt unter **`/smartshunt-preview`**. Sie verände
 
 **Hardwareabnahme 05.11.2026:** Der lokale Prüflauf wurde mit `N/b827eb79321c/battery/290/`, SmartShunt IP65 300A, Instanz 290, USB/VE.Direct, `Connected=1`, aktuellen Pflichtmesswerten und 13 nativen Gerätezählern erfolgreich nachgewiesen. Der Lauf bestätigte außerdem, dass keine `W/`-Steuerbefehle gesendet wurden. Phase 1 ist damit hardwareseitig freigegeben; eine Übernahme in Hauptseiten erfolgt erst als eigene Phase 2.
 
-**Phase-2-Übernahme 06.11.2026:** Die lokale Live- und Influx-Prüfung wurde bestanden. Dashboard, Energiefluss, Geräte, Diagnose, Verlauf und Batteriealarme verwenden nun SmartShunt als maßgebliche DC-Quelle; Trucki/SUN bleibt separat für AC-Ausgang, Sollwert, Limit, ZEPC und Steuerung. Fehlende SmartShunt- oder Trucki-Werte erscheinen als nicht verfügbar und fallen nicht still auf Schätzwerte zurück. Die frühere Phase-2-Vorschau bleibt vorerst als Vergleichs-/Regressionseinstieg erreichbar. PDF-/JSON-Direktexport ohne Archiv folgt später.
+**Phase-2-Kernvorschau:** Unter **`/smartshunt-phase2`** stehen Dashboard, Energiefluss, Geräte, Diagnose und Verlauf mit strikt getrennten SmartShunt-DC- und Trucki/SUN-AC-Werten bereit. Zeitverläufe und Tagesbilanz führen DC-Ladung/-Entladung und AC-Ausgang getrennt; fehlende Messdomänen erscheinen als nicht verfügbar. Die kanonischen Hauptseiten bleiben bis zur zweiten ausdrücklichen Abnahme unverändert. PDF-/JSON-Direktexport ohne Archiv folgt später innerhalb Phase 2.
+
+**Kanonischer Offline-Vertrag 28.11.2026:** Ein lokaler Screenshot mit absichtlich abgeschaltetem Trucki/SUN bestätigte aktuelle SmartShunt-DC-Werte bei gleichzeitig nicht verfügbarem SUN-AC-Ausgang. Die Nachprüfung deckte eine noch aktive, nur aus SmartShunt-Entladung abgeleitete DC→SUN-Flussanimation sowie zwei Anzeigen veralteter Trucki-Rohwerte auf. Diese Pfade sind entfernt: Offline-/fehlende AC-Daten bleiben `–`, alle zugehörigen SUN-Flüsse sind inaktiv und SmartShunt bleibt unabhängig als DC-Batteriequelle sichtbar.
 
 Im Demo-Modus sind SmartShunt-Telemetrie und -Verlauf **MOCKED**. Für den lokalen Hardwaretest `demo_mode=false`, den vorhandenen MQTT-Zugang und die korrekte Venus-OS-Portal-ID verwenden. Die Hauptseiten übernehmen SmartShunt erst nach ausdrücklicher Freigabe der Vorschau.
 

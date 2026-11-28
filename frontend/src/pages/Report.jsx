@@ -85,6 +85,8 @@ const TIMELINE = [
     ids: ["roadmap-edit"] },
   { sort: "2026-11-06", date: "06.11.2026", title: "SmartShunt Phase 2 · kanonisch übernommen", desc: "Lokale Hardware- und Influx-Nachweise bestanden. Dashboard, Energiefluss, Geräte, Diagnose, Verlauf, Alarme und Historie nutzen SmartShunt DC; Trucki/SUN bleibt AC-Regelquelle.", before: { v: "dashboard", label: "Trucki-Schätzung" }, after: { v: "dashboard", label: "SmartShunt DC / SUN AC" },
     ids: ["smartshunt-phase2", "smartshunt-influx"] },
+  { sort: "2026-11-28", date: "28.11.2026", title: "Offline-SUN ohne Batterie-Fallback", desc: "Lokaler Live-Screenshot geprüft: SmartShunt blieb current, Trucki/SUN war nicht verfügbar. Stille AC-Ersatzwerte, veraltete Rohanzeigen und der fälschlich aktive DC→SUN-Fluss wurden entfernt; Offline-AC bleibt durchgängig als Strich und ohne Fluss sichtbar.", before: { v: "dashboard", label: "Offline mit Restfluss" }, after: { v: "dashboard", label: "Offline sauber getrennt" },
+    ids: ["smartshunt-offline-contract"] },
 ];
 const COVERED = new Set(TIMELINE.flatMap((m) => m.ids));
 const sortKey = (d) => (/^\d{4}-\d{2}/.test(d || "") ? d : "9999");
@@ -130,6 +132,7 @@ const LEARNINGS = [
   { title: "Energiefluss auf dem Handy", desc: "Statt seitlich scrollbarem Diagramm ein echtes Hochformat mit gestapelten Spalten – ohne horizontales Scrollen." },
   { title: "Deutsche Zahlenformate", desc: "Werte durchgängig mit Komma als Dezimaltrennzeichen (de-DE) statt Punkt." },
   { title: "Keine erfundenen Werte", desc: "Nur real vorhandene Messwerte zeigen; fehlende Angaben werden weggelassen statt geschätzt." },
+  { title: "Offline ist keine Nullmessung", desc: "Fehlt der Trucki/SUN-AC-Istwert, bleiben Karte, Inspector und Flusslinien nicht verfügbar. SmartShunt-DC und Sollwerte dürfen daraus keinen scheinbaren AC-Ausgang erzeugen." },
 ];
 
 const DEVICES = [

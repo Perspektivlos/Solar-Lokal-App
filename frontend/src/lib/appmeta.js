@@ -4,7 +4,7 @@
 export const APP_NAME = "HauckLab · Solar'Projekt";
 export const APP_SYSTEM = ["Hoymiles HM-1500 + 2x Victron MPPT", "48V LiFePO4", "Shelly Pro 3EM"];
 export const APP_VERSION = "1.6.0";
-export const APP_LAST_UPDATED = "2026-11-05";
+export const APP_LAST_UPDATED = "2026-11-28";
 
 export const ROADMAP = [
   // --- Erledigt ---
@@ -26,6 +26,7 @@ export const ROADMAP = [
   { status: "done", date: "2026-10-29", title: "Fluss an/aus + Tempo-Regler (1× / 1.5× / 2×)" },
   { status: "done", date: "2026-10-29", title: "Hochkant-Energiefluss auf Mobilgeräten" },
   { status: "done", date: "2026-10-29", title: "Einstellungen: Akkukapazität & Karten-Beschriftungen" },
+  { id: "smartshunt-offline-contract", status: "done", date: "2026-11-28", title: "Trucki/SUN offline ohne Batterie-Fallback oder Restfluss" },
 
   // --- In Arbeit ---
   { status: "wip", date: "2026-10-29", title: "Versions-Fußleiste, In-App-Roadmap & Anleitung" },

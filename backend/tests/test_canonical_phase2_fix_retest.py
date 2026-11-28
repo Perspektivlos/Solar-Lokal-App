@@ -11,21 +11,22 @@ import collectors
 @pytest.mark.parametrize('trucki,expected', [
     ({'ac_display_w': 900, 'battery_power': -1000}, 900),
     ({'ac_display_w': 0, 'battery_power': -1000}, 0),
-    ({'ac_display_w': None, 'battery_power': -1000}, 1000),
-    ({'battery_power': -1000}, 1000),
+    ({'ac_display_w': None, 'battery_power': -1000}, None),
+    ({'battery_power': -1000}, None),
     ({'ac_display_w': -10, 'battery_power': -1000}, 0),
+    ({'online': False, 'ac_display_w': 900, 'battery_power': -1000}, None),
 ])
-def test_authoritative_ac_and_fallback(monkeypatch, trucki, expected):
+def test_authoritative_ac_without_battery_fallback(monkeypatch, trucki, expected):
     async def shelly(*args): return {'online': True, 'total_power': 100}
     async def ahoy(*args): return {'online': True, 'total_power': 400}
-    async def gateway(*args): return dict(online=True, **trucki)
+    async def gateway(*args): return dict({'online': True}, **trucki)
     async def victron(*args): return {'online': True, 'total_power': 600, 'mppts': []}
     for name, fn in [('fetch_shelly', shelly), ('fetch_ahoy', ahoy), ('fetch_trucki', gateway), ('fetch_victron', victron)]:
         monkeypatch.setattr(collectors, name, fn)
     cfg = {'demo_mode': False, 'mqtt': {'enabled': False}, 'devices': {k: {'enabled': True, 'ip': 'TEST_isolated'} for k in ['shelly','ahoy','trucki','victron']}}
     data = asyncio.run(collectors.collect_live(cfg))
     assert data['summary']['inverter_ac_power_w'] == expected
-    assert data['summary']['house_power'] == 500 + expected
+    assert data['summary']['house_power'] == 500 + (expected or 0)
 
 
 def test_energy_balance_projection_contains_all_phase2_fields(monkeypatch):
