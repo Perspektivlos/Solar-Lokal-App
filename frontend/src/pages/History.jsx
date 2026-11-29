@@ -27,22 +27,26 @@ const INTRO_SECTIONS = [
 const stored = (key, valid, fallback) => { const v = localStorage.getItem(key); return valid(v) ? v : fallback; };
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 
+// Takt wie bisher: Live-Werte & heute alle 5 s, Verlauf & gestern alle 60 s.
 function useLiveRange(range, active) {
   const [state, setState] = useState({ data: [], loading: true, live: null, today: null, yesterday: null });
   useEffect(() => {
     if (!active) return undefined;
     let alive = true;
     const set = (patch) => { if (alive) setState((s) => ({ ...s, ...patch })); };
-    const load = () => {
-      getHistory(range).then((v) => set({ data: bucketize(v.points || [], range) })).catch(() => set({ data: [] })).finally(() => set({ loading: false }));
+    const fast = () => {
       getLive().then((v) => set({ live: v?.phase2 ? { ...v, summary: v.phase2.summary } : v })).catch(() => {});
       getToday().then((v) => set({ today: v })).catch(() => set({ today: null }));
+    };
+    const slow = () => {
+      getHistory(range).then((v) => set({ data: bucketize(v.points || [], range) })).catch(() => set({ data: [] })).finally(() => set({ loading: false }));
       getToday(1).then((v) => set({ yesterday: v })).catch(() => set({ yesterday: null }));
     };
     set({ loading: true });
-    load();
-    const timer = setInterval(load, 30000);
-    return () => { alive = false; clearInterval(timer); };
+    fast();
+    slow();
+    const timers = [setInterval(fast, 5000), setInterval(slow, 60000)];
+    return () => { alive = false; timers.forEach(clearInterval); };
   }, [range, active]);
   return state;
 }

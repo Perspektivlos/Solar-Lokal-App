@@ -520,3 +520,10 @@
 - `GET /api/verlauf/days` liefert je Tag zusätzlich `pv_kwh` (gleiche Berechnung wie die Tagesbilanz; abgeschlossene Tage im Speicher zwischengespeichert, ungültig bei geänderter Messpunktzahl) und `best_by_month` (`verlauf.best_days_by_month`: höchster PV-Ertrag > 0, bei Gleichstand der frühere Tag).
 - Kalender (Tageswahl und Vergleich) markiert den ertragsstärksten Tag je Monat amberfarben mit Stern, zeigt „Spitzentag TT.MM. · X kWh PV“ unter dem Monatsnamen; Statuszeile ergänzt „★ ertragsstärkster Tag im Monat“ (heute: „bisher“).
 - Geprüft: Unit-Test (9 passed in test_verlauf_day.py), curl (0,5 s erste Abfrage, 0,1 s danach), Screenshot. Kein Testagent-Lauf.
+
+## Übernahme – Tageswahl fest in `/verlauf` (29.11.2026, vom Nutzer abgenommen)
+- `pages/History.jsx` enthält jetzt Live-Zeitfenster + Kalendertag, Vergleich, Spitzentag, Tagesbilanz, Grafana-Hinweis und Druck-Link; Sonnen-Tagesverlauf auf Wunsch entfernt. Titel „Energie-Analyse · Zeitverlauf & Tageswahl“, kein „Vorschau“-Badge; Test-IDs vp-titlebar/vp-title/vp-live-badge/grafana-link/vp-view-*/vp-range-* beibehalten; gespeicherte Auswahl weiter über `vp-view`/`vp-range`.
+- Live-Takt wie zuvor: Live-Werte & heute alle 5 s, Verlauf & gestern alle 60 s.
+- `/verlauf-tageswahl` leitet samt `?tag`/`?vergleich` auf `/verlauf` weiter (`ToHistory` in App.js); `pages/VerlaufTageswahl.jsx` und `components/verlauf/TitleBar.jsx` gelöscht; Druck-Zurück-Link → `/verlauf`.
+- Roadmap `verlauf-tageswahl` = done (DB + Defaults), APP_LAST_UPDATED 2026-11-29, Doku/README/PROJEKT angepasst; `tests/verlauf_preview_ui_regression.py`: sun-timeline jetzt „nicht vorhanden“.
+- Testagent iteration_51: 68/69 eigene Prüfungen (1 Rundungsfehler im Test), keine Seitenfehler. Offen: zwei ältere Regressionsskripte prüfen bereits früher entfernte Elemente (vp-battery-chart, vp-bal-battery-row-ladung-kumuliert-value); BatteryHistory.jsx ungenutzt; Bilanz-Beschriftungen auf 390 px mehrzeilig.

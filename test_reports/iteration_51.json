@@ -1,0 +1,31 @@
+{
+  "summary": "I tested the frontend only, on the canonical /verlauf page, through the public URL. My own Playwright checks passed 68 of 69. The one failure was a rounding mistake in my test, not in the app: the spec says 9,15 and the page shows 9,15. Live mode works: title, 'Live Synchron' badge, 1h–24h buttons with aria-pressed, Grafana link (href matches the grafana_url from /api/config, target _blank), vp-multiline, Phase-2 history, 19 delta elements, no 'Vorschau' badge and no sun-timeline element. The view and time window are saved: choosing 4 Kanäle and 6h survives a reload. Calendar: 21.11 and 30.11 are disabled and 28.11 can be selected. The Spitzentag for November is 01.11. It has data-best='true', a star marker and the line 'Spitzentag 01.11. · 9,15 kWh PV', which matches best_by_month 9.145. Switching to the previous month shows October with 30.10. as Spitzentag and the prev button disabled at the oldest month. Day mode sets ?tag, shows the 'Kalendertag' badge, the status line with '★ ertragsstärkster Tag im Monat' on 01.11. (absent on 28.11.), vd-multi-chart, vd-balance-screen and vd-grafana-hint. Vortag, Folgetag and Heute work, and Folgetag is disabled on today. Comparison: Vortag, Vorwoche and a freely chosen day each set ?vergleich and the 'Tagesvergleich' badge. Columns a/b and the PV delta (+4,14) show. The conversion difference shows −0,54 with no %. Eigenverbrauch % for 27.11. shows '–'. vd-compare-off removes the comparison. Clicking 24h in day mode goes back to live mode. Redirects: /verlauf-tageswahl and /verlauf-tageswahl?tag=2026-11-28&vergleich=2026-11-27 keep their parameters, and /verlauf-preview goes to /verlauf. Print view: the link opens a new tab at /verlauf-druck?tag=..&vergleich=.. with a white A4 sheet, title, DEMO banner, 3 chart SVGs and the print table. The back link goes to /verlauf?tag=..&vergleich=.., and /verlauf-druck without a tag shows vd-print-no-day linking to /verlauf. At 390px there is no horizontal scrolling, live or in comparison mode. Dashboard, Geräte, Diagnose, Doku and Bericht all load; Doku points to the 'Verlauf' page and no longer names /verlauf-tageswahl. The roadmap entry verlauf-tageswahl is done. There were no page errors. Two older regression scripts fail, both because the scripts are out of date (they check things removed in earlier commits), not because of this change.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [
+      {"flow": "Live mode refresh interval", "issue": "The new useLiveRange polls getLive, getToday and getHistory every 30 s. The old History.jsx polled live/today every 5 s and history every 60 s. Under the 'Live Synchron' badge the live tiles now update 6x less often. The check 'Polling continues' in day_balance_ui_regression.py expects /api/today within 5.3 s and would fail.", "affected_selectors": ["vp-live-badge", "vp-multiline", "vp-balance"]}
+    ],
+    "design_issues": [
+      {"screen": "/verlauf?tag&vergleich at 390px – DayBalanceTable", "issues": ["Sub-row labels ('davon Hoymiles (AC)', 'davon MPPT 1 (DC)') and 'Eigenverbrauch %' wrap onto 2–3 lines in the narrow first column. Readable, but tall."]}
+    ]
+  },
+  "test_report_links": ["/app/tests/verlauf_preview_ui_regression.py", "/app/tests/day_balance_ui_regression.py"],
+  "action_items": [
+    "Consider putting the 5 s live/today polling back in live mode, or change the badge wording. Today useLiveRange polls everything every 30 s.",
+    "Update /app/tests/verlauf_preview_ui_regression.py: it still waits for data-testid 'vp-battery-chart' (BatteryHistory), which commit 59e6029 removed from the UI, so it times out before it reaches the sun-timeline check. Either remove that step or render BatteryHistory again. BatteryHistory.jsx is now dead code.",
+    "Update /app/tests/day_balance_ui_regression.py: it expects vp-bal-battery == battery_discharge_kwh (0,52), but the card now shows SmartShunt DC discharge (battery_dc_discharge_kwh 0,43). The selector 'vp-bal-battery-row-ladung-kumuliert-value' no longer exists. The script got 18/21; the tests themselves are out of date."
+  ],
+  "critical_code_review_comments": [
+    "History.jsx useLiveRange: one 30 s interval for live, today, yesterday and history. getToday(1) is fetched every 30 s for nothing, while live values refresh too slowly for a 'Live Synchron' view.",
+    "History.jsx: when compareDate has no data, compareProps is null, so the table silently hides the comparison columns. The status line explains why, which is fine.",
+    "VerlaufDruck: the vergleich parameter is not checked against the ISO regex, unlike tag. An invalid value only leads to a failed API call, so this is low risk.",
+    "components/verlauf/BatteryHistory.jsx is not used anywhere (dead code)."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "not tested (frontend only)", "frontend": "100% of the requested features (68/69 own checks; the 1 failure was my test's own rounding mistake)"},
+  "seed_data_creation": "None. Only read-only navigation and GET requests.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Today 2026-11-29, DEMO mode. Days with data: 2026-10-30..11-06, 11-14..16, 11-18, 11-25..29 (21.11 empty). Spitzentag Nov = 2026-11-01 (9.145 kWh), Oct = 2026-10-30 (1.354). Local python has no playwright; run the /app/tests regression scripts via browser_automation with importlib (spec_from_file_location) and set os.environ REACT_APP_BACKEND_URL. Both scripts are out of date (vp-battery-chart; vp-bal-battery is now DC discharge)."
+}

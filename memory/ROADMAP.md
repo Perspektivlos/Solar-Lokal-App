@@ -1,7 +1,8 @@
 # Roadmap – Solar Local Dashboard
 
 ## Aktuell (P0)
-- Abnahme Verlauf · Tageswahl (`/verlauf-tageswahl`, `/verlauf-druck`) durch Nutzer; danach ggf. kanonisch in `/verlauf` übernehmen
+- ~~Abnahme Verlauf · Tageswahl~~ erledigt 29.11.2026, fest in `/verlauf`
+- Veraltete UI-Regressionsskripte (`tests/verlauf_preview_ui_regression.py`, `tests/day_balance_ui_regression.py`) an aktuelle Oberfläche anpassen
 - Grafana-Dashboards an echter Grafana (192.168.0.202) importieren und mit Anlagendaten prüfen
 
 ## P1
