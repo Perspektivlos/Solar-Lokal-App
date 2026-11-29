@@ -98,3 +98,14 @@ def test_energy_day_writer_backfills_yesterday_and_skips_demo(monkeypatch) -> No
     assert "complete=1" in lines[0] and "complete=0" in lines[1]
     asyncio.run(server._write_energy_days({"display": {"usable_kwh": 9.6}}, demo=False))
     assert len(loaded) == 2  # Intervall von 5 Minuten noch nicht abgelaufen
+
+
+def test_best_days_by_month_picks_highest_pv_and_skips_empty() -> None:
+    days = [
+        {"date": "2026-10-30", "pv_kwh": 1.2}, {"date": "2026-10-31", "pv_kwh": None},
+        {"date": "2026-11-01", "pv_kwh": 9.1}, {"date": "2026-11-02", "pv_kwh": 9.1},
+        {"date": "2026-11-03", "pv_kwh": 0.0}, {"date": "2026-11-04", "pv_kwh": 4.0},
+    ]
+    best = verlauf.best_days_by_month(days)
+    assert best == {"2026-10": {"date": "2026-10-30", "pv_kwh": 1.2}, "2026-11": {"date": "2026-11-01", "pv_kwh": 9.1}}
+    assert verlauf.best_days_by_month([{"date": "2026-12-01", "pv_kwh": 0.0}]) == {}

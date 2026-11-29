@@ -515,3 +515,8 @@
 - Doku: README §4, PROJEKT.md, INFLUXDB-GRAFANA-SETUP.md, Docs-Seite, Integrationen-Hilfetext, Report-Einträge, Roadmap (`verlauf-tageswahl`, `influx-grafana-alignment` = wip).
 - Tests: 306 Backend-Tests grün; Testagent iteration_50: Backend 21/21, Frontend 100 %. Offen (minor): `/verlauf/days` zählt je Tag einzeln, Minuszeichen-Darstellung uneinheitlich, Datumsköpfe zweizeilig, Druckseite auf Handy breiter als Bildschirm.
 - Abnahme durch Nutzer offen; Test an echter Grafana/Anlage offen.
+
+## Ergänzung – Spitzentag im Kalender (29.11.2026)
+- `GET /api/verlauf/days` liefert je Tag zusätzlich `pv_kwh` (gleiche Berechnung wie die Tagesbilanz; abgeschlossene Tage im Speicher zwischengespeichert, ungültig bei geänderter Messpunktzahl) und `best_by_month` (`verlauf.best_days_by_month`: höchster PV-Ertrag > 0, bei Gleichstand der frühere Tag).
+- Kalender (Tageswahl und Vergleich) markiert den ertragsstärksten Tag je Monat amberfarben mit Stern, zeigt „Spitzentag TT.MM. · X kWh PV“ unter dem Monatsnamen; Statuszeile ergänzt „★ ertragsstärkster Tag im Monat“ (heute: „bisher“).
+- Geprüft: Unit-Test (9 passed in test_verlauf_day.py), curl (0,5 s erste Abfrage, 0,1 s danach), Screenshot. Kein Testagent-Lauf.

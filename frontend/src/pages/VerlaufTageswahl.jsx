@@ -46,7 +46,7 @@ function useLiveRange(range, active) {
   return state;
 }
 
-function DayStatus({ label, day, loading, error, testid }) {
+function DayStatus({ label, day, loading, error, best, testid }) {
   if (loading && !day) return <div className="font-mono text-[11px] text-white/40" data-testid={testid}>{label}: lade…</div>;
   if (error) return <div className="font-mono text-[11px] text-rose-300" data-testid={testid}>{label}: {error}</div>;
   if (!day) return null;
@@ -61,6 +61,7 @@ function DayStatus({ label, day, loading, error, testid }) {
     <div className="font-mono text-[11px] text-white/45" data-testid={testid}>
       {label} {fmtDay(day.date)} · {day.sample_count.toLocaleString("de-DE")} Messpunkte · {hhmm(day.first_ts)}–{hhmm(day.last_ts)} Uhr · Tageslänge {day.hours} h
       {day.is_today && " · läuft noch"}{day.demo_rows > 0 && <span className="text-amber-300"> · Demo-Daten</span>}
+      {best?.date === day.date && <span className="text-amber-200" data-testid={`${testid}-best`}> · ★ ertragsstärkster Tag im Monat{day.is_today ? " (bisher)" : ""}</span>}
     </div>
   );
 }
@@ -100,8 +101,8 @@ export default function VerlaufTageswahl() {
       {date ? (
         <>
           <div className="space-y-1.5" data-testid="vd-status">
-            <DayStatus label="Tag" day={day.data} loading={day.loading} error={day.error} testid="vd-status-day" />
-            {compareDate && <DayStatus label="Vergleich" day={cmp.data} loading={cmp.loading} error={cmp.error} testid="vd-status-compare" />}
+            <DayStatus label="Tag" day={day.data} loading={day.loading} error={day.error} best={days?.best_by_month?.[date.slice(0, 7)]} testid="vd-status-day" />
+            {compareDate && <DayStatus label="Vergleich" day={cmp.data} loading={cmp.loading} error={cmp.error} best={days?.best_by_month?.[compareDate.slice(0, 7)]} testid="vd-status-compare" />}
           </div>
           {view === "multi"
             ? <DayMulti rows={rows} day={date} compare={compareProps && compareDate} loading={day.loading} />

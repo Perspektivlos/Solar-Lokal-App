@@ -82,3 +82,16 @@ async def load_day_rows(db, day: date, live_only: bool = False) -> List[Dict[str
         query["demo"] = False
     cursor = db.snapshots.find(query, {"_id": 0}).sort("ts", 1).limit(MAX_DAY_ROWS)
     return await cursor.to_list(MAX_DAY_ROWS)
+
+
+def best_days_by_month(days: List[Dict[str, Any]]) -> Dict[str, Dict[str, Any]]:
+    """Ertragsstärkster Tag je Monat (höchster PV-Ertrag > 0; bei Gleichstand der frühere Tag)."""
+    best: Dict[str, Dict[str, Any]] = {}
+    for item in days:
+        value = item.get("pv_kwh")
+        if value is None or value <= 0:
+            continue
+        month = item["date"][:7]
+        if month not in best or value > best[month]["pv_kwh"]:
+            best[month] = {"date": item["date"], "pv_kwh": value}
+    return best

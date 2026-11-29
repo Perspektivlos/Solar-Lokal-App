@@ -1,14 +1,28 @@
 """Verlauf-Vorschau: verfügbare Kalendertage und Tagesdaten (Kurven + Bilanz) je Ortstag."""
-from datetime import timedelta
-from typing import Any, Dict
+from datetime import date, timedelta
+from typing import Any, Dict, Optional, Tuple
 
 from fastapi import APIRouter, HTTPException
 
-from energy_balance import extended_day_balance
+from energy_balance import _summarize_energy_rows, extended_day_balance
 from server import db, get_config
-from verlauf import BUCKET_MINUTES, LOCAL_TZ, day_buckets, load_day_rows, local_day_bounds, local_today, parse_day
+from verlauf import BUCKET_MINUTES, LOCAL_TZ, best_days_by_month, day_buckets, load_day_rows, local_day_bounds, local_today, parse_day
 
 router = APIRouter(prefix="/verlauf", tags=["verlauf-preview"])
+
+# PV-Ertrag abgeschlossener Tage; ungültig, sobald sich die Zahl der Messpunkte ändert.
+_pv_day_cache: Dict[str, Tuple[int, Optional[float]]] = {}
+
+
+async def _day_pv_kwh(day: date, samples: int, today: date) -> Optional[float]:
+    key = day.isoformat()
+    cached = _pv_day_cache.get(key)
+    if day < today and cached and cached[0] == samples:
+        return cached[1]
+    balance = _summarize_energy_rows(await load_day_rows(db, day))
+    value = balance["pv_kwh"] if balance.get("measurement_available") else None
+    _pv_day_cache[key] = (samples, value)
+    return value
 
 
 @router.get("/days")
@@ -24,11 +38,13 @@ async def verlauf_days(days: int = 0) -> Dict[str, Any]:
         start, end = local_day_bounds(day)
         count = await db.snapshots.count_documents({"ts": {"$gte": start.isoformat(), "$lt": end.isoformat()}})
         if count:
-            available.append({"date": day.isoformat(), "samples": count})
+            available.append({"date": day.isoformat(), "samples": count, "pv_kwh": await _day_pv_kwh(day, count, today)})
+    available.reverse()
     return {
         "tz": str(LOCAL_TZ), "today": today.isoformat(),
         "oldest_checked": (today - timedelta(days=span)).isoformat(),
-        "days": available[::-1],
+        "days": available,
+        "best_by_month": best_days_by_month(available),
     }
 
 

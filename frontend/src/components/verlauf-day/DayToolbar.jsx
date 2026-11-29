@@ -21,7 +21,7 @@ function CalendarButton({ value, days, onPick, label, testid, disabled }) {
         </button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-auto p-3 bg-[#0b0f17] border-white/10 text-white">
-        <MonthCalendar value={value} today={days?.today} available={available} oldest={days?.oldest_checked}
+        <MonthCalendar value={value} today={days?.today} available={available} oldest={days?.oldest_checked} best={days?.best_by_month || {}}
           onPick={(iso) => { setOpen(false); onPick(iso); }} testid={testid} />
       </PopoverContent>
     </Popover>
