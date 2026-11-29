@@ -186,6 +186,7 @@ def extended_day_balance(rows: List[Dict[str, Any]], capacity_kwh: Optional[floa
     }
     return {
         **base,
+        "self_consumption_pct": base["self_consumption_pct"] if base.get("pv_kwh") else None,
         "pv_hoymiles_kwh": sources["hoymiles"],
         "pv_mppt1_kwh": sources["mppt1"],
         "pv_mppt2_kwh": sources["mppt2"],

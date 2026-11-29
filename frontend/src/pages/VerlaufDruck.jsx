@@ -61,6 +61,17 @@ export default function VerlaufDruck() {
     return () => { pageStyle.remove(); document.documentElement.classList.remove("verlauf-print"); };
   }, [date]);
 
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date || "")) {
+    return (
+      <div className="min-h-screen grid place-items-center bg-slate-100 px-4 text-center" data-testid="verlauf-druck-page">
+        <div className="space-y-3" data-testid="vd-print-no-day">
+          <p className="text-[14px] text-slate-700">Kein Kalendertag gewählt. Bitte in der Verlauf-Vorschau einen Tag auswählen.</p>
+          <Link to="/verlauf-tageswahl" className="inline-flex items-center gap-1.5 text-[12px] text-slate-600 hover:text-slate-900" data-testid="vd-print-back"><ArrowLeft size={14} /> Zur Vorschau</Link>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-slate-100 py-6 print:min-h-0 print:bg-white print:py-0" data-testid="verlauf-druck-page">
       <div className="print-hide mx-auto mb-4 flex items-center justify-between gap-3 px-4" style={{ maxWidth: "210mm" }}>

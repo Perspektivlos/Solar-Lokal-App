@@ -22,7 +22,7 @@ export const BALANCE_GROUPS = [
   ] },
   { id: "inv", title: "Wechselrichter", note: "AC · Trucki/SUN-2000", avail: "inverter_ac_measurement_available", items: [
     { key: "inverter_ac_output_kwh", label: "AC-Ausgang", unit: "kWh" },
-    { key: "conversion_diff_kwh", label: "Wandlungsdifferenz DC − AC", unit: "kWh", avail: "battery_dc_measurement_available", hint: "nur Anzeige, nicht verrechnet" },
+    { key: "conversion_diff_kwh", label: "Wandlungsdifferenz DC − AC", unit: "kWh", avail: "battery_dc_measurement_available", hint: "nur Anzeige, nicht verrechnet", noPct: true },
   ] },
   { id: "kpi", title: "Kennzahlen", note: "spezifischer Ertrag je kWp", avail: "measurement_available", items: [
     { key: "specific_yield_kwh_kwp", label: "Spezifischer Ertrag", unit: "kWh/kWp" },
@@ -72,7 +72,7 @@ export default function DayBalanceTable({ day, compare, variant = "screen" }) {
                 {compare && (
                   <span className={`text-right font-mono tabular-nums leading-tight ${t.value}`} data-testid={`vd-balance-d-${item.key}`}>
                     {d ? sign(d.diff, digits) : "–"}{d && item.unit === "%" && <span className={`block text-[9.5px] ${t.muted}`}>%-Pkt.</span>}
-                    {d && item.unit !== "%" && d.pct !== null && <span className={`block text-[9.5px] ${t.muted}`}>{sign(d.pct, 0)} %</span>}
+                    {d && item.unit !== "%" && !item.noPct && d.pct !== null && <span className={`block text-[9.5px] ${t.muted}`}>{sign(d.pct, 0)} %</span>}
                   </span>
                 )}
               </div>
