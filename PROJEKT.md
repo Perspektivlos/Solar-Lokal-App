@@ -101,7 +101,7 @@ liegt im Code zentral als `TRUCKI_TOPIC_PREFIX` in `backend/mqtt_client.py`.
 | Tests | pytest im Backend, UI-Prüfskripte | `backend/tests/`, `tests/` |
 
 App-Bereiche: Dashboard · Geräte · Steuerung · Verlauf · Diagnose · Integrationen · Doku sowie die Vorschauen
-`/smartshunt-preview`, `/smartshunt-phase2` und `/verlauf-tageswahl` (Tageswahl, Tagesvergleich, Druckansicht `/verlauf-druck`).
+`/smartshunt-preview` und `/smartshunt-phase2`. Der Verlauf enthält Tageswahl, Tagesvergleich und Spitzentag; Druckansicht unter `/verlauf-druck`.
 
 ---
 
@@ -114,7 +114,7 @@ App-Bereiche: Dashboard · Geräte · Steuerung · Verlauf · Diagnose · Integr
 | SmartShunt Phase 2 (DC/AC-Trennung) | im Code gemergt (PR #82/#83), Test vor Ort an der Anlage offen |
 | Trucki-Topic-Präfix `TRUCKI/` | angeglichen (PR #84) |
 | Victron-MPPT- und Trucki/ZEPC-Einstellungen | als Empfehlungen dokumentiert, Eintrag von Hand, noch nicht vor Ort getestet |
-| Verlauf · Tageswahl (Vorschau) | Kalendertag, Vergleich, A4-Druck; Abnahme offen |
+| Verlauf mit Tageswahl | Kalendertag, Vergleich, Spitzentag, A4-Druck; abgenommen und fest übernommen (29.11.2026) |
 | Influx/Grafana Phase 1 | neue Messstruktur + `energy_day`, zwei Dashboards; Abfragen gegen lokale InfluxDB 2.7 geprüft, Test an der Anlage offen |
 
 ### Offene Punkte

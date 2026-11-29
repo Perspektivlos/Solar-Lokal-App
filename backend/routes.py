@@ -188,7 +188,7 @@ DEFAULT_ROADMAP = [
     {"id": "more-device-texts", "status": "planned", "date": "Phase 3", "title": "Weitere Gerätetexte in den Einstellungen editierbar"},
     {"id": "synoptic-svg", "status": "planned", "date": "Phase 3", "title": "Eigenes Synoptik-SVG final ins Grafana-Panel einhängen"},
     {"id": "manufacturer-manuals", "status": "planned", "date": "Zukunft", "title": "Hersteller-Handbücher für alle Geräte in der App hinterlegen"},
-    {"id": "verlauf-tageswahl", "status": "wip", "date": "2026-11", "title": "Verlauf: Tageswahl, Tagesvergleich und A4-Druckansicht (Vorschau, Abnahme offen)"},
+    {"id": "verlauf-tageswahl", "status": "done", "date": "2026-11-29", "title": "Verlauf: Tageswahl, Tagesvergleich, Spitzentag und A4-Druckansicht"},
     {"id": "influx-grafana-alignment", "status": "wip", "date": "2026-11", "title": "InfluxDB-Messstruktur nach Bereich, Tagesbilanz und zwei Grafana-Dashboards (Test an der Anlage offen)"},
     {"id": "potential-improvements", "status": "planned", "date": "Fortlaufend", "title": "Bestätigte potenzielle Verbesserungen priorisiert abarbeiten"},
 ]

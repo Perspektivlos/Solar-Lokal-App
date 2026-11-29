@@ -65,8 +65,8 @@ export default function VerlaufDruck() {
     return (
       <div className="min-h-screen grid place-items-center bg-slate-100 px-4 text-center" data-testid="verlauf-druck-page">
         <div className="space-y-3" data-testid="vd-print-no-day">
-          <p className="text-[14px] text-slate-700">Kein Kalendertag gewählt. Bitte in der Verlauf-Vorschau einen Tag auswählen.</p>
-          <Link to="/verlauf-tageswahl" className="inline-flex items-center gap-1.5 text-[12px] text-slate-600 hover:text-slate-900" data-testid="vd-print-back"><ArrowLeft size={14} /> Zur Vorschau</Link>
+          <p className="text-[14px] text-slate-700">Kein Kalendertag gewählt. Bitte auf der Verlaufsseite einen Tag auswählen.</p>
+          <Link to="/verlauf" className="inline-flex items-center gap-1.5 text-[12px] text-slate-600 hover:text-slate-900" data-testid="vd-print-back"><ArrowLeft size={14} /> Zum Verlauf</Link>
         </div>
       </div>
     );
@@ -75,7 +75,7 @@ export default function VerlaufDruck() {
   return (
     <div className="min-h-screen bg-slate-100 py-6 print:min-h-0 print:bg-white print:py-0" data-testid="verlauf-druck-page">
       <div className="print-hide mx-auto mb-4 flex items-center justify-between gap-3 px-4" style={{ maxWidth: "210mm" }}>
-        <Link to={`/verlauf-tageswahl?tag=${date || ""}${compareDate ? `&vergleich=${compareDate}` : ""}`} className="inline-flex items-center gap-1.5 text-[12px] text-slate-600 hover:text-slate-900" data-testid="vd-print-back"><ArrowLeft size={14} /> Zur Vorschau</Link>
+        <Link to={`/verlauf?tag=${date || ""}${compareDate ? `&vergleich=${compareDate}` : ""}`} className="inline-flex items-center gap-1.5 text-[12px] text-slate-600 hover:text-slate-900" data-testid="vd-print-back"><ArrowLeft size={14} /> Zum Verlauf</Link>
         <button type="button" onClick={() => window.print()} disabled={!day.data} data-testid="vd-print-button"
           className="inline-flex items-center gap-1.5 rounded-md bg-slate-900 px-3 py-2 text-[12px] text-white hover:bg-slate-700 disabled:opacity-40 transition-colors"><Printer size={14} /> Drucken / als PDF speichern</button>
       </div>

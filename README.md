@@ -78,7 +78,7 @@ Das Backend fragt die Geräte im lokalen Netzwerk via MQTT (über einen zentrale
 
 ## 4. Langzeit-Analyse mit InfluxDB & Grafana
 
-Die App zeigt einzelne Kalendertage (Verlauf · Tageswahl mit Vergleich und A4-Druckansicht).
+Die Verlaufsseite zeigt neben den Live-Zeitfenstern einzelne Kalendertage mit Vergleich, Spitzentag des Monats und A4-Druckansicht.
 Woche, Monat, Jahr und Vorjahresvergleich laufen ausschließlich über Grafana (InfluxDB 2.x, Flux).
 
 ### Messstruktur nach Bereich (`backend/influx_points.py`, `INFLUX_SCHEMA`)
