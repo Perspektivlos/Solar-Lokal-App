@@ -93,7 +93,8 @@ def test_today_utc_boundaries_and_energy(offset):
 
     tree = ast.parse((Path(__file__).parents[1] / 'routes.py').read_text())
     helper_names = {'_safe_power', '_charge_w', '_discharge_w', '_flow_components', '_summarize_energy_rows'}
-    helpers = [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name in helper_names]
+    helper_tree = ast.parse((Path(__file__).parents[1] / 'energy_balance.py').read_text())
+    helpers = [n for n in helper_tree.body if isinstance(n, ast.FunctionDef) and n.name in helper_names]
     route = next(n for n in tree.body if isinstance(n, ast.AsyncFunctionDef) and n.name == 'today')
     route.decorator_list = []
     module = ast.fix_missing_locations(ast.Module(body=helpers + [route], type_ignores=[]))

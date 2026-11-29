@@ -44,13 +44,11 @@ from mocks import (
 from sun import DEFAULT_LAT, DEFAULT_LON
 from influx_points import (
     _instant_ratios,
-    _pt_solar,
-    _pts_shelly,
-    _pts_hoymiles,
-    _pts_victron,
-    _pt_trucki,
     _build_influx_points,
+    build_energy_day_point,
 )
+from energy_balance import extended_day_balance
+from verlauf import load_day_rows, local_today
 from alarms import evaluate_alarms, merge_thresholds
 
 ROOT_DIR = Path(__file__).parent
@@ -304,6 +302,53 @@ async def _persist_smartshunt(state: Dict[str, Any], retention_days: Optional[in
         await db.smartshunt_alarm_events.insert_many(events)
 
 
+def _pv_source_fields(data: Dict[str, Any]) -> Dict[str, Optional[float]]:
+    """PV-Leistung je Quelle für Tageserträge je Gerät (Hoymiles AC, MPPT 1/2 DC)."""
+    ahoy = data.get("ahoy") or {}
+    mppts = (data.get("victron") or {}).get("mppts") or []
+    power = lambda value: float(value) if isinstance(value, (int, float)) else None
+    return {
+        "pv_hoymiles_w": power(ahoy.get("total_power")) if ahoy.get("online", True) else None,
+        "pv_mppt1_w": power(mppts[0].get("pv_power")) if len(mppts) > 0 else None,
+        "pv_mppt2_w": power(mppts[1].get("pv_power")) if len(mppts) > 1 else None,
+    }
+
+
+ENERGY_DAY_INTERVAL_S = 300
+_energy_day_state: Dict[str, Any] = {"day": None, "last_write": 0.0, "backfilled": False, "writes": 0}
+
+
+async def _write_energy_days(cfg: Dict[str, Any], demo: bool) -> None:
+    """Schreibt die Tagesbilanz (heute laufend, Vortag abgeschlossen) als InfluxDB-Measurement energy_day."""
+    write_api = _influx_state.get("write_api")
+    if demo or write_api is None:
+        return
+    today = local_today()
+    now = asyncio.get_event_loop().time()
+    previous = _energy_day_state["day"]
+    days = []
+    if not _energy_day_state["backfilled"] or (previous is not None and previous != today):
+        days.append(today - timedelta(days=1))
+    if days or now - _energy_day_state["last_write"] >= ENERGY_DAY_INTERVAL_S:
+        days.append(today)
+    if not days:
+        return
+    capacity = (cfg.get("display") or {}).get("usable_kwh")
+    try:
+        points = []
+        for day in days:
+            balance = extended_day_balance(await load_day_rows(db, day, live_only=True), capacity)
+            point = build_energy_day_point(day, balance, complete=day < today)
+            if point is not None:
+                points.append(point)
+        if points:
+            write_api.write(bucket=_influx_state["bucket"], record=points)
+            _energy_day_state["writes"] += len(points)
+        _energy_day_state.update({"day": today, "last_write": now, "backfilled": True})
+    except Exception as e:
+        _influx_state["last_error"] = f"energy_day: {e}"
+
+
 async def poller_loop() -> None:
     global _phase2_last_received_at
     _poller_state["running"] = True
@@ -354,6 +399,7 @@ async def poller_loop() -> None:
                 "pv_ac_power_w": phase2_summary.get("pv_ac_power"),
                 "pv_dc_power_w": phase2_summary.get("pv_dc_power"),
                 "house_ac_power_w": phase2_summary.get("house_power"),
+                **_pv_source_fields(data),
             })
             await db.snapshots.insert_one(snap)
             if new_dc_measurement:
@@ -371,6 +417,7 @@ async def poller_loop() -> None:
                     _influx_state["writes"] += 1
                 except Exception as e:
                     _influx_state["last_error"] = str(e)
+                await _write_energy_days(cfg, bool(data.get("demo_mode")))
         except Exception as e:
             logger.exception("poller error: %s", e)
         await asyncio.sleep(15)

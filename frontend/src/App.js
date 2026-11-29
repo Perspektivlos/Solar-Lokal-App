@@ -1,5 +1,5 @@
 import "@/App.css";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { Toaster } from "@/components/ui/sonner";
 import { MotionProvider } from "./lib/motion";
 import Layout from "./components/Layout";
@@ -15,6 +15,13 @@ import Docs from "./pages/Docs";
 import Report from "./pages/Report";
 import SmartShuntPreview from "./pages/SmartShuntPreview";
 import SmartShuntPhase2 from "./pages/SmartShuntPhase2";
+import VerlaufDruck from "./pages/VerlaufDruck";
+
+// Frühere Vorschau-Adresse: auf /verlauf weiterleiten, ?tag/?vergleich bleiben erhalten.
+function ToHistory() {
+  const { search } = useLocation();
+  return <Navigate to={`/verlauf${search}`} replace />;
+}
 
 function App() {
   return (
@@ -26,6 +33,7 @@ function App() {
             <Route index element={<Dashboard />} />
             <Route path="verlauf" element={<History />} />
             <Route path="verlauf-preview" element={<Navigate to="/verlauf" replace />} />
+            <Route path="verlauf-tageswahl" element={<ToHistory />} />
             <Route path="steuerung" element={<Control />} />
             <Route path="geraete" element={<Devices />} />
             <Route path="diagnose" element={<Diagnose />} />
@@ -38,6 +46,7 @@ function App() {
           <Route path="/bericht" element={<Report />} />
           <Route path="/smartshunt-preview" element={<SmartShuntPreview />} />
           <Route path="/smartshunt-phase2/*" element={<SmartShuntPhase2 />} />
+          <Route path="/verlauf-druck" element={<VerlaufDruck />} />
         </Routes>
       </BrowserRouter>
       <Toaster position="top-right" richColors theme="dark" />

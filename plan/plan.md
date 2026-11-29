@@ -186,3 +186,126 @@ Für Betreiber der lokalen Solaranlage, die Spannung, Strom, Leistung, Ladezusta
 - Der erste vollständige Datenstand wird aktiv angefordert; weitere Aktualisierungen erfolgen zurückhaltend, damit Venus OS nicht unnötig belastet wird.
 - Phase 1 verwendet das bestehende Preview-Prinzip und verändert keine freigegebene Hauptansicht.
 - Es werden keine akustischen Alarmhinweise ergänzt.
+
+---
+
+# Verlauf mit Tageswahl, Langzeitauswertung in Grafana, Handbücher und Akku-Rechner (Planung vom 28.11.2026)
+
+Der Verlauf bekommt eine freie Tageswahl, den Vergleich zweier Tage und eine druckfertige Tagesansicht. Die Langzeitauswertung über Monate und Jahre läuft ausschließlich in Grafana.
+Grafana wird in einem einzigen Ordner zusammengeführt, mit neu geordneten Messwerten und ausführlichen Energiebilanzen. Danach folgen die Herstellerhandbücher, der Akku-Rechner und ein Hinweis, dass Alarme stumm sind.
+
+## Who it's for
+
+Für Betreiber der lokalen Solaranlage, die einzelne Tage genau nachvollziehen und vergleichen wollen, Tagesberichte ausdrucken oder als PDF ablegen möchten und in Grafana die Entwicklung über Monate und Jahre auswerten.
+
+## Core features and experience
+
+**Verlauf: Tageswahl, Vergleich und Druckansicht**
+- Neben den bisherigen Zeitbereichen (1 h bis 24 h) lässt sich ein beliebiger vergangener Kalendertag wählen: über einen Kalender sowie über die Schaltflächen „Vortag“ und „Folgetag“.
+- Tage ohne gespeicherte Messwerte sind im Kalender ausgegraut und als „keine Daten“ gekennzeichnet.
+- Für den gewählten Tag gibt es Leistungskurven (Multilinie und vier Kanäle) und eine Tagesbilanz:
+  - Erzeugung, Hausverbrauch, Netzbezug und Einspeisung,
+  - SmartShunt-Laden und -Entladen auf der Gleichstromseite (DC),
+  - Trucki/SUN-Ausgang auf der Wechselstromseite (AC).
+- Vergleich: Einem zweiten Tag lassen sich die Kurven des ersten überlagern. Die Kennzahlen stehen nebeneinander, mit Differenz in kWh und %.
+  - Schnellauswahl: Vortag, gleicher Wochentag der Vorwoche, frei wählbarer Tag.
+- Druckansicht: eine helle, auf A4-Hochformat ausgelegte Tagesseite. Sie lässt sich über den Browser drucken oder mit „Als PDF speichern“ ablegen. Inhalt:
+  - Anlagenname, Datum und Datenstand,
+  - Bilanz-Tabelle und Kurven,
+  - bei aktivem Vergleich beide Tage samt Differenzen.
+- Batterie (DC) und Wechselrichter-Ausgang (AC) bleiben in Kurven, Bilanz und Druck getrennt gekennzeichnet. Datenlücken bleiben als Lücke sichtbar.
+- Ein Hinweis mit Verweis führt aus dem Verlauf direkt zur Langzeitauswertung in Grafana.
+
+**Grafana: ein Ordner, neu geordnete Messwerte, Langzeitbilanzen**
+- Es gibt nur noch den Ordner `deploy/proxmox/grafana/`. Der zweite Ordner `deploy/grafana/` entfällt vollständig, einschließlich `solar-scada-dashboard.json` und der dortigen Zusatzdateien.
+- Es bleiben genau zwei Dashboards, beide mit erweitertem Inhalt:
+  - `solar-influxdb-dashboard.json`: Anlagenübersicht und Langzeitauswertung,
+  - `solar-devices-dashboard.json`: Gerätedetails.
+- Die Messwerte werden komplett neu geordnet: nach Bereich (PV-Wechselstrom, PV-Gleichstrom, Batterie-DC, Wechselrichter-AC, Netz, Haus, Tagesbilanz), mit einheitlichen Namen, Einheiten und Quellenangabe.
+- Langzeitauswertung, nur Energie und ohne Geldbeträge, je Tag, Woche, Monat und Jahr:
+  - PV-Ertrag gesamt und je Quelle (Hoymiles, MPPT 1, MPPT 2),
+  - spezifischer Ertrag in kWh je kWp,
+  - Hausverbrauch, Netzbezug und Einspeisung,
+  - Autarkiegrad und Eigenverbrauchsquote,
+  - SmartShunt-Laden und -Entladen (DC), Trucki/SUN-Ausgang (AC) und die daraus sichtbare Wandlungsdifferenz. Diese Differenz erscheint als eigener, klar beschrifteter Wert und wird nicht verrechnet.
+  - Batterie-Vollzyklen (umgerechnet),
+  - Monat-für-Monat-Vergleich, Jahr gegen Vorjahr sowie die stärksten und schwächsten Tage.
+- Die Tages-, Monats- und Jahreswerte in Grafana stimmen mit der Tagesbilanz der App überein.
+- Die Einrichtungsanleitung im Grafana-Ordner wird auf die neue Struktur aktualisiert.
+
+**Phase 2: Handbücher, Akku-Rechner, Alarm-Hinweis**
+- Die hochgeladenen Herstellerhandbücher und Zusatzanleitungen erscheinen beim jeweiligen Gerät auf der Geräte-Seite und gesammelt in der Doku. Sie lassen sich in der App öffnen und herunterladen.
+- Akku-Rechner auf der Geräte-Seite. Er beantwortet:
+  - wie lange der Akku bei einer eingegebenen Last reicht,
+  - wie viele kWh zwischen zwei SoC-Grenzen nutzbar sind,
+  - wie lange das Laden bei einer eingegebenen PV-Leistung dauert.
+  
+  Ausgangswert ist der aktuelle SmartShunt-SoC. Die Ergebnisse sind als Schätzung gekennzeichnet.
+- In den Alarm- und Diagnoseeinstellungen steht sichtbar: „Alarme sind stumm – keine Töne“.
+
+## User flow
+
+1. Der Betreiber öffnet den Verlauf, zunächst in der neuen Vorschau, und wählt im Kalender einen Tag oder blättert mit „Vortag“ und „Folgetag“.
+2. Er sieht Kurven und Tagesbilanz dieses Tages.
+3. Er schaltet den Vergleich ein, wählt „Vortag“, „Vorwoche“ oder einen freien Tag und sieht beide Tage überlagert, mit Differenzen.
+4. Über „Druckansicht“ öffnet er die A4-Tagesseite und druckt sie oder speichert sie als PDF.
+5. Für Monate und Jahre folgt er dem Verweis zu Grafana. Dort öffnet er das Übersichts-Dashboard und stellt den Zeitraum auf Monat, Jahr oder einen eigenen Bereich.
+6. Für einzelne Geräte wechselt er in Grafana zum Geräte-Dashboard.
+7. Nach der Abnahme ersetzt die Verlauf-Vorschau die bisherige Verlauf-Seite.
+
+## UI/UX feel
+
+- Verlauf im bestehenden dunklen SCADA-Stil mit den bekannten Kanalfarben: PV gold, SmartShunt-DC cyan, SUN-AC violett, dazu die bestehenden Farben für Netz und Haus.
+- Der Vergleichstag erscheint gedämpft beziehungsweise gestrichelt, damit der gewählte Tag dominant bleibt.
+- Kalender, Vortag/Folgetag und Vergleich sitzen kompakt in der bestehenden Titelleiste. Mobil gibt es kein horizontales Scrollen.
+- Druckansicht: hell, schwarz-weiß-tauglich und ohne Navigation oder Animation. Tabellen und Kurven brechen sauber auf A4 um.
+- Grafana-Dashboards: dunkel, gleiche Farbzuordnung wie die App, klare Abschnitte (Live, Tag, Monat, Jahr, Vergleich). Jedes Panel nennt seine Quelle und ob es sich um DC oder AC handelt.
+
+## Implementation phases
+
+### Phase 1 – MVP, wird jetzt gebaut
+
+- Verlauf-Vorschau mit Kalender-Tageswahl, Vortag/Folgetag, Tagesbilanz für beliebige Tage, Zwei-Tage-Vergleich mit Differenzen und A4-Druckansicht.
+- Die freigegebene Verlauf-Seite bleibt bis zur Abnahme unverändert.
+- Grafana auf einen Ordner zusammenführen: `deploy/grafana/` samt `solar-scada-dashboard.json` entfernen, nur `deploy/proxmox/grafana/` behalten.
+- InfluxDB-Messwerte komplett neu ordnen, einschließlich fest gespeicherter Tagesbilanzen.
+- `solar-influxdb-dashboard.json` auf die neue Struktur umstellen und um die vollständige Langzeitauswertung erweitern.
+- `solar-devices-dashboard.json` auf die neue Struktur umstellen, mit gleichem Inhalt wie heute, damit es weiter funktioniert.
+- Einrichtungsanleitung, README, App-Doku, Bericht und Roadmap fortschreiben.
+
+### Phase 2 – danach
+
+- Abgenommene Verlauf-Vorschau in die Hauptseite übernehmen.
+- Herstellerhandbücher und Zusatzanleitungen einbinden, sobald sie hochgeladen sind.
+- Akku-Rechner auf der Geräte-Seite.
+- Hinweis „Alarme sind stumm – keine Töne“ in den Alarm- und Diagnoseeinstellungen.
+- Geräte-Dashboard in Grafana ausführlich erweitern:
+  - Hoymiles je Kanal,
+  - MPPT-Spannung, -Strom und -Zustand,
+  - SmartShunt-Zähler,
+  - Trucki/SUN-Sollwerte, Grenzen und Nulleinspeisung,
+  - Shelly je Phase mit Spannung, Strom und Leistungsfaktor,
+  - Temperaturen und Gerätestatus.
+
+### Phase 3 – später
+
+- SmartShunt-Hardwareprotokoll als datiertes PDF/JSON herunterladen.
+- Peak- und Nennleistung selbst eintragen, mit Anzeige der Abweichung zu den Gerätedaten.
+
+## Assumptions
+
+- **Phase 1 und Grafana:** Die Langzeitauswertung läuft nur in Grafana. Daher gehören die Zusammenführung des Grafana-Ordners, die Neuordnung der Messwerte und das Übersichts-Dashboard schon zu Phase 1. Die ausführliche Erweiterung des Geräte-Dashboards folgt in Phase 2.
+- **Bestehende Daten:** Bisher gespeicherte InfluxDB-Daten bleiben erhalten und werden nicht gelöscht. Sie erscheinen aber nicht in den neuen Panels; die neue Auswertung beginnt mit dem Tag der Umstellung.
+- **Docker-Variante:** Die Docker-Variante für Grafana und InfluxDB aus `deploy/grafana/` entfällt ersatzlos. Grafana und InfluxDB laufen weiter wie in der Proxmox-Anleitung beschrieben.
+- **Demo-Modus:** Im Demo-Modus werden keine Werte in die neue InfluxDB-Struktur geschrieben. Die Langzeitauswertung enthält dadurch nur echte Anlagendaten.
+- **Tageswahl:** Wählbar sind alle Tage, für die die App noch Messwerte gespeichert hat, gemäß der eingestellten Aufbewahrung. Ältere Tage sind nur noch in Grafana auswertbar.
+- **„Tag“:** Ein Tag reicht von 00:00 bis 24:00 Uhr Ortszeit (Europe/Berlin), auch bei Zeitumstellung.
+- **Druckansicht:** Das PDF entsteht über die Druckfunktion des Browsers; es gibt keinen eigenen PDF-Export auf dem Server. Im Demo-Modus trägt die Druckseite einen deutlichen Demo-Hinweis.
+- **Spezifischer Ertrag:** kWh je kWp nutzt die bereits hinterlegten PV-Nennleistungen.
+- **Batterie-Vollzyklen:** Ein Vollzyklus entspricht der entladenen SmartShunt-Energie geteilt durch die hinterlegte Akkukapazität.
+- **Wandlungsdifferenz:** Die Differenz zwischen SmartShunt-DC-Entladung und SUN-AC-Ausgang wird nur angezeigt und nicht zur Korrektur anderer Werte genutzt.
+- **Handbücher:** Ich lege die von dir hochgeladenen Dateien fest in der App ab. Sie werden lokal ausgeliefert, ohne Cloud. Ein Hochladen weiterer Handbücher durch Nutzer in der App gehört nicht zum Umfang.
+- **Akku-Rechner:** Er nutzt die hinterlegte Akkukapazität und den aktuellen SmartShunt-SoC. Ist SmartShunt nicht verfügbar, rechnet er nur mit manuell eingegebenem SoC.
+- **Abnahme Grafana:** Die Abnahme erfolgt durch den Import der beiden Dashboards in deiner lokalen Grafana-Installation. Die Cloud-Vorschau kann die lokale InfluxDB nicht erreichen und prüft nur Aufbau und Inhalt der Dateien.
+- **Keine Töne:** Es gibt weiterhin keine akustischen Alarme.
+- **Umfang:** Nach Freigabe dieses Plans wird nur Phase 1 umgesetzt.

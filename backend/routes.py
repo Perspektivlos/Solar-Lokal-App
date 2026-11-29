@@ -30,11 +30,14 @@ from discovery import discover_device, DEVICE_LABELS, annotate_changes
 from smartshunt import SMARTSHUNT_INSTANCE, build_smartshunt_state
 from smartshunt_routes import router as smartshunt_router
 from phase2_routes import router as phase2_router
-from phase2 import summarize_phase2_points
+from energy_balance import _summarize_energy_rows
+from verlauf import map_battery_fields
+from verlauf_routes import router as verlauf_router
 
 api_router = APIRouter(prefix="/api")
 api_router.include_router(smartshunt_router)
 api_router.include_router(phase2_router)
+api_router.include_router(verlauf_router)
 
 
 # ---------- Endpoints ----------
@@ -60,141 +63,6 @@ def _eval_alarms(cfg: Dict[str, Any], data: Dict[str, Any]):
 
 
 # ---------- Energiebilanz (kWh je Tag/Monat aus Snapshots) ----------
-
-MAX_ENERGY_GAP_SECONDS = 600
-
-
-def _safe_power(row: Dict[str, Any], key: str) -> float:
-    try:
-        return float(row.get(key, 0) or 0)
-    except (TypeError, ValueError):
-        return 0.0
-
-
-def _charge_w(row: Dict[str, Any]) -> float:
-    value = row.get("battery_charge_w")
-    return max(0.0, float(value)) if value is not None else max(0.0, _safe_power(row, "battery_power"))
-
-
-def _discharge_w(row: Dict[str, Any]) -> float:
-    value = row.get("battery_discharge_w")
-    return max(0.0, float(value)) if value is not None else max(0.0, -_safe_power(row, "battery_power"))
-
-
-def _flow_components(row: Dict[str, Any]) -> Dict[str, float]:
-    pv = max(0.0, _safe_power(row, "pv_power"))
-    if row.get("phase2_source") == "smartshunt":
-        charge = max(0.0, _safe_power(row, "pv_dc_power_w"))
-        discharge = max(0.0, _safe_power(row, "trucki_ac_output_w"))
-    else:
-        charge = _charge_w(row)
-        discharge = _discharge_w(row)
-    pv_ac = max(0.0, pv - charge)
-    grid = _safe_power(row, "grid_power")
-    grid_export = max(0.0, -grid)
-    local_ac = pv_ac + discharge
-    export_share = min(1.0, grid_export / local_ac) if local_ac > 0 else 0.0
-    pv_export = pv_ac * export_share
-    battery_export = discharge * export_share
-    return {
-        "pv": pv,
-        "house": max(0.0, _safe_power(row, "house_power")),
-        "grid_import": max(0.0, grid),
-        "grid_export": grid_export,
-        "charge": charge,
-        "discharge": discharge,
-        "pv_direct": max(0.0, pv_ac - pv_export),
-        "battery_to_house": max(0.0, discharge - battery_export),
-        "pv_export": pv_export,
-        "battery_export": battery_export,
-    }
-
-
-def _summarize_energy_rows(rows: List[Dict[str, Any]]) -> Dict[str, Any]:
-    names = ("pv", "house", "grid_import", "grid_export", "charge", "discharge",
-             "pv_direct", "battery_to_house", "pv_export", "battery_export")
-    totals = {name: 0.0 for name in names}
-    measured_seconds = 0.0
-    for previous, current in zip(rows, rows[1:]):
-        try:
-            start = datetime.fromisoformat(previous["ts"])
-            end = datetime.fromisoformat(current["ts"])
-        except (KeyError, TypeError, ValueError):
-            continue
-        seconds = (end - start).total_seconds()
-        if seconds <= 0 or seconds > MAX_ENERGY_GAP_SECONDS:
-            continue
-        measured_seconds += seconds
-        a, b = _flow_components(previous), _flow_components(current)
-        hours = seconds / 3600.0
-        for name in names:
-            totals[name] += (a[name] + b[name]) / 2.0 * hours
-
-    def kwh(name: str) -> float:
-        return totals[name] / 1000.0
-
-    pv = kwh("pv")
-    house = kwh("house")
-    grid_import = kwh("grid_import")
-    grid_export = kwh("grid_export")
-    charge = kwh("charge")
-    discharge = kwh("discharge")
-    pv_direct = kwh("pv_direct")
-    battery_to_house = kwh("battery_to_house")
-    pv_export = kwh("pv_export")
-    battery_export = kwh("battery_export")
-    self_consumption = max(0.0, min(pv, pv_direct + charge))
-    autarky = ((house - grid_import) / house * 100) if house > 0 else 0.0
-    self_percent = (self_consumption / pv * 100) if pv > 0 else 0.0
-    ratio = (discharge / charge * 100) if charge > 0.05 else 0.0
-    clamp = lambda value: max(0.0, min(100.0, value))
-    duration_h = measured_seconds / 3600.0
-    has_phase2 = any(row.get("phase2_source") == "smartshunt" for row in rows)
-    phase2_points = [{
-        "ts": row.get("ts"), "status": row.get("smartshunt_status") or "unavailable",
-        "battery_source_ts": row.get("smartshunt_received_at"),
-        "battery_dc_power_w": row.get("smartshunt_dc_power_w"),
-        "inverter_ac_power_w": row.get("trucki_ac_output_w"),
-        "pv_ac_power_w": row.get("pv_ac_power_w"), "pv_dc_power_w": row.get("pv_dc_power_w"),
-        "house_ac_power_w": row.get("house_ac_power_w"), "grid_power_w": row.get("grid_power"),
-    } for row in rows]
-    phase2_totals = summarize_phase2_points(phase2_points) if has_phase2 else {
-        "battery_dc_charge_kwh": 0.0, "battery_dc_discharge_kwh": 0.0,
-        "inverter_ac_output_kwh": 0.0, "pv_ac_kwh": 0.0, "mppt_dc_kwh": 0.0,
-        "house_ac_kwh": 0.0, "grid_import_kwh": 0.0, "grid_export_kwh": 0.0,
-        "measurement_available": False, "measured_duration_s": 0.0,
-        "battery_dc_measurement_available": False, "battery_dc_measured_duration_s": 0.0,
-        "inverter_ac_measurement_available": False, "pv_ac_measurement_available": False,
-        "mppt_dc_measurement_available": False, "house_ac_measurement_available": False,
-        "grid_measurement_available": False, "sample_count": len(rows),
-        "source_note": "Für diesen Zeitraum liegen keine SmartShunt-Phase-2-Felder vor",
-    }
-    phase2_totals["phase2_grid_import_kwh"] = phase2_totals.pop("grid_import_kwh", 0.0)
-    phase2_totals["phase2_grid_export_kwh"] = phase2_totals.pop("grid_export_kwh", 0.0)
-    return {
-        "pv_kwh": round(pv, 3),
-        "consumption_kwh": round(house, 3),
-        "grid_import_kwh": round(grid_import, 3),
-        "grid_export_kwh": round(grid_export, 3),
-        "self_consumption_kwh": round(self_consumption, 3),
-        "autarky_pct": round(clamp(autarky), 1),
-        "self_consumption_pct": round(clamp(self_percent), 1),
-        "avg_pv_w": round(totals["pv"] / duration_h, 1) if duration_h > 0 else 0,
-        "avg_house_w": round(totals["house"] / duration_h, 1) if duration_h > 0 else 0,
-        "battery_charge_kwh": round(charge, 3),
-        "battery_discharge_kwh": round(discharge, 3),
-        "pv_direct_kwh": round(pv_direct, 3),
-        "battery_to_house_kwh": round(battery_to_house, 3),
-        "pv_export_kwh": round(pv_export, 3),
-        "battery_export_kwh": round(battery_export, 3),
-        "battery_discharge_charge_pct": round(clamp(ratio), 1),
-        "round_trip_pct": round(clamp(ratio), 1),
-        "phase2_measurement_available": phase2_totals.get("measurement_available", False),
-        **phase2_totals,
-        "measurement_available": measured_seconds > 0,
-        "sample_count": len(rows),
-        "measured_duration_s": round(measured_seconds, 1),
-    }
 
 
 @api_router.get("/energy/balance")
@@ -320,7 +188,8 @@ DEFAULT_ROADMAP = [
     {"id": "more-device-texts", "status": "planned", "date": "Phase 3", "title": "Weitere Gerätetexte in den Einstellungen editierbar"},
     {"id": "synoptic-svg", "status": "planned", "date": "Phase 3", "title": "Eigenes Synoptik-SVG final ins Grafana-Panel einhängen"},
     {"id": "manufacturer-manuals", "status": "planned", "date": "Zukunft", "title": "Hersteller-Handbücher für alle Geräte in der App hinterlegen"},
-    {"id": "influx-grafana-alignment", "status": "planned", "date": "Zukunft", "title": "InfluxDB-Datenmodell und Grafana-Dashboards neu abstimmen und vollständig nutzbar machen"},
+    {"id": "verlauf-tageswahl", "status": "done", "date": "2026-11-29", "title": "Verlauf: Tageswahl, Tagesvergleich, Spitzentag und A4-Druckansicht"},
+    {"id": "influx-grafana-alignment", "status": "wip", "date": "2026-11", "title": "InfluxDB-Messstruktur nach Bereich, Tagesbilanz und zwei Grafana-Dashboards (Test an der Anlage offen)"},
     {"id": "potential-improvements", "status": "planned", "date": "Fortlaufend", "title": "Bestätigte potenzielle Verbesserungen priorisiert abarbeiten"},
 ]
 
@@ -427,18 +296,7 @@ async def history(range: str = "1h") -> Dict[str, Any]:
     cur = db.snapshots.find({"ts": {"$gte": since.isoformat()}}, {"_id": 0}).sort("ts", -1).limit(10000)
     rows = (await cur.to_list(10000))[::-1]  # neueste behalten, dann chronologisch
     for row in rows:
-        if row.get("phase2_source") == "smartshunt":
-            row["legacy_battery_power"] = row.get("battery_power")
-            row["battery_power"] = row.get("smartshunt_dc_power_w")
-            row["battery_soc"] = row.get("smartshunt_soc_pct")
-            row["battery_voltage_v"] = row.get("smartshunt_voltage_v")
-            row["battery_current_a"] = row.get("smartshunt_current_a")
-            row["battery_source"] = "smartshunt"
-        else:
-            row["legacy_battery_power"] = row.get("battery_power")
-            row["battery_power"] = None
-            row["battery_soc"] = None
-            row["battery_source"] = "unavailable"
+        map_battery_fields(row)
     # downsample if too many points
     if len(rows) > 600:
         step = max(1, len(rows) // 600)

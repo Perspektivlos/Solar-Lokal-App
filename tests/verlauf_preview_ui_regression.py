@@ -58,8 +58,7 @@ async def run(page):
     await page.reload()
     await page.get_by_test_id('vp-four').wait_for()
     assert await page.get_by_test_id('vp-range-6h').get_attribute('aria-pressed') == 'true'
-    await page.get_by_test_id('sun-timeline').scroll_into_view_if_needed()
-    assert await page.get_by_test_id('sun-timeline').is_visible()
+    assert await page.get_by_test_id('sun-timeline').count() == 0  # bewusst entfernt (29.11.2026)
     print('PASS production history core UI regression')
 
 
@@ -145,9 +144,6 @@ async def check_hover_resize_overflow(page):
     await chart.scroll_into_view_if_needed()
     await chart.locator('.recharts-bar').first.locator('path.recharts-rectangle').first.hover(force=True)
     await page.wait_for_timeout(250)
-    await page.get_by_test_id('sun-timeline').scroll_into_view_if_needed()
-    await page.get_by_test_id('sun-view-bogen').click(force=True)
-    await page.get_by_test_id('sun-view-balken').click(force=True)
     await page.set_viewport_size({'width': 390, 'height': 844})
     await page.get_by_test_id('vp-view-four').click(force=True)
     await page.wait_for_timeout(500)

@@ -1,0 +1,39 @@
+{
+  "summary": "Phase 1 Verlauf-Tageswahl tested end-to-end. Backend: new public-URL suite test_verlauf_day_api_iter50.py 21/21 passed (days list sorted/tz/today/oldest_checked, ?days bounds, day payload incl. UTC bounds 23:00Z, bucket_minutes=5, tod=slot*5, balance keys, pv_peak_kwp=4.98, specific_yield=pv/4.98, invalid dates 400, future 400, empty day 2026-11-21 -> 200/sample_count 0/buckets []/measurement_available false, DST 2026-10-25 -> 25 h, regression /api/today, today?day_offset=1, history?range=24h, live, config). Full internal suite: 306 passed (not slow). Grafana: deploy/grafana absent, deploy/proxmox/grafana has the 5 expected files, uids solar-lokal/solar-geraete, generate_dashboards.py regenerates with empty git diff. Frontend: live mode (Live Synchron, 1h-24h), calendar (21.11 + 30.11 disabled, 28.11 selectable -> ?tag, Kalendertag badge, status w/ Messpunkte/Uhrzeiten/Demo-Daten, chart, table), Vortag/Folgetag/Heute (next disabled on today, 'läuft noch'), empty day amber hint, compare Vortag/Vorwoche/free calendar (?vergleich, Tagesvergleich badge, dashed curves, Δ with sign and %, autarky '%-Pkt.'), compare-off, 4-Kanäle view (4 channels), legend toggle hides curve (5->4), range-24h returns to live, print link new tab -> light A4 page with correct title, compare line, DEMO-DATEN banner, 3 charts, print table, print button hidden in print media, back link; 794px no overflow; mobile 390px scrollWidth 390 no clipped cells; /verlauf canonical unchanged (history-page, vp-titlebar, no vd-toolbar, History.jsx not touched in recent commits), /verlauf-preview -> /verlauf, dashboard loads, tageswahl not linked in menu. No page errors. Only minor issues found.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "/api/verlauf/day balance.self_consumption_pct", "issue": "Day with pv_kwh=0 (e.g. 2026-11-27) returns self_consumption_pct 0.0 instead of null (0/0). Table then shows 0,0 and Δ +65,4 %-Pkt., which is misleading. Same for autarky would be fine, but self-consumption is undefined without PV."},
+      {"endpoint": "/api/verlauf/day balance.conversion_diff_kwh", "issue": "Demo data yields negative DC−AC difference (-0,67 kWh: AC output 2.51 > DC discharge 1.84), physically impossible; Δ % for this row (-421 %) is meaningless. Demo artifact; consider hiding % for this row."},
+      {"endpoint": "/api/verlauf/days", "issue": "Issues one count_documents per day sequentially (up to 401 queries for ?days=400). Works fast now (~30 days) but should be one aggregation by local day."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "VerlaufDruck without ?tag", "issue": "/verlauf-druck without tag renders 'Tagesbericht Energie · –' with empty charts instead of a clear hint/redirect", "selector": "[data-testid='vd-print-title']", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "DayBalanceTable", "issues": ["Negative values in A/B columns use ASCII hyphen ('-0,67') while Δ uses U+2212 ('−0,54') – inconsistent", "Date column headers wrap to 2 lines ('SA.,' / '28.11.2026') on desktop – acceptable but could use shorter format"]},
+      {"screen": "VerlaufDruck at 390px", "issues": ["Fixed 794px A4 sheet causes horizontal scroll on phones (acceptable for print preview)"]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_verlauf_day_api_iter50.py", "/app/test_reports/pytest/pytest_iter50.xml"],
+  "action_items": [
+    "Optional: return null for self_consumption_pct when pv_kwh == 0",
+    "Optional: suppress Δ % for conversion_diff_kwh row; unify minus sign formatting",
+    "Optional: /verlauf-druck without tag -> show hint or redirect to /verlauf-tageswahl",
+    "Optional: replace per-day count_documents loop in /api/verlauf/days with a single aggregation; write_api (SYNCHRONOUS) in _write_energy_days blocks the event loop and on failure retries every 15 s poll"
+  ],
+  "critical_code_review_comments": [
+    "server._write_energy_days: SYNCHRONOUS influx write inside async poller blocks event loop; on exception state is not updated so two full-day Mongo loads + write are retried every 15 s while Influx is down",
+    "verlauf_routes.verlauf_days: N sequential count_documents queries",
+    "energy_balance: self_consumption_pct clamps 0/0 to 0 instead of None"
+  ],
+  "updated_files": ["/app/backend/tests/test_verlauf_day_api_iter50.py"],
+  "success_rate": {"backend": "100%", "frontend": "100% (minor cosmetic issues only)"},
+  "seed_data_creation": "None. Only read-only GET requests; no data created or modified.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Today 2026-11-29 Europe/Berlin, DEMO mode. Days 2026-10-30..29 with gaps (21.11 empty). Influx not available; energy_day writes not testable live (unit tests cover). Test file test_verlauf_day_api_iter50.py runs against public URL: set -a; . /app/frontend/.env; pytest tests/test_verlauf_day_api_iter50.py -p no:xdist."
+}

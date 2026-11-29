@@ -27,3 +27,5 @@ export const probeSmartShunt = () => api.post("/smartshunt/probe").then((r) => r
 export const getSmartShuntPhase2Live = () => api.get("/smartshunt-phase2/live").then((r) => r.data);
 export const getSmartShuntPhase2History = (range = "6h") => api.get("/smartshunt-phase2/history", { params: { range } }).then((r) => r.data);
 export const getSmartShuntPhase2Today = () => api.get("/smartshunt-phase2/today").then((r) => r.data);
+export const getVerlaufDays = (days = 0) => api.get("/verlauf/days", { params: { days } }).then((r) => r.data);
+export const getVerlaufDay = (date) => api.get("/verlauf/day", { params: { date } }).then((r) => r.data);

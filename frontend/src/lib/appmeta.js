@@ -4,7 +4,7 @@
 export const APP_NAME = "HauckLab · Solar'Projekt";
 export const APP_SYSTEM = ["Hoymiles HM-1500 + 2x Victron MPPT", "48V LiFePO4", "Shelly Pro 3EM"];
 export const APP_VERSION = "1.6.0";
-export const APP_LAST_UPDATED = "2026-11-28";
+export const APP_LAST_UPDATED = "2026-11-29";
 
 export const ROADMAP = [
   // --- Erledigt ---
@@ -42,7 +42,8 @@ export const ROADMAP = [
   { status: "planned", date: "Phase 3", title: "Weitere Gerätetexte in den Einstellungen editierbar" },
   { status: "planned", date: "Phase 3", title: "Eigenes Synoptik-SVG final ins Grafana-Panel einhängen" },
   { id: "manufacturer-manuals", status: "planned", date: "Zukunft", title: "Hersteller-Handbücher für alle Geräte in der App hinterlegen" },
-  { id: "influx-grafana-alignment", status: "planned", date: "Zukunft", title: "InfluxDB-Datenmodell und Grafana-Dashboards neu abstimmen und vollständig nutzbar machen" },
+  { id: "verlauf-tageswahl", status: "done", date: "2026-11-29", title: "Verlauf: Tageswahl, Tagesvergleich, Spitzentag und A4-Druckansicht" },
+  { id: "influx-grafana-alignment", status: "wip", date: "2026-11", title: "InfluxDB-Messstruktur nach Bereich, Tagesbilanz und zwei Grafana-Dashboards (Test an der Anlage offen)" },
   { id: "potential-improvements", status: "planned", date: "Fortlaufend", title: "Bestätigte potenzielle Verbesserungen priorisiert abarbeiten" },
 ];
 

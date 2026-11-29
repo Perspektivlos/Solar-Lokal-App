@@ -78,21 +78,24 @@ Das Backend fragt die Geräte im lokalen Netzwerk via MQTT (über einen zentrale
 
 ## 4. Langzeit-Analyse mit InfluxDB & Grafana
 
-Für detaillierte historische Analysen besitzt das Projekt eine bestehende InfluxDB-2.x-/Grafana-Grundlage. Die abschließende Feldabstimmung, Provisionierung und Praxistauglichkeit der Grafana-Dashboards ist als Zukunftsaufgabe eingeplant.
+Die Verlaufsseite zeigt neben den Live-Zeitfenstern einzelne Kalendertage mit Vergleich, Spitzentag des Monats und A4-Druckansicht.
+Woche, Monat, Jahr und Vorjahresvergleich laufen ausschließlich über Grafana (InfluxDB 2.x, Flux).
 
-### Reiche Datenpunkte (Measurements)
-Im 15-Sekunden-Takt schreibt das Backend detaillierte, mehrdimensionale Datenpunkte in InfluxDB:
--   `solar`: Gesamtsystem-Metriken inkl. `pv_power`, `grid_power`, `battery_power`, `house_power`, `battery_soc`, sowie sekündlich berechneter Autarkie- und Eigenverbrauchsrate (`autarky_pct`, `self_consumption_pct`).
--   `shelly_phase`: Einzelphasen-Leistung, -Spannung und -Strom (L1, L2, L3).
--   `hoymiles_ch`: Modulspezifische Erträge der Kanäle CH1 bis CH4.
--   `victron_mppt`: Ertragsdaten und Gerätestatus (Bulk, Absorption, Float) je MPPT-Laderegler.
--   `trucki`: Detaillierte Batterie-Betriebsdaten (Zellspannung `vbat`, AC-Ausgang, ZEPC-Status, Temperatur).
+### Messstruktur nach Bereich (`backend/influx_points.py`, `INFLUX_SCHEMA`)
+Jeder Punkt hat die Tags `source` und `domain` (`ac`/`dc`/`mixed`); Felder tragen die Einheit im Namen.
+-   `pv_ac` (Hoymiles AC), `pv_ac_module` (CH1–CH4), `pv_dc` (Victron MPPT je Instanz)
+-   `battery_dc` (nur SmartShunt 290: V/A/W/SoC/Restlaufzeit), `battery_dc_counters` (native Gerätezähler)
+-   `inverter_ac` (nur Trucki/SUN AC; offline = Lücke, kein Ersatz aus DC)
+-   `grid` (Shelly je Phase und gesamt), `house`, `system` (Autarkie/Eigenverbrauch momentan), `system_alarms`
+-   `energy_day`: Tagesbilanz je Kalendertag (00:00 Ortszeit), alle 5 min für heute, Vortag abschließend mit `complete = 1`
 
-### Zwei vorhandene Grafana-Dashboard-Vorlagen (`deploy/proxmox/grafana/`)
-1.  **Übersichts-Dashboard (`solar-influxdb-dashboard.json`)**: Visualisiert die wichtigsten KPIs des aktuellen Tages, den Leistungsverlauf und den Ladezustand der Batterie.
-2.  **Geräte-Detail-Dashboard (`solar-devices-dashboard.json`)**: Zeigt detaillierte Phasen-Belastungen des Shellys, Modul-Erträge des Hoymiles, Ladekurven der Victron MPPTs sowie Status-Metriken des Trucki-Gateways.
+Der **Demo-Modus schreibt nichts** in InfluxDB. Ältere Measurements bleiben im Bucket erhalten, werden aber nicht mehr abgefragt.
 
-*Status:* Beide Vorlagen verwenden die App-Kanalfarben und gegenseitige Cross-Links. Vor dem produktiven Grafana-Einsatz werden Datenfelder, Einheiten, Retention, Provisionierung und reale Abfragen erneut gemeinsam abgestimmt und vollständig getestet.
+### Zwei Grafana-Dashboards (`deploy/proxmox/grafana/`)
+1.  **Übersicht & Langzeit (`solar-influxdb-dashboard.json`)**: Live-Kacheln (24 h), Tageswerte, Wochen-, Monats- und Jahressummen, Autarkie/Eigenverbrauch, spezifischer Ertrag, Batterie DC & SUN AC, Vollzyklen, Jahr gegen Vorjahr, stärkste/schwächste Tage.
+2.  **Geräte-Detail (`solar-devices-dashboard.json`)**: Shelly je Phase, Hoymiles je Kanal, Victron je MPPT, Trucki/SUN mit SoC aus dem SmartShunt.
+
+Beide werden aus `generate_dashboards.py` erzeugt. Einrichtung: `deploy/proxmox/grafana/INFLUXDB-GRAFANA-SETUP.md`.
 
 ---
 

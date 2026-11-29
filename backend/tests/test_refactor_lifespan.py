@@ -38,8 +38,7 @@ class TestModuleExtraction:
     def test_server_reexports_influx_builders(self):
         import influx_points
         import server
-        for name in ("_instant_ratios", "_pt_solar", "_pts_shelly", "_pts_hoymiles",
-                     "_pts_victron", "_pt_trucki", "_build_influx_points"):
+        for name in ("_instant_ratios", "_build_influx_points", "build_energy_day_point"):
             assert getattr(server, name) is getattr(influx_points, name), f"{name} not identical"
 
     def test_collectors_module_exists_and_exports(self):

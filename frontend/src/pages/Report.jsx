@@ -44,7 +44,9 @@ const ADDED_INFO = {
   "changelog-auto": { icon: Wrench, desc: "Diese Liste pflegt sich selbst – jeder auf „Erledigt\" gesetzte Roadmap-Punkt erscheint hier." },
   "report-print": { icon: Printer, desc: "Bericht drucken oder als PDF speichern – hell und druckerfreundlich oder im dunklen Leitstand-Design." },
   "smartshunt-phase2": { icon: BatteryCharging, desc: "SmartShunt IP65 300A als maßgebliche DC-Batteriequelle; Trucki/SUN bleibt strikt getrennte AC-Regelquelle." },
-  "smartshunt-influx": { icon: Database, desc: "Eigenes Influx-Measurement mit Instanz, Status, V/A/W/SoC, Zusatzsensoren und nativen Gerätezählern." },
+  "smartshunt-influx": { icon: Database, desc: "Influx-Measurement battery_dc (SmartShunt) mit Instanz, Status, V/A/W/SoC, Zusatzsensoren und nativen Gerätezählern." },
+  "verlauf-tageswahl": { icon: CalendarClock, desc: "Verlauf mit Kalendertag, Vergleich (Vortag, Vorwoche, frei), Spitzentag des Monats und heller A4-Druckansicht." },
+  "influx-grafana-alignment": { icon: Database, desc: "InfluxDB nach Bereich (PV-AC/DC, Batterie-DC, Wechselrichter-AC, Netz, Haus) plus Tagesbilanz; zwei Grafana-Dashboards für Langzeit und Geräte." },
 };
 
 const fmtDate = (d) => {
