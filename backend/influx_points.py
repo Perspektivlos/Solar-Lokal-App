@@ -1,17 +1,78 @@
-"""InfluxDB-Punkt-Erzeugung aus einer collect_live()-Payload (reine Funktionen)."""
-from typing import Any, Dict, Optional
+"""InfluxDB-Punkte nach Bereich (PV-AC, PV-DC, Batterie-DC, Wechselrichter-AC, Netz, Haus, Tagesbilanz).
+
+Einheitliche Namen: Felder tragen ihre Einheit als Suffix (_w, _v, _a, _pct, _kwh, _c, _s),
+jeder Punkt hat die Tags ``source`` (Gerät) und ``domain`` (ac|dc|mixed).
+Im Demo-Modus werden keine Punkte erzeugt.
+"""
+import math
+from datetime import date
+from typing import Any, Dict, List, Optional
 
 try:
-    from influxdb_client import Point
+    from influxdb_client import Point, WritePrecision
 except Exception:  # pragma: no cover
     Point = None
+    WritePrecision = None
+
+from energy_balance import PV_PEAK_W
+from verlauf import local_day_bounds
+
+# Vertrag mit deploy/proxmox/grafana/*.json (Test prüft, dass Dashboards nur diese Felder abfragen).
+INFLUX_SCHEMA: Dict[str, Dict[str, Any]] = {
+    "pv_ac": {"tags": ["source", "domain"], "fields": ["power_w", "limit_pct", "peak_w"]},
+    "pv_ac_module": {"tags": ["source", "domain", "channel"], "fields": ["power_w", "voltage_v", "current_a", "yield_day_kwh"]},
+    "pv_dc": {"tags": ["source", "domain", "mppt", "instance"], "fields": ["power_w", "pv_voltage_v", "battery_voltage_v", "yield_today_kwh", "peak_w", "state"]},
+    "battery_dc": {"tags": ["source", "domain", "instance", "status"], "fields": ["available", "voltage_v", "current_a", "power_w", "charge_w", "discharge_w", "soc_pct", "time_to_go_s", "consumed_ah"], "optional_fields": True},
+    "battery_dc_counters": {"tags": ["source", "domain", "instance"], "fields": [], "optional_fields": True},
+    "inverter_ac": {"tags": ["source", "domain"], "fields": ["online", "output_w", "ac_setpoint_w", "target_w", "min_power_w", "max_power_w", "zepc", "ac_output", "temperature_c", "vbat_v", "day_energy_kwh", "total_energy_kwh"]},
+    "grid": {"tags": ["source", "domain", "phase"], "fields": ["power_w", "import_w", "export_w", "voltage_v", "current_a", "pf"]},
+    "house": {"tags": ["source", "domain"], "fields": ["power_w"]},
+    "system": {"tags": ["source", "domain"], "fields": ["pv_total_w", "autarky_pct", "self_consumption_pct"]},
+    "system_alarms": {"tags": ["source", "domain"], "fields": ["total", "critical", "warning", "level"]},
+    "energy_day": {"tags": ["source", "domain"], "fields": [
+        "pv_kwh", "pv_hoymiles_kwh", "pv_mppt1_kwh", "pv_mppt2_kwh", "house_kwh", "grid_import_kwh",
+        "grid_export_kwh", "self_consumption_kwh", "autarky_pct", "self_consumption_pct",
+        "battery_dc_charge_kwh", "battery_dc_discharge_kwh", "inverter_ac_output_kwh", "conversion_diff_kwh",
+        "battery_full_cycles", "battery_capacity_kwh", "specific_yield_kwh_kwp", "pv_peak_kwp",
+        "measured_hours", "complete",
+    ]},
+}
+
+
+def _num(value: Any) -> Optional[float]:
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    return number if math.isfinite(number) else None
+
+
+def _flag(value: Any) -> int:
+    return 1 if value else 0
+
+
+def _point(measurement: str, source: str, domain: str, fields: Dict[str, Any], tags: Optional[Dict[str, Any]] = None) -> Optional["Point"]:
+    clean = {}
+    for key, value in fields.items():
+        if isinstance(value, str):
+            clean[key] = value
+        elif _num(value) is not None:
+            clean[key] = float(value)
+    if not clean:
+        return None
+    point = Point(measurement).tag("source", source).tag("domain", domain)
+    for key, value in (tags or {}).items():
+        point = point.tag(key, str(value))
+    for key, value in clean.items():
+        point = point.field(key, value)
+    return point
 
 
 def _instant_ratios(summary: Dict[str, Any]) -> tuple:
     """Momentane Autarkie & Eigenverbrauch in % aus der Live-Summary."""
-    hp = float(summary.get("house_power", 0) or 0)
-    gp = float(summary.get("grid_power", 0) or 0)
-    pv = float(summary.get("pv_power", 0) or 0)
+    hp = _num(summary.get("house_power")) or 0.0
+    gp = _num(summary.get("grid_power")) or 0.0
+    pv = _num(summary.get("pv_power")) or 0.0
     grid_imp = max(0.0, gp)
     grid_exp = max(0.0, -gp)
     autarky = (hp - grid_imp) / hp * 100.0 if hp > 0 else 0.0
@@ -19,181 +80,132 @@ def _instant_ratios(summary: Dict[str, Any]) -> tuple:
     return (max(0.0, min(100.0, autarky)), max(0.0, min(100.0, self_cons)))
 
 
-def _pt_solar(summary: Dict[str, Any]) -> "Point":
-    """Summary-Measurement inkl. momentaner Autarkie/Eigenverbrauch."""
-    def f(k: str) -> float:
-        return float(summary.get(k, 0) or 0)
-    autarky, self_cons = _instant_ratios(summary)
-    gp = f("grid_power")
-    return (
-        Point("solar")
-        .field("pv_power", f("pv_power"))
-        .field("pv_ac_power", f("pv_ac_power"))
-        .field("pv_dc_power", f("pv_dc_power"))
-        .field("grid_power", gp)
-        .field("grid_import_w", round(max(0.0, gp), 1))
-        .field("grid_export_w", round(max(0.0, -gp), 1))
-        .field("battery_power", f("battery_power"))
-        .field("battery_charge_w", f("battery_charge_w"))
-        .field("battery_discharge_w", f("battery_discharge_w"))
-        .field("house_power", f("house_power"))
-        .field("battery_soc", f("battery_soc"))
-        .field("autarky_pct", round(autarky, 1))
-        .field("self_consumption_pct", round(self_cons, 1))
-    )
-
-
-def _pts_shelly(shelly: Dict[str, Any]) -> list:
-    pts = [
-        Point("shelly_phase")
-        .tag("phase", str(ph.get("phase", "?")))
-        .field("power", float(ph.get("power", 0) or 0))
-        .field("voltage", float(ph.get("voltage", 0) or 0))
-        .field("current", float(ph.get("current", 0) or 0))
-        .field("pf", float(ph.get("pf", 0) or 0))
-        for ph in (shelly.get("phases") or [])
-    ]
-    if shelly.get("total_power") is not None:
-        pts.append(Point("shelly").field("total_power", float(shelly.get("total_power", 0) or 0)))
-    return pts
-
-
-def _pts_hoymiles(ahoy: Dict[str, Any]) -> list:
-    pts = []
-    if ahoy.get("total_power") is not None:
-        pts.append(
-            Point("hoymiles")
-            .field("total_power", float(ahoy.get("total_power", 0) or 0))
-            .field("limit_percent", float(ahoy.get("limit_percent", 0) or 0))
-        )
-    pts.extend(
-        Point("hoymiles_ch")
-        .tag("ch", str(ch.get("ch", "?")))
-        .field("power", float(ch.get("power", 0) or 0))
-        .field("voltage", float(ch.get("voltage", 0) or 0))
-        .field("current", float(ch.get("current", 0) or 0))
-        .field("yield_day", float(ch.get("yield_day", 0) or 0))
-        for ch in (ahoy.get("channels") or [])
-    )
-    return pts
-
-
-def _pts_victron(victron: Dict[str, Any]) -> list:
-    pts = []
-    if victron.get("total_power") is not None:
-        pts.append(Point("victron").field("total_power", float(victron.get("total_power", 0) or 0)))
-    for m in (victron.get("mppts") or []):
-        vp = (
-            Point("victron_mppt")
-            .tag("mppt", str(m.get("id", "?")))
-            .field("pv_power", float(m.get("pv_power", 0) or 0))
-            .field("pv_voltage", float(m.get("pv_voltage", 0) or 0))
-            .field("battery_voltage", float(m.get("battery_voltage", 0) or 0))
-            .field("yield_today", float(m.get("yield_today", 0) or 0))
-        )
-        if m.get("state") is not None:
-            vp = vp.field("state", str(m.get("state")))
-        pts.append(vp)
-    return pts
-
-
-def _pt_trucki(trucki: Dict[str, Any]) -> Optional["Point"]:
-    if not trucki.get("online"):
-        return None
-    tp = (
-        Point("trucki")
-        .field("vbat", float(trucki.get("battery_voltage", 0) or 0))
-        .field("ac_power", float(trucki.get("battery_power", 0) or 0))
-        .field("soc", float(trucki.get("soc", 0) or 0))
-        .field("zepc", 1 if trucki.get("zepc") else 0)
-        .field("ac_output", 1 if trucki.get("ac_output") else 0)
-    )
-    for src, dst in [
-        ("temperature", "temperature"),
-        ("ac_setpoint_w", "ac_setpoint"),
-        ("ac_display_w", "ac_display"),
-        ("target_w", "target"),
-        ("min_power_w", "min_power"),
-        ("max_power_w", "max_power"),
-        ("day_energy_kwh", "day_energy"),
-        ("total_energy_kwh", "total_energy"),
-    ]:
-        if trucki.get(src) is not None:
-            tp = tp.field(dst, float(trucki.get(src, 0) or 0))
-    return tp
-
-
-def _pt_smartshunt(smartshunt: Dict[str, Any]) -> Optional["Point"]:
-    if not smartshunt or not smartshunt.get("enabled"):
-        return None
-    point = (
-        Point("smartshunt")
-        .tag("instance", str(smartshunt.get("instance", 290)))
-        .tag("status", str(smartshunt.get("status") or "unavailable"))
-        .field("online", 1 if smartshunt.get("online") else 0)
-    )
-    fields = {
-        "voltage": smartshunt.get("voltage_v"), "current": smartshunt.get("current_a"),
-        "power": smartshunt.get("power_w"), "soc": smartshunt.get("soc_pct"),
-        "time_to_go": smartshunt.get("time_to_go_s"), "consumed_ah": smartshunt.get("consumed_ah"),
-    }
-    fields.update(smartshunt.get("optional") or {})
-    fields.update({f"history_{key}": value for key, value in (smartshunt.get("device_history") or {}).items()})
-    for key, value in fields.items():
-        if value is not None:
-            point = point.field(key, float(value))
-    return point
-
-
-def _pts_alarms(data: Dict[str, Any]) -> list:
-    """Alarm-Zusammenfassung als Zeitreihe (nur wenn 'alarms' vorhanden).
-
-    level: 0=ok, 1=warning, 2=critical – gut für Grafana-State-Timeline/Threshold.
-    """
-    al = data.get("alarms")
-    if al is None:
+def _pts_pv_ac(ahoy: Dict[str, Any]) -> List["Point"]:
+    if ahoy.get("total_power") is None:
         return []
-    crit = sum(1 for a in al if a.get("severity") == "critical")
-    warn = sum(1 for a in al if a.get("severity") == "warning")
-    level = 2 if crit else (1 if warn else 0)
-    return [
-        Point("alarms")
-        .field("total", len(al))
-        .field("critical", crit)
-        .field("warning", warn)
-        .field("level", level)
-    ]
+    pts = [_point("pv_ac", "hoymiles", "ac", {
+        "power_w": ahoy.get("total_power"), "limit_pct": ahoy.get("limit_percent"),
+        "peak_w": ahoy.get("max_power_w") or PV_PEAK_W["hoymiles"],
+    })]
+    pts += [_point("pv_ac_module", "hoymiles", "dc", {
+        "power_w": ch.get("power"), "voltage_v": ch.get("voltage"),
+        "current_a": ch.get("current"), "yield_day_kwh": ch.get("yield_day"),
+    }, {"channel": ch.get("ch", "?")}) for ch in (ahoy.get("channels") or [])]
+    return pts
+
+
+def _pts_pv_dc(victron: Dict[str, Any]) -> List["Point"]:
+    pts = []
+    for index, mppt in enumerate(victron.get("mppts") or []):
+        name = f"mppt{index + 1}"
+        fields = {
+            "power_w": mppt.get("pv_power"), "pv_voltage_v": mppt.get("pv_voltage"),
+            "battery_voltage_v": mppt.get("battery_voltage"), "yield_today_kwh": mppt.get("yield_today"),
+            "peak_w": PV_PEAK_W.get(name),
+        }
+        if mppt.get("state") is not None:
+            fields["state"] = str(mppt.get("state"))
+        pts.append(_point("pv_dc", "victron", "dc", fields, {"mppt": name, "instance": mppt.get("id", "?")}))
+    return pts
+
+
+def _pts_battery_dc(smartshunt: Dict[str, Any], battery: Dict[str, Any]) -> List["Point"]:
+    if not smartshunt or not smartshunt.get("enabled"):
+        return []
+    status = str(battery.get("status") or smartshunt.get("status") or "unavailable")
+    tags = {"instance": smartshunt.get("instance", 290)}
+    current = status == "current"
+    fields: Dict[str, Any] = {"available": _flag(current)}
+    if current:
+        fields.update({key: battery.get(key) for key in ("voltage_v", "current_a", "power_w", "charge_w", "discharge_w", "soc_pct", "time_to_go_s", "consumed_ah")})
+        fields.update(battery.get("optional") or {})
+    pts = [_point("battery_dc", "smartshunt", "dc", fields, {**tags, "status": status})]
+    if current and smartshunt.get("device_history"):
+        pts.append(_point("battery_dc_counters", "smartshunt", "dc", dict(smartshunt["device_history"]), tags))
+    return pts
+
+
+def _pt_inverter_ac(trucki: Dict[str, Any], inverter: Dict[str, Any]) -> Optional["Point"]:
+    online = trucki.get("online") is True
+    fields: Dict[str, Any] = {"online": _flag(online)}
+    if online:
+        fields.update({
+            "output_w": inverter.get("output_w"), "ac_setpoint_w": trucki.get("ac_setpoint_w"),
+            "target_w": trucki.get("target_w"), "min_power_w": trucki.get("min_power_w"),
+            "max_power_w": trucki.get("max_power_w"), "zepc": _flag(trucki.get("zepc")),
+            "ac_output": _flag(trucki.get("ac_output")), "temperature_c": trucki.get("temperature"),
+            "vbat_v": trucki.get("battery_voltage"), "day_energy_kwh": trucki.get("day_energy_kwh"),
+            "total_energy_kwh": trucki.get("total_energy_kwh"),
+        })
+    return _point("inverter_ac", "trucki", "ac", fields)
+
+
+def _pts_grid(shelly: Dict[str, Any]) -> List["Point"]:
+    pts = [_point("grid", "shelly", "ac", {
+        "power_w": ph.get("power"), "voltage_v": ph.get("voltage"), "current_a": ph.get("current"), "pf": ph.get("pf"),
+    }, {"phase": ph.get("phase", "?")}) for ph in (shelly.get("phases") or [])]
+    total = _num(shelly.get("total_power"))
+    if total is not None:
+        pts.append(_point("grid", "shelly", "ac", {
+            "power_w": total, "import_w": round(max(0.0, total), 1), "export_w": round(max(0.0, -total), 1),
+        }, {"phase": "total"}))
+    return pts
+
+
+def _pt_alarms(data: Dict[str, Any]) -> Optional["Point"]:
+    alarms = data.get("alarms")
+    if alarms is None:
+        return None
+    crit = sum(1 for a in alarms if a.get("severity") == "critical")
+    warn = sum(1 for a in alarms if a.get("severity") == "warning")
+    return _point("system_alarms", "app", "mixed", {
+        "total": len(alarms), "critical": crit, "warning": warn, "level": 2 if crit else (1 if warn else 0),
+    })
 
 
 def _build_influx_points(data: Dict[str, Any]) -> list:
-    """Erzeugt einen reichen Satz InfluxDB-Punkte aus einer collect_live()-Payload.
+    """Live-Punkte je Bereich aus einer collect_live()-Payload; Demo-Modus schreibt nichts."""
+    if data.get("demo_mode"):
+        return []
+    summary = data.get("summary") or {}
+    phase2 = data.get("phase2") or {}
+    autarky, self_cons = _instant_ratios(summary)
+    pts: list = []
+    pts += _pts_pv_ac(data.get("ahoy") or {})
+    pts += _pts_pv_dc(data.get("victron") or {})
+    pts += _pts_battery_dc(data.get("smartshunt") or {}, phase2.get("battery_dc") or {})
+    pts.append(_pt_inverter_ac(data.get("trucki") or {}, phase2.get("inverter_ac") or {}))
+    pts += _pts_grid(data.get("shelly") or {})
+    pts.append(_point("house", "app", "ac", {"power_w": summary.get("house_power")}))
+    pts.append(_point("system", "app", "mixed", {
+        "pv_total_w": summary.get("pv_power"), "autarky_pct": round(autarky, 1), "self_consumption_pct": round(self_cons, 1),
+    }))
+    pts.append(_pt_alarms(data))
+    return [p for p in pts if p is not None]
 
-    Measurements:
-      - solar        : Summary (pv/grid/battery/house/soc + import/export + autarky/self-consumption %)
-      - shelly_phase : pro Phase (tag phase=L1..L3) power/voltage/current/pf
-      - shelly       : total_power
-      - hoymiles     : total_power, limit_percent
-      - hoymiles_ch  : pro Kanal (tag ch=1..4) power/voltage/current/yield_day
-      - victron      : total_power
-      - victron_mppt : pro MPPT (tag mppt=<instanz>) pv_power/pv_voltage/battery_voltage/yield_today/state
-      - trucki       : vbat/ac_power/soc/zepc/ac_output/settings (setpoint/target/min/max)/energy
-      - smartshunt   : getrennte DC-Batteriewerte, optionale Sensoren und native Zähler
-      - alarms       : total/critical/warning/level (nur wenn ausgewertet)
 
-    Alle Punkte erhalten den Tag ``mode`` = demo|live zum Filtern in Grafana.
-    """
-    pts: list = [_pt_solar(data.get("summary") or {})]
-    pts += _pts_shelly(data.get("shelly") or {})
-    pts += _pts_hoymiles(data.get("ahoy") or {})
-    pts += _pts_victron(data.get("victron") or {})
-    trucki_pt = _pt_trucki(data.get("trucki") or {})
-    if trucki_pt is not None:
-        pts.append(trucki_pt)
-    smartshunt_pt = _pt_smartshunt(data.get("smartshunt") or {})
-    if smartshunt_pt is not None:
-        pts.append(smartshunt_pt)
-    pts += _pts_alarms(data)
-    mode = "demo" if data.get("demo_mode") else "live"
-    for p in pts:
-        p.tag("mode", mode)
-    return pts
+def build_energy_day_point(day: date, balance: Dict[str, Any], complete: bool) -> Optional["Point"]:
+    """Fest gespeicherte Tagesbilanz; Zeitstempel = 00:00 Ortszeit des Tages."""
+    if not balance.get("measurement_available"):
+        return None
+    dc_ok = balance.get("battery_dc_measurement_available")
+    ac_ok = balance.get("inverter_ac_measurement_available")
+    fields = {
+        "pv_kwh": balance.get("pv_kwh"), "house_kwh": balance.get("consumption_kwh"),
+        "grid_import_kwh": balance.get("grid_import_kwh"), "grid_export_kwh": balance.get("grid_export_kwh"),
+        "self_consumption_kwh": balance.get("self_consumption_kwh"),
+        "autarky_pct": balance.get("autarky_pct"), "self_consumption_pct": balance.get("self_consumption_pct"),
+        "pv_hoymiles_kwh": balance.get("pv_hoymiles_kwh"), "pv_mppt1_kwh": balance.get("pv_mppt1_kwh"),
+        "pv_mppt2_kwh": balance.get("pv_mppt2_kwh"),
+        "battery_dc_charge_kwh": balance.get("battery_dc_charge_kwh") if dc_ok else None,
+        "battery_dc_discharge_kwh": balance.get("battery_dc_discharge_kwh") if dc_ok else None,
+        "inverter_ac_output_kwh": balance.get("inverter_ac_output_kwh") if ac_ok else None,
+        "conversion_diff_kwh": balance.get("conversion_diff_kwh"),
+        "battery_full_cycles": balance.get("battery_full_cycles"),
+        "battery_capacity_kwh": balance.get("battery_capacity_kwh"),
+        "specific_yield_kwh_kwp": balance.get("specific_yield_kwh_kwp"), "pv_peak_kwp": balance.get("pv_peak_kwp"),
+        "measured_hours": round((balance.get("measured_duration_s") or 0) / 3600.0, 2),
+        "complete": _flag(complete),
+    }
+    point = _point("energy_day", "app", "mixed", fields)
+    return point.time(local_day_bounds(day)[0], WritePrecision.S) if point is not None else None

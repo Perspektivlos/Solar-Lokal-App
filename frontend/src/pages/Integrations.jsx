@@ -19,7 +19,7 @@ const INTRO_SECTIONS = [
   },
   {
     label: "InfluxDB 2.x",
-    body: <span><b>URL/Org/Bucket/Token</b>: Standard-InfluxDB-2-Verbindung. Backend schreibt parallel zu MongoDB pro Snapshot (alle 15&nbsp;s) Felder <code className="text-cyan-300">pv_power, grid_power, battery_power, house_power, battery_soc</code> in Measurement <code className="text-cyan-300">solar</code>.</span>,
+    body: <span><b>URL/Org/Bucket/Token</b>: Standard-InfluxDB-2-Verbindung. Backend schreibt alle 15&nbsp;s Measurements nach Bereich (<code className="text-cyan-300">pv_ac, pv_dc, battery_dc, inverter_ac, grid, house, system</code>) und alle 5&nbsp;min die Tagesbilanz <code className="text-cyan-300">energy_day</code>. Im Demo-Modus wird nichts geschrieben.</span>,
   },
   {
     label: "Status-Anzeige",

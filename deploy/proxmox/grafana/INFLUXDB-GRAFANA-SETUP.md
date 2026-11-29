@@ -1,28 +1,69 @@
 # InfluxDB + Grafana – Setup-Guide (Langzeit-Analyse)
 
-Diese Anleitung verbindet das **Solar Lokal-Dashboard** mit **InfluxDB 2.x** (Time-Series-Speicher)
+Diese Anleitung verbindet das **Solar Lokal-Dashboard** mit **InfluxDB 2.x** (Zeitreihen-Speicher)
 und visualisiert die Langzeit-Daten in deiner **bestehenden Grafana-Instanz** (LXC 102,
-`http://192.168.0.202:3000`).
+`http://192.168.0.202:3000`). Alle Grafana-Dateien liegen ausschließlich in diesem Ordner
+(`deploy/proxmox/grafana/`).
 
 ```
-   Solar-Dashboard ──(schreibt alle 15s)──▶  InfluxDB 2.x  ◀──(liest, Flux)──  Grafana
-   (Backend, LXC 220)                        (LXC 203, :8086)                  (LXC 102, :3000)
+   Solar-Dashboard ──(Live alle 15 s, Tagesbilanz alle 5 min)──▶  InfluxDB 2.x  ◀──(Flux)──  Grafana
+   (Backend, LXC 220)                                             (LXC 203, :8086)           (LXC 102, :3000)
 ```
 
-Datenmodell, das das Dashboard schreibt (sobald InfluxDB aktiv ist):
+Die App selbst zeigt einzelne Kalendertage im Aufbewahrungszeitraum (Verlauf · Tageswahl).
+**Woche, Monat, Jahr, Vorjahresvergleich und Ranglisten laufen ausschließlich über Grafana.**
 
-| Measurement     | Tags         | Felder                                                                 |
-|-----------------|--------------|------------------------------------------------------------------------|
-| `solar`         | –            | `pv_power`, `grid_power`, `battery_power`, `house_power`, `battery_soc`, `autarky_pct`, `self_consumption_pct` |
-| `shelly_phase`  | `phase`      | `power`, `voltage`, `current`, `pf`                                     |
-| `shelly`        | –            | `total_power`                                                          |
-| `hoymiles`      | –            | `total_power`, `limit_percent`                                         |
-| `hoymiles_ch`   | `ch`         | `power`, `voltage`, `current`, `yield_day`                             |
-| `victron`       | –            | `total_power`                                                         |
-| `victron_mppt`  | `mppt`       | `pv_power`, `pv_voltage`, `battery_voltage`, `yield_today`, `state`     |
-| `trucki`        | –            | `vbat`, `ac_power`, `soc`, `zepc`, `temperature`, `ac_setpoint`, `ac_display`, `day_energy`, `total_energy` |
+---
 
-Leistungen in Watt, SoC/Autarkie/Eigenverbrauch in %, Energie in kWh.
+## Datenmodell (strukturiert nach Bereich, ab Umstellung Verlauf/Grafana Phase 1)
+
+Jeder Punkt trägt die Tags `source` (Gerät) und `domain` (`ac` | `dc` | `mixed`).
+Feldnamen enthalten ihre Einheit als Suffix (`_w`, `_v`, `_a`, `_pct`, `_kwh`, `_c`, `_s`).
+Der Vertrag steht in `backend/influx_points.py` (`INFLUX_SCHEMA`); ein Test prüft, dass beide
+Dashboards nur diese Measurements/Felder abfragen.
+
+| Measurement | Bereich | source · domain | Zusatz-Tags | Felder |
+|---|---|---|---|---|
+| `pv_ac` | PV-AC | hoymiles · ac | – | `power_w`, `limit_pct`, `peak_w` |
+| `pv_ac_module` | PV-Module am Hoymiles | hoymiles · dc | `channel` | `power_w`, `voltage_v`, `current_a`, `yield_day_kwh` |
+| `pv_dc` | PV-DC (Victron MPPT) | victron · dc | `mppt`, `instance` | `power_w`, `pv_voltage_v`, `battery_voltage_v`, `yield_today_kwh`, `peak_w`, `state` |
+| `battery_dc` | Batterie-DC | smartshunt · dc | `instance` (290), `status` | `available`, `voltage_v`, `current_a`, `power_w`, `charge_w`, `discharge_w`, `soc_pct`, `time_to_go_s`, `consumed_ah` + nur tatsächlich gemeldete Zusatzsensoren |
+| `battery_dc_counters` | SmartShunt-Gerätezähler | smartshunt · dc | `instance` | native Historie (nur gemeldete Zähler) |
+| `inverter_ac` | Wechselrichter-AC | trucki · ac | – | `online`, `output_w`, `ac_setpoint_w`, `target_w`, `min_power_w`, `max_power_w`, `zepc`, `ac_output`, `temperature_c`, `vbat_v`, `day_energy_kwh`, `total_energy_kwh` |
+| `grid` | Netz | shelly · ac | `phase` (`total`, L1–L3) | `power_w`, `import_w`, `export_w`, `voltage_v`, `current_a`, `pf` |
+| `house` | Haus | app · ac | – | `power_w` |
+| `system` | Kennzahlen momentan | app · mixed | – | `pv_total_w`, `autarky_pct`, `self_consumption_pct` |
+| `system_alarms` | Alarme | app · mixed | – | `total`, `critical`, `warning`, `level` |
+| `energy_day` | **Tagesbilanz** | app · mixed | – | siehe unten |
+
+**Quellenregeln:** Batteriewerte (V/A/W/SoC) kommen nur vom SmartShunt (DC). Der Wechselrichter
+schreibt nur AC-Werte aus Trucki/SUN; ist SUN offline, fehlt `output_w` (kein Ersatzwert aus DC).
+`vbat_v` ist die Eingangsspannung, die der Trucki misst – nicht die Batteriespannung.
+Vorzeichen: Netz + = Bezug / − = Einspeisung; Batterie + = Laden / − = Entladen.
+
+### Tagesbilanz `energy_day`
+
+Ein Punkt je Kalendertag, Zeitstempel = **00:00 Ortszeit (Europe/Berlin)**. Der laufende Tag wird alle
+5 Minuten überschrieben; nach Mitternacht wird der Vortag einmal abschließend mit `complete = 1`
+geschrieben (beim Backend-Start ebenfalls). Berechnung identisch zur App (gleiche Integration, Lücken
+> 10 min werden nicht überbrückt).
+
+| Feld | Bedeutung |
+|---|---|
+| `pv_kwh`, `pv_hoymiles_kwh`, `pv_mppt1_kwh`, `pv_mppt2_kwh` | PV-Ertrag gesamt und je Quelle (Hoymiles AC, MPPT DC) |
+| `house_kwh`, `grid_import_kwh`, `grid_export_kwh`, `self_consumption_kwh` | AC-Bilanz Haus/Netz |
+| `autarky_pct`, `self_consumption_pct` | Tageswerte in % |
+| `battery_dc_charge_kwh`, `battery_dc_discharge_kwh` | SmartShunt DC |
+| `inverter_ac_output_kwh` | Trucki/SUN AC-Ausgang |
+| `conversion_diff_kwh` | DC-Entladung − SUN-AC (nur Anzeige, nicht verrechnet) |
+| `battery_full_cycles`, `battery_capacity_kwh` | Vollzyklen bezogen auf nutzbare Kapazität |
+| `specific_yield_kwh_kwp`, `pv_peak_kwp` | spezifischer Ertrag, hinterlegte Nennleistung (4,98 kWp) |
+| `measured_hours`, `complete` | Messdauer, 1 = Tag abgeschlossen |
+
+**Demo-Modus schreibt nichts** in InfluxDB (weder Live- noch Tagesbilanz-Punkte).
+**Bestehende Daten** der alten Measurements (`solar`, `shelly_phase`, `hoymiles_ch`, `victron_mppt`,
+`trucki`, `smartshunt`, …) bleiben im Bucket erhalten, werden aber von den neuen Dashboards nicht
+mehr abgefragt. Die neue Auswertung beginnt mit der Umstellung.
 
 Org = `Solar Lokal` · Bucket = `solar`
 
@@ -37,22 +78,17 @@ Org = `Solar Lokal` · Bucket = `solar`
 | Bucket         | `solar` |
 | Grafana-URL    | `http://192.168.0.202:3000` |
 
-> **WICHTIG – reiche Daten erst nach Backend-Update:** Erscheinen im InfluxDB
-> *Data Explorer* nur die 5 alten Felder (`pv_power`, `grid_power`,
-> `battery_power`, `house_power`, `battery_soc`) und **keine** Tags
-> (`No tag keys found`), dann läuft auf der Backend-LXC (220) noch die **alte
-> Version**. Nach dem Update (neueste Code-Version pullen + Backend neu starten)
-> schreibt das Backend zusätzlich `autarky_pct`, `self_consumption_pct` sowie die
-> Measurements `shelly_phase`, `hoymiles`, `hoymiles_ch`, `victron`,
-> `victron_mppt`, `trucki`. Erst danach zeigen beide Grafana-Dashboards alle Panels.
+> Erscheinen im InfluxDB *Data Explorer* nur alte Measurements (`solar`, `trucki`, …) und keine
+> `pv_ac`/`battery_dc`/`energy_day`, läuft auf der Backend-LXC (220) noch eine alte Version oder der
+> Demo-Modus ist aktiv.
 >
 > ```bash
 > # auf der Backend-LXC 220
 > cd /opt/solar-dashboard        # oder dein Repo-Pfad
 > git pull
 > systemctl restart solar-backend
-> # Prüfen: Diagnose-Tab -> InfluxDB "verbunden, Writes steigen",
-> #         InfluxDB Data Explorer -> Measurements shelly_phase/trucki/... sichtbar
+> # Prüfen: Diagnose-Tab -> InfluxDB "verbunden, Writes steigen"
+> #         Data Explorer -> Measurements pv_ac, battery_dc, energy_day sichtbar
 > ```
 
 ---
@@ -60,121 +96,87 @@ Org = `Solar Lokal` · Bucket = `solar`
 ## Schritt 1 — InfluxDB als LXC installieren
 
 > **Bereits vorhanden?** Läuft InfluxDB schon (in dieser Umgebung: **LXC ID 101**,
-> `http://192.168.0.203:8086`), dann **diesen Schritt überspringen** und direkt mit
-> Schritt 2 weitermachen. Stelle in deiner InfluxDB nur sicher, dass es eine
+> `http://192.168.0.203:8086`), dann **diesen Schritt überspringen**. Sicherstellen, dass es eine
 > **Organisation** (`Solar Lokal`), einen **Bucket** (`solar`) und einen **API-Token** gibt:
 >
 > ```bash
-> # in der bestehenden InfluxDB-LXC (z.B. ID 101)
 > pct enter 101    # oder per SSH
 > influx org create   --name "Solar Lokal"                 2>/dev/null || true
 > influx bucket create --name solar --org "Solar Lokal"    2>/dev/null || true
 > influx auth create  --org "Solar Lokal" --all-access --description "solar-dashboard"
 > #  -> den ausgegebenen Token notieren (für Schritt 2 + Grafana)
 > ```
-> Org/Bucket dürfen auch anders heißen – dann in Schritt 2 (Integrationen) und in
-> Grafana entsprechend eintragen.
 
 Falls **noch keine** InfluxDB existiert, auf dem **Proxmox-Host** (`192.168.0.200`) als root:
 
 ```bash
-# Script auf den Host kopieren (Teil des Repos: deploy/proxmox/)
 cd /pfad/zu/deploy/proxmox
 chmod +x pve-create-influxdb-lxc.sh
-
-# Optional anpassen (Defaults passen zur PRD):
 export CT_ID=203
 export CT_IP="192.168.0.203/24"
 export CT_GW="192.168.0.1"
 export INFLUX_PASSWORD="dein-sicheres-pw"   # min. 8 Zeichen
-# export INFLUX_TOKEN="..."                 # leer = wird zufällig generiert
-
 bash pve-create-influxdb-lxc.sh
 ```
 
 Am Ende gibt das Script **URL, Org, Bucket und den API-Token** aus. **Token notieren!**
 
-> InfluxDB-UI danach erreichbar unter `http://192.168.0.203:8086`
-> (Login: `admin` / dein `INFLUX_PASSWORD`).
-
 ---
 
 ## Schritt 2 — Dashboard-Backend mit InfluxDB verbinden
 
-Im Solar-Dashboard (Web-UI):
-
-1. **Integrationen** → Karte **InfluxDB**
-2. Werte eintragen:
-   - **URL**: `http://192.168.0.203:8086`
-   - **Org**: `Solar Lokal`
-   - **Bucket**: `solar`
-   - **Token**: `<Token aus Schritt 1>`
-3. Toggle **AN** → **Speichern**
-4. Auf **Diagnose** prüfen: Zeile *InfluxDB* sollte **grün** sein und „verbunden · N Writes" zeigen.
-
-Ab jetzt schreibt das Backend alle 15 Sekunden einen Datenpunkt.
+1. **Integrationen** → Karte **InfluxDB**: URL `http://192.168.0.203:8086`, Org `Solar Lokal`,
+   Bucket `solar`, Token aus Schritt 1.
+2. Toggle **AN** → **Speichern**.
+3. **Diagnose**: Zeile *InfluxDB* grün, „verbunden · N Writes".
+4. Demo-Modus **aus** – sonst werden keine Punkte geschrieben.
 
 ---
 
 ## Schritt 3 — Datenquelle in Grafana anlegen
 
-In deiner bestehenden Grafana (`http://192.168.0.202:3000`):
+**Variante A — Oberfläche:** Connections → Data sources → Add → **InfluxDB**, Name `InfluxDB-Solar`,
+Query Language **Flux**, URL `http://192.168.0.203:8086`, Organization `Solar Lokal`, Token,
+Default Bucket `solar` → **Save & test**.
 
-**Variante A — über die Oberfläche (empfohlen):**
-
-1. **Connections → Data sources → Add data source → InfluxDB**
-2. Einstellungen:
-   - **Name**: `InfluxDB-Solar`
-   - **Query Language**: **Flux**
-   - **URL**: `http://192.168.0.203:8086`
-   - **Auth**: alle Toggles aus (keine Basic-Auth)
-   - **InfluxDB Details**:
-     - **Organization**: `Solar Lokal`
-     - **Token**: `<Token aus Schritt 1>`
-     - **Default Bucket**: `solar`
-3. **Save & test** → muss „datasource is working" melden.
-
-**Variante B — per Provisioning (Datei `influxdb-datasource.yaml`):**
-
-Datei `deploy/proxmox/grafana/influxdb-datasource.yaml` in der Grafana-LXC nach
-`/etc/grafana/provisioning/datasources/influxdb-solar.yaml` kopieren (Org `Solar Lokal`
-und Token sind dort bereits eingetragen), dann `systemctl restart grafana-server`.
+**Variante B — Provisioning:** `influxdb-datasource.yaml` nach
+`/etc/grafana/provisioning/datasources/influxdb-solar.yaml` kopieren, Token eintragen,
+`systemctl restart grafana-server`.
 
 ---
 
 ## Schritt 4 — Dashboards importieren
 
-Es gibt **zwei** Dashboards – beide gleich importieren:
+Genau **zwei** Dashboards, beide aus `generate_dashboards.py` erzeugt:
 
 | Datei | Inhalt | UID |
 |-------|--------|-----|
-| `solar-influxdb-dashboard.json` | **Übersicht**: PV/Netz/Haus/SoC-Kacheln, Leistungsfluss, SoC-Verlauf, kWh-Energie, Autarkie heute | `solar-lokal` |
-| `solar-devices-dashboard.json`  | **Geräte-Detail**: Shelly pro Phase, Hoymiles CH1–CH4, Victron pro MPPT, Trucki (VBAT/AC/SoC/Temp), Autarkie & Eigenverbrauch-Verlauf | `solar-geraete` |
+| `solar-influxdb-dashboard.json` | **Übersicht & Langzeit** | `solar-lokal` |
+| `solar-devices-dashboard.json`  | **Geräte-Detail** | `solar-geraete` |
 
-Pro Datei:
+Pro Datei: **Dashboards → New → Import → Upload JSON file** → Datenquelle `InfluxDB-Solar` wählen → **Import**.
+Vorhandene Dashboards mit gleicher UID werden dabei ersetzt.
 
-1. In Grafana: **Dashboards → New → Import**
-2. **Upload JSON file** → die jeweilige Datei wählen (oder Inhalt einfügen).
-3. Beim Import erscheint die Auswahl **„InfluxDB (Solar)"** → deine Datenquelle
-   `InfluxDB-Solar` auswählen.
-4. **Import**.
+**Übersicht & Langzeit** (`solar-lokal`, Standard „letzte 12 Monate", Refresh 1 min):
+- **Live** (fest letzte 24 h): PV gesamt, Hoymiles AC, MPPT DC Σ, Haus, Netz, Batterie DC, SUN AC, SoC; Leistungsfluss; SmartShunt SoC & Spannung
+- **Tag**: Tageswerte (kWh), Summe im Zeitraum, Autarkie & Eigenverbrauch je Tag, PV je Quelle und Tag
+- **Woche** (Mo–So): Energie, Batterie DC & SUN AC
+- **Monat**: Energie, Autarkie/Eigenverbrauch, spezifischer Ertrag (gesamt und je Quelle), Batterie DC & SUN AC, Vollzyklen, Veränderung ggü. Vormonat
+- **Jahr**: Jahressummen, Autarkie/Eigenverbrauch, **Jahr gegen Vorjahr** (PV je Monat)
+- **Rangliste**: stärkste/schwächste abgeschlossene Tage
 
-Das **Übersichts-Dashboard** (`solar-lokal`) enthält:
-- Live-Kacheln: PV-Leistung, Netz, Hausverbrauch, Batterie-SoC (Gauge)
-- Leistungsfluss-Verlauf (PV / Netz / Batterie / Haus)
-- Batterie-SoC-Verlauf
-- Energie im Zeitraum (kWh, per Integral)
-- **Autarkie heute** (Gauge in %): Anteil des Hausverbrauchs, der NICHT aus dem Netz bezogen wurde — berechnet als `(Hausenergie − Netzbezug) / Hausenergie`.
+Wochen beginnen Montag 00:00, Monate am 1. um 00:00 Ortszeit (Flux `option location` Europe/Berlin).
 
-Das **Geräte-Detail-Dashboard** (`solar-geraete`) enthält gruppierte Zeilen:
-- **Shelly Pro 3EM**: Leistung & Spannung je Phase (L1–L3)
-- **Hoymiles HM1500**: Leistung je Kanal (CH1–CH4), Gesamt-AC, Leistungslimit
-- **Victron MPPT**: PV-Leistung & PV-Spannung je MPPT-Instanz
-- **Trucki2Shelly**: Akku-Spannung (VBAT), AC-Ausgang/Entladung, SoC-Gauge, Temperatur
-- **Autarkie & Eigenverbrauch** (momentaner Verlauf in %)
+**Geräte-Detail** (`solar-geraete`, Standard 24 h, Refresh 15 s): Shelly je Phase (Leistung/Spannung),
+Hoymiles CH1–CH4/Gesamt/Limit, Victron je MPPT (Leistung/Spannung), Trucki/SUN (VBAT, AC-Ausgang,
+Temperatur) mit SoC aus dem SmartShunt, Autarkie & Eigenverbrauch momentan.
 
-> Beide Dashboards sind oben über das „Dashboards"-Dropdown verlinkt.
-> Auto-Refresh **15s**, Standard-Zeitraum **letzte 24h**.
+### Dashboards neu erzeugen
+
+```bash
+cd deploy/proxmox/grafana
+python3 generate_dashboards.py   # schreibt beide JSON-Dateien neu
+```
 
 ---
 
@@ -182,24 +184,22 @@ Das **Geräte-Detail-Dashboard** (`solar-geraete`) enthält gruppierte Zeilen:
 
 | Problem | Ursache / Lösung |
 |---------|------------------|
-| Grafana „Save & test" schlägt fehl | Falscher Token/Org, oder InfluxDB-LXC nicht erreichbar. `curl http://192.168.0.203:8086/health` testen. |
-| Panels „No data" | Demo-Modus zählt nicht? Doch — auch im Demo-Modus wird geschrieben, **sobald InfluxDB in den Integrationen aktiv ist**. Diagnose-Tab prüfen (Writes > 0). |
-| Diagnose: InfluxDB rot, „unauthorized" | Token falsch oder Org stimmt nicht (muss exakt `Solar Lokal` sein, mit Leerzeichen). |
-| Panels zeigen nur PV/Netz/Haus/SoC, keine Geräte-Details | Backend-LXC läuft noch auf alter Version → neueste Version pullen + `systemctl restart solar-backend` (siehe „Check & Repair" oben). |
-| Energie-kWh wirkt zu niedrig | `integral` braucht den vollen Zeitraum — Zeitfenster auf „Today" stellen. |
-| Daten brechen ab | Backend lief nicht (15s-Poller). `journalctl -u solar-backend -f` im Dashboard-LXC prüfen. |
+| „Save & test" schlägt fehl | Token/Org falsch oder InfluxDB nicht erreichbar: `curl http://192.168.0.203:8086/health`. |
+| Alle Panels „No data" | Demo-Modus aktiv (schreibt bewusst nichts) oder InfluxDB in den Integrationen aus. Diagnose-Tab prüfen. |
+| Langzeit-Panels leer, Live-Panels gefüllt | `energy_day` entsteht erst nach dem ersten 5-Minuten-Intervall; abgeschlossene Tage ab dem Tag nach der Umstellung. |
+| Hoymiles/MPPT je Quelle fehlt bei alten Tagen | Je-Quelle-Werte gibt es erst ab Umstellung; ältere Tage zeigen nur `pv_kwh`. |
+| SUN AC-Ausgang hat Lücken | SUN/Trucki war offline – es wird bewusst kein Ersatzwert geschrieben. |
+| Daten brechen ab | Backend lief nicht (15 s-Poller): `journalctl -u solar-backend -f`. |
 
 ---
 
 ## Retention / Speicherplatz
 
-Mit dem erweiterten Datenmodell (Summary + Shelly-Phasen + Hoymiles-Kanäle +
-Victron-MPPTs + Trucki) werden ca. **40–60 Felder × alle 15s ≈ 250k–350k Punkte/Tag**
-geschrieben. InfluxDB komprimiert das stark (typisch < 150 MB/Monat). Für
-automatisches Löschen alter Daten kann beim Setup
-`INFLUX_RETENTION="365d"` gesetzt werden (Default `0` = unbegrenzt). Nachträglich:
+Live-Punkte: ca. 50–70 Felder alle 15 s (InfluxDB komprimiert typischerweise auf < 150 MB/Monat).
+`energy_day`: ein Punkt pro Tag (vernachlässigbar). Für Langzeit-/Vorjahresvergleiche Retention
+**unbegrenzt** oder ≥ 400 Tage lassen:
 
 ```bash
 pct enter 203
-influx bucket update --name solar --retention 365d
+influx bucket update --name solar --retention 0      # 0 = unbegrenzt
 ```

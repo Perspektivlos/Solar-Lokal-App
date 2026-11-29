@@ -328,3 +328,14 @@ body::after {
 @media (prefers-reduced-motion: reduce) {
     :root:not(.motion-force-on) [data-reveal] { opacity: 1 !important; transform: none !important; transition: none !important; }
 }
+
+/* Verlauf-Druckansicht: helle A4-Seite (html.verlauf-print) */
+html.verlauf-print, html.verlauf-print body { background: #f1f5f9 !important; color: #0f172a; }
+html.verlauf-print body::before, html.verlauf-print body::after { display: none !important; }
+@media print {
+    html.verlauf-print, html.verlauf-print body { background: #fff !important; }
+    html.verlauf-print * { -webkit-print-color-adjust: exact; print-color-adjust: exact; animation: none !important; }
+    .verlauf-a4 { margin: 0 !important; min-height: 0 !important; }
+    .verlauf-a4 section, .verlauf-a4 .break-inside-avoid { break-inside: avoid; }
+}
+

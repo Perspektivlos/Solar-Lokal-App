@@ -10,6 +10,8 @@ from typing import Any, Dict, List
 import pytest
 import requests
 
+from phase2 import summarize_phase2_points
+
 BASE_URL = os.environ['REACT_APP_BACKEND_URL'].rstrip('/')
 
 
@@ -20,13 +22,14 @@ def load_function(name, rows=None):
         def limit(self, *args): return self
         async def to_list(self, *args): return rows
     tree = ast.parse((Path(__file__).parents[1] / 'routes.py').read_text())
+    helper_tree = ast.parse((Path(__file__).parents[1] / 'energy_balance.py').read_text())
     helper_names = {'_safe_power', '_charge_w', '_discharge_w', '_flow_components', '_summarize_energy_rows'}
-    helpers = [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name in helper_names]
-    node = next(n for n in tree.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n.name == name)
+    helpers = [n for n in helper_tree.body if isinstance(n, ast.FunctionDef) and n.name in helper_names]
+    node = next(n for n in tree.body + helper_tree.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n.name == name)
     node.decorator_list = []
     namespace = dict(datetime=datetime, timezone=timezone, timedelta=timedelta,
                      Dict=Dict, List=List, Any=Any, MAX_ENERGY_GAP_SECONDS=600,
-                     db=SimpleNamespace(snapshots=Cursor()))
+                     db=SimpleNamespace(snapshots=Cursor()), summarize_phase2_points=summarize_phase2_points)
     body = helpers if name in helper_names else helpers + [node]
     exec(compile(ast.fix_missing_locations(ast.Module(body=body, type_ignores=[])), 'routes.py', 'exec'), namespace)
     return namespace[name]

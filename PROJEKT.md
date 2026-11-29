@@ -70,8 +70,8 @@ Haus = PV_AC (Hoymiles) + Entladung (SUN/Trucki) + Netz (Shelly, + Bezug / − E
 | Proxmox VE | 192.168.0.200 | Host für alle Container |
 | Solar-Lokal-App | CT 225 · 192.168.0.222 | FastAPI-Backend + React-Frontend hinter nginx |
 | Mosquitto (MQTT) | 192.168.0.201 | ACL-Benutzer, OpenSSL-Zertifikate; Port 1883 im LAN bewusst beibehalten |
-| Grafana | 192.168.0.202 | Dashboards aus `deploy/grafana/` |
-| InfluxDB 2.x | 192.168.0.203 | Bucket `solar`, Schreibtakt 15 s |
+| Grafana | 192.168.0.202 | zwei Dashboards aus `deploy/proxmox/grafana/` |
+| InfluxDB 2.x | 192.168.0.203 | Bucket `solar`, Live alle 15 s, Tagesbilanz `energy_day` alle 5 min, Demo schreibt nichts |
 | Venus OS | Raspberry Pi · 192.168.0.111 | MQTT-Bridge zum Broker, Victron-Geräte |
 
 ### MQTT-Topics (verbindlich)
@@ -95,13 +95,13 @@ liegt im Code zentral als `TRUCKI_TOPIC_PREFIX` in `backend/mqtt_client.py`.
 |---|---|---|
 | Backend | Python, FastAPI, liest zuerst MQTT, sonst HTTP, Snapshots in MongoDB | `backend/` |
 | Frontend | React, Tailwind, Stil Dark Glassmorphism | `frontend/` |
-| Zeitreihen | InfluxDB: `solar`, `shelly_phase`, `hoymiles_ch`, `victron_mppt`, `trucki` | `backend/influx_points.py` |
-| Visualisierung | Grafana-Vorlagen | `deploy/grafana/`, `deploy/proxmox/grafana/` |
+| Zeitreihen | InfluxDB nach Bereich: `pv_ac`, `pv_ac_module`, `pv_dc`, `battery_dc`, `inverter_ac`, `grid`, `house`, `system`, `system_alarms`, `energy_day` | `backend/influx_points.py` (`INFLUX_SCHEMA`) |
+| Visualisierung | Grafana: Übersicht & Langzeit + Geräte-Detail, erzeugt aus `generate_dashboards.py` | `deploy/proxmox/grafana/` |
 | Deployment | LXC-Skripte, systemd, nginx | `deploy/proxmox/` |
 | Tests | pytest im Backend, UI-Prüfskripte | `backend/tests/`, `tests/` |
 
 App-Bereiche: Dashboard · Geräte · Steuerung · Verlauf · Diagnose · Integrationen · Doku sowie die Vorschauen
-`/smartshunt-preview` und `/smartshunt-phase2`.
+`/smartshunt-preview`, `/smartshunt-phase2` und `/verlauf-tageswahl` (Tageswahl, Tagesvergleich, Druckansicht `/verlauf-druck`).
 
 ---
 
@@ -114,7 +114,8 @@ App-Bereiche: Dashboard · Geräte · Steuerung · Verlauf · Diagnose · Integr
 | SmartShunt Phase 2 (DC/AC-Trennung) | im Code gemergt (PR #82/#83), Test vor Ort an der Anlage offen |
 | Trucki-Topic-Präfix `TRUCKI/` | angeglichen (PR #84) |
 | Victron-MPPT- und Trucki/ZEPC-Einstellungen | als Empfehlungen dokumentiert, Eintrag von Hand, noch nicht vor Ort getestet |
-| Grafana-Dashboards | Vorlagen vorhanden, Abgleich mit den echten Feldern offen |
+| Verlauf · Tageswahl (Vorschau) | Kalendertag, Vergleich, A4-Druck; Abnahme offen |
+| Influx/Grafana Phase 1 | neue Messstruktur + `energy_day`, zwei Dashboards; Abfragen gegen lokale InfluxDB 2.7 geprüft, Test an der Anlage offen |
 
 ### Offene Punkte
 
@@ -122,7 +123,7 @@ App-Bereiche: Dashboard · Geräte · Steuerung · Verlauf · Diagnose · Integr
 2. **Trucki-Steuerung gegen das Handbuch prüfen:** `MINPOWEROVR` steht nicht in der Liste der beschreibbaren Topics,
    und `REBOOTOVR` erwartet laut Handbuch die Payload `REBOOTOVR`, die App sendet `1`.
 3. **Spannungsgrenzen an der Anlage prüfen:** Trucki 48,0/52,0 V, SUN 47,0/51,0 V, App-Warnung 47,5 V (bisher nur Vorschlag).
-4. **Grafana:** Felder und Einheiten abstimmen, Dashboards automatisch einspielen (Provisionierung) und mit echten Abfragen testen.
+4. **Grafana:** neue Dashboards an der echten Grafana importieren und mit Anlagendaten prüfen (Abfragen bereits gegen InfluxDB 2.7 getestet).
 
 ---
 
