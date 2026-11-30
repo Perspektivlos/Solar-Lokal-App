@@ -82,8 +82,19 @@ def test_historical_balance_projection_preserves_phase2_ac_attribution(monkeypat
             return self
         def sort(self,*args): return self
         def limit(self,*args): return self
-        async def to_list(self,*args): return self.rows[::-1]
-    monkeypatch.setattr(routes,'db',SimpleNamespace(snapshots=Cursor()))
+        async def to_list(self,*args): return list(self.rows)  # summarize_day sortiert aufsteigend
+        async def _agen(self):
+            for _ in (): yield _
+        def aggregate(self,*args): return self._agen()
+    class EmptyDays:
+        def find(self,*args): return self
+        def sort(self,*args): return self
+        async def to_list(self,*args): return []
+        def __aiter__(self): return self
+        async def __anext__(self): raise StopAsyncIteration
+    async def cfg(): return {}
+    monkeypatch.setattr(routes,'get_config',cfg)
+    monkeypatch.setattr(routes,'db',SimpleNamespace(snapshots=Cursor(),energy_days=EmptyDays()))
     expected = routes._summarize_energy_rows(rows)
     actual = asyncio.run(routes.energy_balance('day',14))['buckets'][0]
     assert actual['self_kwh'] == round(expected['self_consumption_kwh'],2), (actual,expected)

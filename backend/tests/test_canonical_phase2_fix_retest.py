@@ -36,7 +36,12 @@ def test_energy_balance_projection_contains_all_phase2_fields(monkeypatch):
         def sort(self, *args): return self
         def limit(self, *args): return self
         async def to_list(self, *args): return []
-    monkeypatch.setattr(routes, 'db', SimpleNamespace(snapshots=Cursor()))
+        async def _agen(self):
+            for _ in (): yield _
+        def aggregate(self, *args): return self._agen()
+    async def cfg(): return {}
+    monkeypatch.setattr(routes, 'get_config', cfg)
+    monkeypatch.setattr(routes, 'db', SimpleNamespace(snapshots=Cursor(), energy_days=Cursor()))
     result = asyncio.run(routes.energy_balance('day', 14))
     assert result == {'period': 'day', 'buckets': []}
     assert all(captured.get(k) == 1 for k in ['phase2_source','pv_ac_power_w','pv_dc_power_w','trucki_ac_output_w','smartshunt_dc_power_w','smartshunt_status','smartshunt_received_at','house_ac_power_w'])

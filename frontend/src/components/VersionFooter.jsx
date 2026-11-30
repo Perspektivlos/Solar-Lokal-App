@@ -37,8 +37,8 @@ export default function VersionFooter({ onOpenWhatsNew }) {
             </button>
           )}
           <span className="hidden sm:inline text-white/40 whitespace-nowrap" data-testid="footer-stand">Stand: {APP_LAST_UPDATED}</span>
-          <span className="hidden md:inline-block w-px h-3 bg-white/10 shrink-0" />
-          <span className="hidden md:inline-flex items-center gap-2 min-w-0 truncate normal-case tracking-[0.14em] text-white/50" data-testid="footer-system">
+          <span className="hidden lg:inline-block w-px h-3 bg-white/10 shrink-0" />
+          <span className="hidden lg:inline-flex items-center gap-2 min-w-0 overflow-hidden normal-case tracking-[0.14em] text-white/50" data-testid="footer-system">
             {APP_SYSTEM.map((part, i) => (
               <span key={part} className="inline-flex items-center gap-2 whitespace-nowrap">
                 {i > 0 && <span className="w-1 h-1 rounded-full bg-cyan-400/50" />}
@@ -49,7 +49,7 @@ export default function VersionFooter({ onOpenWhatsNew }) {
         </div>
 
         <div className="flex items-center gap-3 shrink-0">
-          <span className="hidden lg:inline" data-testid="footer-copyright">© {new Date().getFullYear()} THcentral.de</span>
+          <span className="hidden xl:inline" data-testid="footer-copyright">© {new Date().getFullYear()} THcentral.de</span>
           <a
             href="https://app.emergent.sh/?utm_source=emergent-badge"
             target="_blank"

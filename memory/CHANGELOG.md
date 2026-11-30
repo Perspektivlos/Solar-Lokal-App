@@ -550,3 +550,10 @@
 - MQTT-Vorgabezugang bleibt (Nutzerwahl). `.gitignore` ignoriert `.env` nicht mehr. Selbsttest-Verlauf `to_list(1000)`.
 - Deployment-Prüfung meldet weiterhin das automatische Löschen (retention_loop, TTL SmartShunt) als Blocker – bewusst akzeptiert.
 - Testagent iteration_53: Backend 338/338 grün.
+
+## v1.6.1 – Kopf-/Fußleiste und dauerhafte Tageswerte (30.11.2026)
+- Kopfzeile: Demo/Live-Badge (`components/ModeBadge.jsx`, testid `header-mode`) links neben dem Statuslicht (`header-status`), auf dem Handy oben rechts in der Markenzeile. Fußleiste ohne Modus-Badge: `v1.6.1 · Stand · | · Hoymiles HM-1500 • Victron 2x MPPT 1x Shunt • 48V LiFePO4 • Shelly Pro 3EM` (System ab lg, Copyright ab xl).
+- Dashboard: Uhr ganz rechts neben dem Demo-Banner (`dashboard-header-right`); Banner auf dem Handy gekürzt („Demo-Modus aktiv").
+- Neu `backend/energy_days.py` + Mongo-Sammlung `energy_days` (_id = UTC-Tag, measured): abgeschlossene Tage werden einmalig gespeichert und bleiben nach dem Löschen der Messpunkte erhalten; `/api/energy/balance` liest gespeicherte Tage + berechnet nur heute live; Monat = Summe der Tage. `retention_loop` sichert vor dem Löschen. Bereits angeschnittene Tage werden nicht nachgetragen (`safe_first_day`). Monatswerte nur in Grafana (Nutzerwahl).
+- Roadmap `energy-days` (done). Tests: test_energy_days.py, test_energy_days_api.py, tests/header_footer_v161_ui_regression.py; Testagent iteration_54: Backend 347/347, UI 109/109 + 87/87 + Runner 19/19.
+- Offen (minor): ein einmal als „ohne Messdauer" gespeicherter Tag wird nicht neu berechnet; test_smartshunt_probe_review unter Parallel-Last wackelig.

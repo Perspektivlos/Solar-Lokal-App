@@ -1,0 +1,49 @@
+{
+  "summary": "v1.6.1 getestet (Backend + Frontend). Backend: volle Suite 346/347 bei paralleler Last, einziger Fehler (test_smartshunt_probe_review) läuft einzeln grün (flaky unter Last). Zwei ältere Unit-Tests (test_canonical_phase2_fix_retest / test_canonical_phase2_review) waren nach dem energy_days-Umbau rot, weil ihre Fake-DB nur snapshots.find kannte (kein aggregate/energy_days, get_config ging an die echte DB, Zeilen absteigend). Ich habe nur die Mocks angepasst, Absicht der Tests bleibt gleich. /api/energy/balance: Format unverändert, Referenzwerte 25./28./29.11. stimmen exakt, Monat 2026-11 hat pv 19.54. Heute wird live berechnet (Bezug 2.17 → 2.24). energy_days enthält 9 Tage; ein zweiter Aufruf ändert stored_at nicht (keine Neuberechnung). Neu: tests/test_energy_days_api.py mit 6 Tests (Vertrag, Referenz, Limit, Monat, gespeicherter Tag bleibt eingefroren, heute wird nie gespeichert). UI: neues Skript tests/header_footer_v161_ui_regression.py 109/109 (Kopfzeile auf 6 Seiten mit DEMO gelb und Reihenfolge Modus→Licht→Trennlinie→Navigation, Navigation, Fußleiste mit Reihenfolge/Inhalt/ohne footer-mode/Link zu /doku, Dashboard-Uhr rechts neben Banner und tickend und nicht im H1, 768/640/390 ohne Überlauf, DEMO auf 390 oben rechts, Licht dort ausgeblendet). run_ui_regressions.py: 18/19 im Gesamtlauf; canonical_phase2_fix_retest_ui:verlauf.run_day_balance ist unter paralleler Last einmal gescheitert und einzeln grün. mobile_polish_ui_regression.py 87/87. Keines der UI-Skripte erwartete footer-mode.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "energy_days.ensure_days", "issue": "Ein Tag, der einmal mit measured=false gespeichert wurde (z.B. nur 1 Messpunkt kurz vor Mitternacht oder Backend-Neustart), wird nie neu berechnet, auch wenn später Daten nachkommen (z.B. Nachimport). Für reine Live-Erfassung unkritisch."},
+      {"endpoint": "tests/test_smartshunt_probe_review.py::test_public_probe_contract_and_cloud_failure", "issue": "Flaky unter paralleler Last (1 von 2 Läufen rot), einzeln 21/21 grün."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Fußleiste 768px", "issues": ["footer-system wird ohne Auslassungspunkte abgeschnitten: 'Shelly Pro 3EM' fehlt, am Ende steht nur ein '•'. truncate wirkt auf inline-flex nicht als Ellipse. Vorschlag: auf md nur die ersten Teile zeigen oder footer-stand erst ab lg."]},
+      {"screen": "Dashboard 390px", "issues": ["Der Demo-Banner bricht auf 2 Zeilen über die volle Breite um, die Uhr steht allein darunter rechts. Funktioniert, wirkt aber etwas lose. Optional: Banner-Text auf Handy kürzen."]}
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_energy_days.py",
+    "/app/backend/tests/test_energy_days_api.py",
+    "/app/tests/header_footer_v161_ui_regression.py",
+    "/app/tests/run_ui_regressions.py",
+    "/app/tests/mobile_polish_ui_regression.py",
+    "/app/test_reports/pytest/pytest_results_iter54.xml"
+  ],
+  "action_items": [
+    "Optional: Fußleiste bei 768px ohne abgeschnittenen Systemtext (Ellipse oder weniger Teile)",
+    "Optional: measured=false-Tage bei späterem Datenzuwachs neu berechnen (oder nur speichern, wenn der Tag älter als 1 Tag ist und Daten hat)",
+    "Optional: header_footer_v161_ui_regression in SUITES von run_ui_regressions.py aufnehmen (das Skript ist eigenständig, mit main())"
+  ],
+  "critical_code_review_comments": [
+    "routes.energy_balance ruft bei jedem Request ensure_days auf. Das ist eine Aggregation über bis zu 14 Tage bzw. bei month bis zu 434 Tage über snapshots. Ein Index auf snapshots.ts hilft. Bei period=month und limit=14 umfasst der Bereich etwa 14 Monate, wegen safe_first_day aber praktisch nur 20 Tage, also ok.",
+    "retention_loop: ensure_days(safe_first_day(cfg, today-days), yesterday) läuft vor _cleanup_snapshots_once. Die Reihenfolge stimmt.",
+    "Monatswerte enthalten auch Tage vor dem 14-Tage-Fenster (z.B. 14./15.11.). Das ist so gewollt, die Summe stimmt (19.54).",
+    "Ältere Tests mit Fake-DB müssen künftig die Methoden aggregate und energy_days mitmocken. Die beiden bestehenden habe ich angepasst."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_canonical_phase2_fix_retest.py (Mock: aggregate, energy_days, get_config)",
+    "/app/backend/tests/test_canonical_phase2_review.py (Mock: aggregate, energy_days, get_config, aufsteigende Zeilen)",
+    "/app/backend/tests/test_energy_days_api.py (neu)",
+    "/app/tests/header_footer_v161_ui_regression.py (neu)"
+  ],
+  "success_rate": {"backend": "100% (347/347 einzeln verifiziert; 1 flaky unter Last)", "frontend": "100% (109/109 v1.6.1, 87/87 mobile_polish, 19/19 run_ui_regressions nach Einzel-Rerun)"},
+  "seed_data_creation": "Keine. Unit-Tests nutzen eigene Test-DBs (test_energy_days_unit, test_energy_days_api_unit), die danach gelöscht werden. Die echte snapshots-Sammlung habe ich nicht angefasst.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Playwright in /root/.venv ist 1.65.2. Ich habe chromium-headless-shell-1255 in /pw-browsers installiert, 1248 gehört zu /usr/local python 1.64.1. UI-Skripte mit /root/.venv/bin/python ausführen. Wichtig: die Backend-pytest-Suite NICHT parallel zu UI-Skripten laufen lassen. Einige Tests schalten demo_mode in der Config kurz um, dann zeigt header-mode 'LIVE' und es gibt Fehlalarme. energy_days in test_database: 2026-11-14..29 (Tage mit Daten), stored_at 2026-11-30T16:00:24.",
+  "rca of the issue": "Die 2 Backend-Fehler nach v1.6.1 lagen nicht an der App, sondern an veralteten Test-Mocks. energy_balance nutzt jetzt db.snapshots.aggregate und db.energy_days und sortiert in summarize_day aufsteigend; die Fakes kannten nur find/sort/to_list und lieferten die Zeilen absteigend."
+}

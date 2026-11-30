@@ -243,7 +243,7 @@ export default function Dashboard() {
         <div className="ml-auto flex items-center justify-end gap-3 flex-wrap" data-testid="dashboard-header-right">
           {demo_mode && (
             <div className="border border-yellow-400/40 bg-yellow-400/10 text-yellow-300 px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.2em] rounded" data-testid="demo-banner">
-              ⚠ Demo-Modus aktiv · Werte werden simuliert
+              ⚠ Demo-Modus aktiv<span className="hidden sm:inline"> · Werte werden simuliert</span>
             </div>
           )}
           <span
