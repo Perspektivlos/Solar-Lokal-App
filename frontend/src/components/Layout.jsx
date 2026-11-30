@@ -4,6 +4,7 @@ import { Zap, Activity, Sliders, Cpu, PlugZap, Stethoscope } from "lucide-react"
 import VersionFooter from "./VersionFooter";
 import WhatsNew from "./WhatsNew";
 import SystemStatusLight from "./SystemStatusLight";
+import ModeBadge from "./ModeBadge";
 import { getRoadmap } from "../lib/api";
 import { APP_VERSION } from "../lib/appmeta";
 
@@ -62,7 +63,7 @@ export default function Layout() {
   return (
     <div className="min-h-screen text-white">
       <header className="sticky top-0 z-50 glass-strong border-0 border-b border-white/10 print:hidden">
-        <div className="max-w-[1600px] mx-auto px-3 sm:px-6 flex flex-wrap sm:flex-nowrap items-center justify-between min-h-16">
+        <div className="max-w-[1600px] mx-auto px-3 sm:px-6 flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-3 min-h-16">
           <div className="flex items-center gap-3 py-3 sm:py-0 shrink-0" data-testid="brand">
             <div className="relative w-9 h-9 rounded-md flex items-center justify-center"
                  style={{ background: "linear-gradient(135deg, rgba(250,204,21,0.25), rgba(6,182,212,0.15))",
@@ -73,10 +74,11 @@ export default function Layout() {
               <div className="font-semibold tracking-tight text-sm leading-none text-white">HauckLab · Solar'Projekt</div>
             </div>
           </div>
-          <nav className="order-3 sm:order-none grid grid-cols-6 sm:flex items-stretch h-12 sm:h-16 w-full sm:w-auto min-w-0 sm:flex-1 sm:justify-end whitespace-nowrap border-t sm:border-t-0 border-white/[0.06]" data-testid="nav-menu">
-            <div className="hidden sm:flex items-center pr-3 mr-1 border-r border-white/10">
-              <SystemStatusLight />
-            </div>
+          <div className="order-2 sm:order-none ml-auto flex items-center gap-2 py-3 sm:py-0 sm:pr-3 sm:mr-1 sm:border-r border-white/10 shrink-0" data-testid="header-status">
+            <ModeBadge />
+            <SystemStatusLight />
+          </div>
+          <nav className="order-3 sm:order-none grid grid-cols-6 sm:flex items-stretch h-12 sm:h-16 w-full sm:w-auto min-w-0 sm:justify-end whitespace-nowrap border-t sm:border-t-0 border-white/[0.06]" data-testid="nav-menu">
             {links.map((l) => {
               const Icon = l.icon;
               return (
@@ -87,7 +89,7 @@ export default function Layout() {
                   aria-label={l.label}
                   data-testid={l.testid}
                   className={({ isActive }) =>
-                    `px-0 sm:px-3 lg:px-4 h-12 sm:h-16 flex items-center justify-center gap-2 text-xs uppercase tracking-[0.15em] font-medium transition-all relative min-w-0 sm:shrink-0 ${
+                    `px-0 sm:px-2 md:px-3 lg:px-4 h-12 sm:h-16 flex items-center justify-center gap-2 text-xs uppercase tracking-[0.15em] font-medium transition-all relative min-w-0 sm:shrink-0 ${
                       isActive
                         ? "text-white"
                         : "text-white/55 hover:text-white"

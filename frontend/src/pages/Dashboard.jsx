@@ -228,13 +228,6 @@ export default function Dashboard() {
           <h1 className="text-2xl font-semibold tracking-tight flex items-center gap-3 text-white flex-wrap">
             <span className="w-1.5 h-7 rounded-sm" style={{ background: COLOR.pv, boxShadow: `0 0 10px ${COLOR.pv}aa` }} />
             Solar · Live
-            <span
-              className="font-mono text-base sm:text-lg font-medium tracking-[0.18em] text-cyan-300 neon-text-cyan px-2.5 py-1 rounded-md border border-cyan-400/25 bg-cyan-400/[0.06]"
-              data-testid="dashboard-clock"
-              style={{ fontVariantNumeric: "tabular-nums" }}
-            >
-              {new Date(now).toLocaleTimeString("de-DE")}
-            </span>
           </h1>
           <div className="font-mono text-[11px] text-white/60 mt-1.5 flex items-center gap-x-3 gap-y-1.5 flex-wrap" data-testid="dashboard-status-line">
             <span className="inline-flex items-center gap-1.5">
@@ -247,11 +240,20 @@ export default function Dashboard() {
             </span>
           </div>
         </div>
-        {demo_mode && (
-          <div className="border border-yellow-400/40 bg-yellow-400/10 text-yellow-300 px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.2em] rounded" data-testid="demo-banner">
-            ⚠ Demo-Modus aktiv · Werte werden simuliert
-          </div>
-        )}
+        <div className="ml-auto flex items-center justify-end gap-3 flex-wrap" data-testid="dashboard-header-right">
+          {demo_mode && (
+            <div className="border border-yellow-400/40 bg-yellow-400/10 text-yellow-300 px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.2em] rounded" data-testid="demo-banner">
+              ⚠ Demo-Modus aktiv · Werte werden simuliert
+            </div>
+          )}
+          <span
+            className="font-mono text-base sm:text-lg font-medium tracking-[0.18em] text-cyan-300 neon-text-cyan px-2.5 py-1 rounded-md border border-cyan-400/25 bg-cyan-400/[0.06]"
+            data-testid="dashboard-clock"
+            style={{ fontVariantNumeric: "tabular-nums" }}
+          >
+            {new Date(now).toLocaleTimeString("de-DE")}
+          </span>
+        </div>
       </div>
 
       {/* FAVORITEN · angepinnte Geräte-KPIs */}

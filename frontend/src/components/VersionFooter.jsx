@@ -1,24 +1,13 @@
-/* Feststehende, schlanke Versions-Fußleiste (auf allen Seiten). Zeigt App-Name,
- * Version (Klick → Doku & Roadmap), aktuellen Modus (Demo/Live) und Stand-Datum.
- * Bei neuer Version wird die Versionsnummer kurz als „Neu" hervorgehoben. */
-import { useEffect, useState } from "react";
+/* Feststehende, schlanke Versions-Fußleiste (auf allen Seiten): Version (Klick → Doku & Roadmap),
+ * Stand-Datum und Anlagen-Komponenten. Bei neuer Version wird kurz „Neu" angezeigt. */
+import { useState } from "react";
 import { Link } from "react-router-dom";
-import { getConfig } from "../lib/api";
 import { APP_SYSTEM, APP_VERSION, APP_LAST_UPDATED } from "../lib/appmeta";
 
 export default function VersionFooter({ onOpenWhatsNew }) {
-  const [demo, setDemo] = useState(null);
   const [isNew] = useState(() => {
     try { return localStorage.getItem("solar.seenVersion") !== APP_VERSION; } catch { return false; }
   });
-
-  useEffect(() => {
-    let alive = true;
-    getConfig().then((c) => { if (alive) setDemo(!!c?.demo_mode); }).catch(() => {});
-    return () => { alive = false; };
-  }, []);
-
-  const modeKnown = demo !== null;
 
   return (
     <footer
@@ -27,20 +16,11 @@ export default function VersionFooter({ onOpenWhatsNew }) {
     >
       <div className="max-w-[1600px] mx-auto px-4 sm:px-6 h-10 flex items-center justify-between gap-3 font-mono text-[10px] uppercase tracking-[0.18em] text-[#8C92AC]/70">
         <div className="flex items-center gap-3 min-w-0">
-          <span className="hidden md:inline-flex items-center gap-2 min-w-0 truncate normal-case tracking-[0.14em] text-white/50" data-testid="footer-system">
-            {APP_SYSTEM.map((part, i) => (
-              <span key={part} className="inline-flex items-center gap-2 whitespace-nowrap">
-                {i > 0 && <span className="w-1 h-1 rounded-full bg-cyan-400/50" />}
-                {part}
-              </span>
-            ))}
-          </span>
-          <span className="hidden md:inline-block w-px h-3 bg-white/10" />
           <Link
             to="/doku"
             data-testid="footer-version"
             title="Doku & Roadmap öffnen"
-            className="inline-flex items-center gap-1.5 text-cyan-300 hover:text-cyan-200 transition-colors cursor-pointer underline decoration-dotted decoration-cyan-400/30 underline-offset-4"
+            className="inline-flex items-center gap-1.5 text-cyan-300 hover:text-cyan-200 transition-colors cursor-pointer underline decoration-dotted decoration-cyan-400/30 underline-offset-4 shrink-0"
           >
             v{APP_VERSION}
           </Link>
@@ -56,19 +36,16 @@ export default function VersionFooter({ onOpenWhatsNew }) {
               Neu
             </button>
           )}
-          {modeKnown && (
-            <span
-              className="inline-flex items-center gap-1.5 px-1.5 py-0.5 rounded border"
-              data-testid="footer-mode"
-              style={demo
-                ? { color: "#FACC15", borderColor: "#FACC1555", background: "#FACC151a" }
-                : { color: "#34D399", borderColor: "#34D39955", background: "#34D3991a" }}
-            >
-              <span className="w-1.5 h-1.5 rounded-full dot-pulse" style={{ background: demo ? "#FACC15" : "#34D399" }} />
-              {demo ? "Demo" : "Live"}
-            </span>
-          )}
-          <span className="hidden sm:inline text-white/40">Stand: {APP_LAST_UPDATED}</span>
+          <span className="hidden sm:inline text-white/40 whitespace-nowrap" data-testid="footer-stand">Stand: {APP_LAST_UPDATED}</span>
+          <span className="hidden md:inline-block w-px h-3 bg-white/10 shrink-0" />
+          <span className="hidden md:inline-flex items-center gap-2 min-w-0 truncate normal-case tracking-[0.14em] text-white/50" data-testid="footer-system">
+            {APP_SYSTEM.map((part, i) => (
+              <span key={part} className="inline-flex items-center gap-2 whitespace-nowrap">
+                {i > 0 && <span className="w-1 h-1 rounded-full bg-cyan-400/50" />}
+                {part}
+              </span>
+            ))}
+          </span>
         </div>
 
         <div className="flex items-center gap-3 shrink-0">
