@@ -1,13 +1,11 @@
 """Phase2 edge acceptance: browser-only MOCKED outages, sparse history and race; read-only app config."""
 import asyncio
-import copy
 import json
-from pathlib import Path
 from playwright.async_api import expect
 
 
 async def run(page):
-    base=page.url.split('/smartshunt-phase2')[0]
+    base=page.url.split('/smartshunt-phase2')[0].rstrip('/')
     results=[]
     async def check(label,fn):
         try:
@@ -43,7 +41,6 @@ async def run(page):
                 assert len(paths)==2,paths
                 assert all(p.count('M')==2 for p in paths),paths
                 print('GAP PATHS',chart,paths)
-            await page.screenshot(path='/app/test_reports/phase2-gap-45.jpeg',quality=40,full_page=False)
         finally:await page.unroute('**/api/smartshunt-phase2/history?*',gap)
     await check('>600s gaps break all four DC AC voltage SoC curves',gap_curves)
 
@@ -116,14 +113,14 @@ async def run(page):
             await page.get_by_test_id('flow-view-'+mode).evaluate('(e)=>e.scrollIntoView({block:"center"})')
             await page.get_by_test_id('flow-view-'+mode).click(force=True)
             text=(await page.get_by_test_id('flow-sun2000').text_content()).lower()
-            assert 'sun-2000' in text and 'sun-2000 ac' not in text and 'entl.' in text,text
-            assert 'smartshunt' not in (await page.get_by_test_id('flow-battery').text_content()).lower()
+            assert 'sun-2000 ac' in text,text
+            assert 'smartshunt' in (await page.get_by_test_id('flow-battery').text_content()).lower()
             await page.get_by_test_id('flow-house').evaluate('(e)=>e.scrollIntoView({block:"center"})')
             await page.get_by_test_id('flow-house').hover(force=True)
             labels=await page.get_by_test_id('flow-inspector').locator('dt').all_text_contents()
-            assert 'aus Akku' in labels and 'aus Akku · AC' not in labels,labels
+            assert 'aus Akku · AC' in labels,labels
         await page.get_by_test_id('flow-view-auto').click(force=True)
-    await check('Canonical Sun-2000 Entl. aus Akku labels unchanged',canonical_labels)
+    await check('Canonical SmartShunt DC and Sun-2000 AC source labels',canonical_labels)
     async def history_auto_refresh():
         hits=[]
         def observe(request):
@@ -142,6 +139,5 @@ async def run(page):
     await check('History 60-second automatic refresh retains selected range',history_auto_refresh)
     error_text=await page.evaluate('''() => {const errorElements = Array.from(document.querySelectorAll('.error, [class*="error"], [id*="error"]'));return errorElements.map(el => el.textContent).join(", ");}''')
     print(f'Found error message: {error_text}' if error_text else 'No error messages found on the page')
-    Path('/app/test_reports/ui_edge_results_45.json').write_text(json.dumps(results,indent=2))
     print('EDGE RESULTS',json.dumps(results))
     return results

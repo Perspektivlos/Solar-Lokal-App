@@ -1,10 +1,8 @@
 """Browser-only MOCKED unique DC source cadence against duplicate poll placeholders."""
-import json
-from pathlib import Path
 
 
 async def run(page):
-    base = page.url.split('/smartshunt-phase2')[0]
+    base = page.url.split('/smartshunt-phase2')[0].rstrip('/')
     points = []
     for poll, source in [(0, 0), (15, 0), (30, 30), (45, 30), (60, 60)]:
         duplicate = poll != source
@@ -46,5 +44,4 @@ async def run(page):
                 print('FAIL duplicate source chart',width,str(exc))
     finally:
         await page.unroute('**/api/smartshunt-phase2/history?*',history)
-    Path('/app/test_reports/ui_duplicate_results_45.json').write_text(json.dumps(results,indent=2))
     return results

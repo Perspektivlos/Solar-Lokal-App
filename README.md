@@ -150,6 +150,13 @@ Das Projekt liefert automatisierte Skripte im Verzeichnis `deploy/proxmox/`, um 
     ```bash
     MONGO_URL=mongodb://localhost DB_NAME=test PYTHONPATH=. python -m pytest tests/
     ```
+3.  Browser-Prüfskripte (`tests/*.py`, alle mit `async run(page)`) gesammelt gegen die laufende App ausführen:
+    ```bash
+    pip install playwright python-dotenv && python -m playwright install --with-deps chromium
+    python tests/run_ui_regressions.py            # alle Skripte, Ergebnis PASS/FAIL je Skript
+    python tests/run_ui_regressions.py day_balance_ui_regression   # einzelnes Skript
+    ```
+    Die Skripte prüfen Desktop (1920 px) und Handy (390 px); sie schreiben keine Dateien und keine Anlagenwerte.
 
 ### Frontend (React 19 + Tailwind)
 1.  Abhängigkeiten installieren:

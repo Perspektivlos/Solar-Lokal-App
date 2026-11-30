@@ -9,7 +9,7 @@ const Panel=({id,title,children})=><section className="glass p-4" data-testid={`
 
 const BATTERY_FIELDS=["battery_dc_power_w","battery_voltage_v","battery_current_a","battery_soc_pct"];
 
-export const preparePhase2ChartPoints=(points=[])=>{
+const preparePhase2ChartPoints=(points=[])=>{
   const rows=[];let lastPoll=null;let lastSource=null;let lastBattery={};
   points.forEach(point=>{
     const poll=new Date(point.ts).getTime();

@@ -1,7 +1,5 @@
 """Browser-only MOCKED chart barriers and independent AC regression, no DB writes."""
-import json
 from datetime import datetime, timedelta, timezone
-from pathlib import Path
 from playwright.async_api import expect
 
 
@@ -15,7 +13,7 @@ def point(poll, source, status='current', missing=False):
 
 
 async def run(page):
-    base = page.url.split('/smartshunt-phase2')[0]
+    base = page.url.split('/smartshunt-phase2')[0].rstrip('/')
     results = []
     cases = [
         ('stale', [point(0,0),point(15,15),point(30,15,'stale',True),point(45,45),point(60,60)], [2,1,2,2]),
@@ -50,5 +48,4 @@ async def run(page):
                 results.append([str(width)+'-'+label,False,str(exc)])
             finally:
                 await page.unroute('**/api/smartshunt-phase2/history?*',history)
-    Path('/app/test_reports/ui_barrier_results_45.json').write_text(json.dumps(results,indent=2))
     return results

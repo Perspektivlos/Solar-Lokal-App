@@ -1,9 +1,0 @@
-{
-  "decision": "SMARTSHUNT_PHASE_2_CANONICAL_ACCEPTED",
-  "date": "2026-11-06",
-  "local_hardware": {"instance": 290, "status": "current", "probe": "ABNAHMEBEREIT", "messages": 80, "fields": 67, "write_topics": false},
-  "local_influx": {"measurement": "smartshunt", "mode": "live", "status": "current", "current_a": -3.9, "power_w": -203.2, "soc_pct": 93.6, "voltage_v": 52.09},
-  "verification": {"testing_agent": "iteration_48", "safe_backend": "257/257", "browser": "87/87", "production_build": "passed"},
-  "canonical_sources": {"battery_dc": "SmartShunt", "inverter_ac": "Trucki/SUN-2000", "house_balance": "AC only"},
-  "remaining": "Direct PDF/JSON hardware protocol export without archive"
-}

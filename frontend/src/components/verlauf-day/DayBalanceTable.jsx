@@ -1,8 +1,8 @@
 /* Tagesbilanz eines Kalendertags (optional gegen Vergleichstag): AC-Bilanz, SmartShunt DC, Trucki/SUN AC getrennt. */
 import { formatNum } from "../solar-ui";
-import { compareValues, finite, fmtDay } from "./dayutils";
+import { compareValues, finite, fmtDayShort } from "./dayutils";
 
-export const BALANCE_GROUPS = [
+const BALANCE_GROUPS = [
   { id: "ac", title: "Erzeugung & Verbrauch", note: "AC-Bilanz · PV, Haus, Netz", avail: "measurement_available", items: [
     { key: "pv_kwh", label: "PV-Ertrag gesamt", unit: "kWh" },
     { key: "pv_hoymiles_kwh", label: "davon Hoymiles (AC)", unit: "kWh", avail: "pv_sources_measurement_available", sub: true },
@@ -30,7 +30,7 @@ export const BALANCE_GROUPS = [
   ] },
 ];
 
-export function balanceValue(balance, group, item) {
+function balanceValue(balance, group, item) {
   if (!balance || !balance[group.avail] || (item.avail && !balance[item.avail])) return null;
   const v = balance[item.key];
   return finite(v) ? Number(v) * (item.scale || 1) : null;
@@ -44,16 +44,17 @@ const THEME = {
 
 export default function DayBalanceTable({ day, compare, variant = "screen" }) {
   const t = THEME[variant];
-  const cols = compare ? "grid-cols-[minmax(0,1fr)_68px_68px_72px]" : "grid-cols-[minmax(0,1fr)_84px]";
+  // Handy: schmalere Zahlenspalten, damit Beschriftungen einzeilig bleiben
+  const cols = compare ? "grid-cols-[minmax(0,1fr)_52px_52px_58px] sm:grid-cols-[minmax(0,1fr)_68px_68px_72px]" : "grid-cols-[minmax(0,1fr)_64px] sm:grid-cols-[minmax(0,1fr)_84px]";
   return (
     <div className={t.wrap} data-testid={`vd-balance-${variant}`}>
       <div className={`flex items-baseline justify-between gap-2 pb-2 border-b ${t.row}`}>
         <div className={`font-bold text-[13px] ${t.head}`}>Tagesbilanz</div>
         <div className={`font-mono text-[10px] ${t.muted}`}>Datenlücken werden nicht aufgefüllt</div>
       </div>
-      <div className={`grid ${cols} gap-x-2 py-1.5 font-mono text-[9.5px] uppercase tracking-[0.08em] ${t.muted} border-b ${t.row}`}>
-        <span>Kennzahl</span><span className="text-right" data-testid="vd-balance-col-a">{fmtDay(day?.date)}</span>
-        {compare && <><span className="text-right" data-testid="vd-balance-col-b">{fmtDay(compare.date)}</span><span className="text-right">Δ</span></>}
+      <div className={`grid ${cols} gap-x-1.5 sm:gap-x-2 py-1.5 font-mono text-[9.5px] uppercase tracking-[0.08em] ${t.muted} border-b ${t.row}`}>
+        <span>Kennzahl</span><span className="text-right" data-testid="vd-balance-col-a">{fmtDayShort(day?.date)}</span>
+        {compare && <><span className="text-right" data-testid="vd-balance-col-b">{fmtDayShort(compare.date)}</span><span className="text-right">Δ</span></>}
       </div>
       {BALANCE_GROUPS.map((g) => (
         <div key={g.id} className="pt-2" data-testid={`vd-balance-group-${g.id}`}>
@@ -64,8 +65,8 @@ export default function DayBalanceTable({ day, compare, variant = "screen" }) {
             const b = compare ? balanceValue(compare.balance, g, item) : null;
             const d = compare ? compareValues(a, b) : null;
             return (
-              <div key={item.key} className={`grid ${cols} gap-x-2 py-1 border-b ${t.row} text-[12px]`} data-testid={`vd-balance-row-${item.key}`}>
-                <span className={`min-w-0 ${item.sub ? `pl-3 ${t.muted}` : t.value}`}>{item.label} <span className={`font-mono text-[9.5px] ${t.muted}`}>{item.unit}</span>
+              <div key={item.key} className={`grid ${cols} gap-x-1.5 sm:gap-x-2 py-1 border-b ${t.row} text-[11px] sm:text-[12px]`} data-testid={`vd-balance-row-${item.key}`}>
+                <span className={`min-w-0 ${item.sub ? `pl-2 sm:pl-3 ${t.muted}` : t.value}`}>{item.label} <span className={`font-mono text-[9.5px] ${t.muted}`}>{item.unit}</span>
                   {item.hint && <span className={`block font-mono text-[9px] ${t.muted}`}>{item.hint}</span>}</span>
                 <span className={`text-right font-mono tabular-nums ${t.value}`} data-testid={`vd-balance-a-${item.key}`}>{formatNum(a, digits)}</span>
                 {compare && <span className={`text-right font-mono tabular-nums ${t.cmp}`} data-testid={`vd-balance-b-${item.key}`}>{formatNum(b, digits)}</span>}

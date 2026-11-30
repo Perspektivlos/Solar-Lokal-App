@@ -25,11 +25,11 @@ const INTRO_SECTIONS = [
   },
   {
     label: "Aktualisierung",
-    body: "Frontend pollt /api/live + /api/today alle 3 Sekunden. Die Sparkline-Trendlinien zeigen ein gleitendes 15-Minuten-Fenster (beim Laden aus der History vorbefüllt). Tageswerte aus Trapez-Integration seit Mitternacht (UTC).",
+    body: "Frontend pollt /api/live + /api/today alle 3 Sekunden. Die Sparkline-Trendlinien (Batterie, Netz, Haus) zeigen ein gleitendes 15-Minuten-Fenster (beim Laden aus der History vorbefüllt). Tageswerte aus Trapez-Integration seit Mitternacht (UTC).",
   },
   {
     label: "Layout-Gruppen",
-    body: "Oben: KPI-Leiste (Gesamt + Aktuell) und Energiefluss. Danach thematische Sektionen: Batterie · Victron · PV & Netz · Shelly.",
+    body: "Oben: Favoriten-Leiste, Gerätekarten, Energiefluss und Tageszusammenfassung. Danach thematische Sektionen: Batterie · Victron · PV & Netz · Shelly.",
   },
   {
     label: "Bekannte Einschränkungen",
@@ -53,7 +53,7 @@ function batteryStateKind(socDanger, power) {
 export default function Dashboard() {
   const [live, setLive] = useState(null);
   const [today, setToday] = useState(null);
-  const [trail, setTrail] = useState({ pv: [], grid: [], house: [], battery: [] });
+  const [trail, setTrail] = useState({ grid: [], house: [], battery: [] });
   const trailRef = useRef([]);
   const [err, setErr] = useState(null);
   const [prevLive, setPrevLive] = useState(null);
@@ -83,7 +83,6 @@ export default function Dashboard() {
   const TRAIL_WINDOW_MS = 15 * 60 * 1000;
   // Zeitreihen in Wertelisten je Kanal umwandeln (Komponenten-Scope).
   const buildTrail = (samples) => ({
-    pv: samples.map((s) => s.pv),
     grid: samples.map((s) => s.grid),
     house: samples.map((s) => s.house),
     battery: samples.map((s) => s.battery),
@@ -113,7 +112,7 @@ export default function Dashboard() {
           if (alive && h?.points) {
             const cutoff = Date.now() - TRAIL_WINDOW_MS;
             const samples = h.points
-              .map((p) => ({ t: new Date(p.ts).getTime(), pv: p.pv_power, grid: p.grid_power, house: p.house_power, battery: p.battery_power }))
+              .map((p) => ({ t: new Date(p.ts).getTime(), grid: p.grid_power, house: p.house_power, battery: p.battery_power }))
               .filter((s) => s.t >= cutoff);
             trailRef.current = samples;
             setTrail(buildTrail(samples));
@@ -129,7 +128,7 @@ export default function Dashboard() {
         const cutoff = Date.now() - TRAIL_WINDOW_MS;
         const samples = [
           ...trailRef.current,
-          { t: Date.now(), pv: l.summary.pv_power, grid: l.summary.grid_power, house: l.summary.house_power, battery: l.summary.battery_power },
+          { t: Date.now(), grid: l.summary.grid_power, house: l.summary.house_power, battery: l.summary.battery_power },
         ].filter((s) => s.t >= cutoff);
         trailRef.current = samples;
         setTrail(buildTrail(samples));

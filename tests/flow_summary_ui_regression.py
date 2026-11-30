@@ -1,5 +1,4 @@
 # Run with browser page at the externally configured frontend URL: await run(page).
-import asyncio
 
 
 async def run(page):
@@ -10,7 +9,10 @@ async def run(page):
     async def capture(response):
         key = response.url.split('/api/')[-1].split('?')[0]
         if key in samples and response.status == 200:
-            samples[key].append(await response.json())
+            try:
+                samples[key].append(await response.json())
+            except Exception:  # Antwortkörper nach Reload bereits verworfen
+                pass
 
     page.on('response', capture)
     try:
@@ -33,7 +35,7 @@ async def run(page):
             assert actual == value, f'{tile}: {actual} != {value}'
             print(f'PASS: {tile} exact displayed/API-rounded value {actual}')
         assert await page.get_by_test_id('summary-battery-label').text_content() == 'Akku verfügbar'
-        assert 'Schätzwert' in await page.get_by_test_id('summary-battery-source').inner_text()
+        assert 'SmartShunt-SoC' in await page.get_by_test_id('summary-battery-source').inner_text()  # SoC nur vom SmartShunt
         assert await page.get_by_test_id('summary-autarky-label').text_content() == 'Autarkie heute'
         for tile in ('pv', 'grid'):
             assert 'Simulierter Messverlauf seit 00:00 UTC' in await page.get_by_test_id(f'summary-{tile}-source').inner_text()
@@ -44,14 +46,14 @@ async def run(page):
         details = page.get_by_test_id('section-pv-grid-details')
         await details.wait_for(state='visible')
         explanation = await details.inner_text()
-        assert 'YDay-Gerätezähler nur simulierte Näherungswerte' in explanation
+        assert 'Demo-YDay-Werte sind deterministische, kumulative Tageszähler' in explanation
         assert 'aus dem Messverlauf integriert' in explanation
         assert 'seit Mitternacht kumuliert' not in explanation
         await page.get_by_test_id('section-pv-grid-details-toggle').click(force=True)
         await details.wait_for(state='hidden')
         print('PASS: PV/netz details open/close and correctly describe demo counters')
         counters = sum(c['yield_day'] for c in live['ahoy']['channels']) + sum(m['yield_today'] for m in live['victron']['mppts'])
-        assert abs(float(expected['pv'].replace('.', '').replace(',', '.')) - counters) > 0.01
+        assert counters <= 0.01 or abs(float(expected['pv'].replace('.', '').replace(',', '.')) - counters) > 0.01  # nachts beide 0
         print(f'PASS: PV uses integrated daily value, not demo device counter sum {counters:.3f}')
         counts = {key:len(samples[key]) for key in ('today', 'live')}
         await page.wait_for_timeout(6500)
@@ -81,7 +83,6 @@ async def run(page):
             assert bounds['document'] <= width, bounds
             assert not bounds['clipped'] and not bounds['outside'], bounds
             print(f'PASS: {width}x{height} no horizontal document overflow or summary clipping {bounds}')
-            await page.screenshot(path=f'flow_summary_{width}.jpg', quality=40, full_page=False)
         error_text = await page.evaluate('''() => {
             const errorElements = Array.from(document.querySelectorAll('.error, [class*="error"], [id*="error"]'));
             return errorElements.map(el => el.textContent).join(', ');

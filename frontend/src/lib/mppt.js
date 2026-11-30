@@ -12,7 +12,6 @@ export const mpptPeakKwp = (i) => mpptPeakW(i) / 1000;
 // HM-1500 Nennleistung laut Gerätemodell; später über die Geräte-Settings editierbar.
 export const HOYMILES_NOMINAL_W = 1500;
 export const VICTRON_PEAK_W = MPPT_ARRAY.reduce((sum, _, i) => sum + mpptPeakW(i), 0);
-export const SYSTEM_PV_PEAK_W = HOYMILES_NOMINAL_W + VICTRON_PEAK_W;
 
 export const utilizationPercent = (power, peak) => {
   if (power === null || power === undefined || power === "" || peak === null || peak === undefined || peak === "") return null;

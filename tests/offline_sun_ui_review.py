@@ -1,7 +1,5 @@
 """Browser-only MOCKED Trucki failure states; read-only public requests, no hardware writes."""
 import copy
-import json
-from pathlib import Path
 from playwright.async_api import expect
 
 
@@ -79,7 +77,6 @@ async def run(page):
                 await check(f'{width} offline stale inspector hides stale Ist', inspector_contract)
                 await page.mouse.move(0, 0)
                 await page.get_by_test_id('energy-flow-panel').scroll_into_view_if_needed()
-                await page.screenshot(path=f'/app/test_reports/browser-offline-49/offline-{width}.jpeg', quality=40, full_page=False)
             async def layout_contract():
                 assert await page.evaluate('document.documentElement.scrollWidth <= innerWidth')
                 duplicates = await page.evaluate('''() => {
@@ -97,5 +94,4 @@ async def run(page):
     }''')
     print(f'Found error message: {error_text}' if error_text else 'No error messages found on the page')
     await page.unroute('**/api/live', mocked_live)
-    Path('/app/test_reports/ui_offline_results_49.json').write_text(json.dumps(results, indent=2))
     return results

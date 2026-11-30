@@ -44,7 +44,7 @@ export default function AlarmHistory({ limit = 50, compact = false }) {
             const dot = resolved ? "#10B981" : crit ? "#F87171" : "#FB923C";
             const EvIcon = resolved ? CheckCircle2 : crit ? AlertOctagon : TriangleAlert;
             return (
-              <li key={e.id} data-testid={`alarm-event-${e.event}`} className="flex items-start gap-3 px-4 py-2.5">
+              <li key={e.id} data-testid={`alarm-event-${e.event}-${e.id}`} className="flex items-start gap-3 px-4 py-2.5">
                 <span className="mt-[5px] w-1.5 h-1.5 rounded-full shrink-0" style={{ background: dot, boxShadow: `0 0 6px ${dot}` }} />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2 flex-wrap">
