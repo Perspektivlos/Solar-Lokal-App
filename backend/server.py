@@ -144,6 +144,7 @@ DEFAULT_CONFIG: Dict[str, Any] = {
     "retention": {
         "enabled": True,
         "days": 21,
+        "default_v": 21,
     },
     "alarms": {
         "enabled": True,

@@ -543,3 +543,10 @@
 - Tagesbilanz (`DayBalanceTable`): Handy + Vergleich → eine Karte je Kennzahl (Δ oben rechts, Tag/Vergleich darunter), `data-layout="cards"`; sonst Tabelle, gleiche Test-IDs.
 - Druckansicht: A4-Blatt auf Handy per `zoom` auf Bildschirmbreite (clientWidth, Fix vom Testagenten), beim Drucken `zoom: 1`.
 - Alle Hauptseiten 390 px geprüft: kein Überlauf. Testagent iteration_52: 87/87 Mobil/Desktop-Prüfungen, Runner 16/16 Skripte grün; neues Skript `tests/mobile_polish_ui_regression.py` (eigenständig, noch nicht im Runner).
+
+## Deployment-Readiness (30.11.2026)
+- `/api/verlauf/days`: eine Aggregation (je UTC-Stunde → Ortstag) statt einer Zählabfrage pro Tag; PV je Tag lädt nur `ts`+`pv_power` (Ergebnis identisch, days=400 ≈ 0,13 s).
+- Aufbewahrung bleibt automatisch (Nutzerwahl), Standard 30 → 21 Tage; gespeicherter Altwert 30 wird beim Start einmalig auf 21 gesetzt (Marker `retention.default_v`, auch in DEFAULT_CONFIG, damit bewusst gesetzte Werte erhalten bleiben).
+- MQTT-Vorgabezugang bleibt (Nutzerwahl). `.gitignore` ignoriert `.env` nicht mehr. Selbsttest-Verlauf `to_list(1000)`.
+- Deployment-Prüfung meldet weiterhin das automatische Löschen (retention_loop, TTL SmartShunt) als Blocker – bewusst akzeptiert.
+- Testagent iteration_53: Backend 338/338 grün.
