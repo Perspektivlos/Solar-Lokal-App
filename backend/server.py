@@ -62,6 +62,11 @@ db = client[os.environ['DB_NAME']]
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     # startup
     await get_config()
+    # einmalig: alter Standard 30 Tage → 21 Tage (Nutzerwunsch 30.11.2026); bewusst gesetzte Werte bleiben
+    await db.config.update_one(
+        {"_id": "main", "retention.days": 30, "retention.default_v": {"$exists": False}},
+        {"$set": {"retention.days": 21, "retention.default_v": 21}},
+    )
     # Index für schnelle History-Abfragen & Retention-Deletes
     try:
         await db.snapshots.create_index("ts")
@@ -138,7 +143,7 @@ DEFAULT_CONFIG: Dict[str, Any] = {
     },
     "retention": {
         "enabled": True,
-        "days": 30,
+        "days": 21,
     },
     "alarms": {
         "enabled": True,
@@ -405,7 +410,7 @@ async def poller_loop() -> None:
             if new_dc_measurement:
                 _phase2_last_received_at = received_at
             ret_cfg = cfg.get("retention") or {}
-            retention_days = int(ret_cfg.get("days", 30)) if ret_cfg.get("enabled", True) else None
+            retention_days = int(ret_cfg.get("days", 21)) if ret_cfg.get("enabled", True) else None
             await _persist_smartshunt(data.get("smartshunt") or {}, retention_days)
             _poller_state["last_write"] = snap["ts"]
             _poller_state["count"] += 1
@@ -513,7 +518,7 @@ async def retention_loop() -> None:
             cfg = await get_config()
             ret = cfg.get("retention") or {}
             if ret.get("enabled", True):
-                days = int(ret.get("days", 30))
+                days = int(ret.get("days", 21))
                 deleted = await _cleanup_snapshots_once(days)
                 deleted_ev = await _cleanup_alarm_events_once(days)
                 _retention_state["last_deleted"] = deleted

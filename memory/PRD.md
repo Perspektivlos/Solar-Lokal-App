@@ -38,7 +38,7 @@ Lokaler Mosquitto MQTT Broker & InfluxDB Daten-Integration.
 
 ## DB Schema
 - `config`: `{"_id": "main", "demo_mode": bool, "devices": {}, "mqtt": {}, "victron_mqtt": {}, "influx": {}, "retention": {"enabled": bool, "days": int}, "alarms": {"enabled": bool, "grid_voltage": {...}, "phase_current": {...}, "battery_voltage": {...}, "battery_soc": {...}}}`
-- `snapshots`: Zeitreihen-Dokumente vom Poller (15s-Intervall); Index auf `ts`; stündliche Retention löscht alles älter als `retention.days` (Default 30 Tage)
+- `snapshots`: Zeitreihen-Dokumente vom Poller (15s-Intervall); Index auf `ts`; stündliche Retention löscht alles älter als `retention.days` (Default 21 Tage; bestehender Wert 30 wird beim Start einmalig auf 21 gesetzt, Marker `retention.default_v`)
 
 ## API Endpoints
 - `GET /api/live` – Live-Daten aller Geräte

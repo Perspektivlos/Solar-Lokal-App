@@ -571,7 +571,7 @@ async def diagnostics_run() -> Dict[str, Any]:
     }
     # Verlauf: nur manuelle Läufe, die letzten SELFTEST_KEEP behalten
     await db.selftest_runs.insert_one(dict(run))
-    old = await db.selftest_runs.find({}, {"_id": 1}).sort("timestamp", -1).skip(SELFTEST_KEEP).to_list(None)
+    old = await db.selftest_runs.find({}, {"_id": 1}).sort("timestamp", -1).skip(SELFTEST_KEEP).to_list(1000)
     if old:
         await db.selftest_runs.delete_many({"_id": {"$in": [o["_id"] for o in old]}})
     return run

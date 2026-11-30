@@ -65,4 +65,4 @@ def test_default_config_has_retention():
     ret = server.DEFAULT_CONFIG.get("retention")
     assert ret is not None
     assert ret["enabled"] is True
-    assert ret["days"] == 30
+    assert ret["days"] == 21
