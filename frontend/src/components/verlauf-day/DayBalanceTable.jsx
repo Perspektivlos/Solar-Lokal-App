@@ -1,6 +1,7 @@
 /* Tagesbilanz eines Kalendertags (optional gegen Vergleichstag): AC-Bilanz, SmartShunt DC, Trucki/SUN AC getrennt. */
 import { formatNum } from "../solar-ui";
 import { compareValues, finite, fmtDayShort } from "./dayutils";
+import { useIsMobile } from "../../hooks/use-mobile";
 
 const BALANCE_GROUPS = [
   { id: "ac", title: "Erzeugung & Verbrauch", note: "AC-Bilanz · PV, Haus, Netz", avail: "measurement_available", items: [
@@ -42,43 +43,95 @@ const THEME = {
   print: { wrap: "border border-slate-300 rounded-md p-3", head: "text-slate-900", muted: "text-slate-500", row: "border-slate-200", value: "text-slate-900", cmp: "text-slate-600", group: "text-slate-700" },
 };
 
+function DeltaNote({ item, d, className }) {
+  if (!d) return null;
+  if (item.unit === "%") return <span className={className}>%-Pkt.</span>;
+  return !item.noPct && d.pct !== null ? <span className={className}>{sign(d.pct, 0)} %</span> : null;
+}
+
+function Label({ item, t }) {
+  return (
+    <>
+      {item.label} <span className={`font-mono text-[9.5px] ${t.muted}`}>{item.unit}</span>
+      {item.hint && <span className={`block font-mono text-[9px] ${t.muted}`}>{item.hint}</span>}
+    </>
+  );
+}
+
+// Handy im Tagesvergleich: eine Karte je Kennzahl (Differenz oben rechts, Tag/Vergleich darunter)
+function BalanceCard({ item, a, b, d, digits, labels, t }) {
+  return (
+    <div className={`rounded-xl border px-3 py-2.5 ${item.sub ? "ml-3 border-white/[0.04]" : "border-white/[0.07] bg-white/[0.02]"}`} data-testid={`vd-balance-row-${item.key}`}>
+      <div className="flex items-start justify-between gap-3">
+        <div className={`min-w-0 text-[12.5px] leading-snug ${item.sub ? t.muted : t.value}`}><Label item={item} t={t} /></div>
+        <div className="shrink-0 flex items-baseline gap-1.5">
+          <span className={`font-mono text-[9.5px] ${t.muted}`}>Δ</span>
+          <span className="text-right font-mono tabular-nums text-[13px] font-semibold text-white leading-tight" data-testid={`vd-balance-d-${item.key}`}>
+            {d ? sign(d.diff, digits) : "–"}<DeltaNote item={item} d={d} className="block text-[10px] font-normal text-white/45" />
+          </span>
+        </div>
+      </div>
+      <div className="mt-2 grid grid-cols-2 gap-2 font-mono text-[11.5px]">
+        <div className="flex items-baseline justify-between gap-2 rounded-md bg-black/30 px-2 py-1">
+          <span className={`text-[9.5px] ${t.muted}`}>{labels[0]}</span><span className="tabular-nums text-white" data-testid={`vd-balance-a-${item.key}`}>{formatNum(a, digits)}</span>
+        </div>
+        <div className="flex items-baseline justify-between gap-2 rounded-md bg-black/30 px-2 py-1">
+          <span className={`text-[9.5px] ${t.muted}`}>{labels[1]}</span><span className={`tabular-nums ${t.cmp}`} data-testid={`vd-balance-b-${item.key}`}>{formatNum(b, digits)}</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function BalanceRow({ item, a, b, d, digits, compare, cols, t }) {
+  return (
+    <div className={`grid ${cols} gap-x-1.5 sm:gap-x-2 py-1 border-b ${t.row} text-[11px] sm:text-[12px]`} data-testid={`vd-balance-row-${item.key}`}>
+      <span className={`min-w-0 ${item.sub ? `pl-2 sm:pl-3 ${t.muted}` : t.value}`}><Label item={item} t={t} /></span>
+      <span className={`text-right font-mono tabular-nums ${t.value}`} data-testid={`vd-balance-a-${item.key}`}>{formatNum(a, digits)}</span>
+      {compare && <span className={`text-right font-mono tabular-nums ${t.cmp}`} data-testid={`vd-balance-b-${item.key}`}>{formatNum(b, digits)}</span>}
+      {compare && (
+        <span className={`text-right font-mono tabular-nums leading-tight ${t.value}`} data-testid={`vd-balance-d-${item.key}`}>
+          {d ? sign(d.diff, digits) : "–"}<DeltaNote item={item} d={d} className={`block text-[9.5px] ${t.muted}`} />
+        </span>
+      )}
+    </div>
+  );
+}
+
 export default function DayBalanceTable({ day, compare, variant = "screen" }) {
   const t = THEME[variant];
-  // Handy: schmalere Zahlenspalten, damit Beschriftungen einzeilig bleiben
+  const cards = useIsMobile() && variant === "screen" && !!compare;
+  const labels = [fmtDayShort(day?.date), fmtDayShort(compare?.date)];
   const cols = compare ? "grid-cols-[minmax(0,1fr)_52px_52px_58px] sm:grid-cols-[minmax(0,1fr)_68px_68px_72px]" : "grid-cols-[minmax(0,1fr)_64px] sm:grid-cols-[minmax(0,1fr)_84px]";
   return (
-    <div className={t.wrap} data-testid={`vd-balance-${variant}`}>
+    <div className={t.wrap} data-testid={`vd-balance-${variant}`} data-layout={cards ? "cards" : "table"}>
       <div className={`flex items-baseline justify-between gap-2 pb-2 border-b ${t.row}`}>
         <div className={`font-bold text-[13px] ${t.head}`}>Tagesbilanz</div>
         <div className={`font-mono text-[10px] ${t.muted}`}>Datenlücken werden nicht aufgefüllt</div>
       </div>
-      <div className={`grid ${cols} gap-x-1.5 sm:gap-x-2 py-1.5 font-mono text-[9.5px] uppercase tracking-[0.08em] ${t.muted} border-b ${t.row}`}>
-        <span>Kennzahl</span><span className="text-right" data-testid="vd-balance-col-a">{fmtDayShort(day?.date)}</span>
-        {compare && <><span className="text-right" data-testid="vd-balance-col-b">{fmtDayShort(compare.date)}</span><span className="text-right">Δ</span></>}
-      </div>
+      {cards ? (
+        <div className={`flex flex-wrap gap-x-3 gap-y-1 py-2 font-mono text-[10px] ${t.muted} border-b ${t.row}`}>
+          <span>Tag <b className="font-semibold text-white/85" data-testid="vd-balance-col-a">{labels[0]}</b></span>
+          <span>Vergleich <b className="font-semibold text-white/60" data-testid="vd-balance-col-b">{labels[1]}</b></span>
+          <span>Δ = Tag − Vergleich</span>
+        </div>
+      ) : (
+        <div className={`grid ${cols} gap-x-1.5 sm:gap-x-2 py-1.5 font-mono text-[9.5px] uppercase tracking-[0.08em] ${t.muted} border-b ${t.row}`}>
+          <span>Kennzahl</span><span className="text-right" data-testid="vd-balance-col-a">{labels[0]}</span>
+          {compare && <><span className="text-right" data-testid="vd-balance-col-b">{labels[1]}</span><span className="text-right">Δ</span></>}
+        </div>
+      )}
       {BALANCE_GROUPS.map((g) => (
-        <div key={g.id} className="pt-2" data-testid={`vd-balance-group-${g.id}`}>
+        <div key={g.id} className={cards ? "pt-3" : "pt-2"} data-testid={`vd-balance-group-${g.id}`}>
           <div className={`font-mono text-[10px] uppercase tracking-[0.1em] ${t.group}`}>{g.title} <span className={t.muted}>· {g.note}</span></div>
-          {g.items.map((item) => {
-            const digits = item.digits ?? 2;
-            const a = balanceValue(day?.balance, g, item);
-            const b = compare ? balanceValue(compare.balance, g, item) : null;
-            const d = compare ? compareValues(a, b) : null;
-            return (
-              <div key={item.key} className={`grid ${cols} gap-x-1.5 sm:gap-x-2 py-1 border-b ${t.row} text-[11px] sm:text-[12px]`} data-testid={`vd-balance-row-${item.key}`}>
-                <span className={`min-w-0 ${item.sub ? `pl-2 sm:pl-3 ${t.muted}` : t.value}`}>{item.label} <span className={`font-mono text-[9.5px] ${t.muted}`}>{item.unit}</span>
-                  {item.hint && <span className={`block font-mono text-[9px] ${t.muted}`}>{item.hint}</span>}</span>
-                <span className={`text-right font-mono tabular-nums ${t.value}`} data-testid={`vd-balance-a-${item.key}`}>{formatNum(a, digits)}</span>
-                {compare && <span className={`text-right font-mono tabular-nums ${t.cmp}`} data-testid={`vd-balance-b-${item.key}`}>{formatNum(b, digits)}</span>}
-                {compare && (
-                  <span className={`text-right font-mono tabular-nums leading-tight ${t.value}`} data-testid={`vd-balance-d-${item.key}`}>
-                    {d ? sign(d.diff, digits) : "–"}{d && item.unit === "%" && <span className={`block text-[9.5px] ${t.muted}`}>%-Pkt.</span>}
-                    {d && item.unit !== "%" && !item.noPct && d.pct !== null && <span className={`block text-[9.5px] ${t.muted}`}>{sign(d.pct, 0)} %</span>}
-                  </span>
-                )}
-              </div>
-            );
-          })}
+          <div className={cards ? "mt-2 space-y-2" : ""}>
+            {g.items.map((item) => {
+              const a = balanceValue(day?.balance, g, item);
+              const b = compare ? balanceValue(compare.balance, g, item) : null;
+              const p = { item, a, b, d: compare ? compareValues(a, b) : null, digits: item.digits ?? 2, t };
+              return cards ? <BalanceCard key={item.key} {...p} labels={labels} /> : <BalanceRow key={item.key} {...p} compare={compare} cols={cols} />;
+            })}
+          </div>
         </div>
       ))}
     </div>

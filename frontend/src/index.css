@@ -323,7 +323,7 @@ html.verlauf-print body::before, html.verlauf-print body::after { display: none 
 @media print {
     html.verlauf-print, html.verlauf-print body { background: #fff !important; }
     html.verlauf-print * { -webkit-print-color-adjust: exact; print-color-adjust: exact; animation: none !important; }
-    .verlauf-a4 { margin: 0 !important; min-height: 0 !important; }
+    .verlauf-a4 { margin: 0 !important; min-height: 0 !important; zoom: 1 !important; }
     .verlauf-a4 section, .verlauf-a4 .break-inside-avoid { break-inside: avoid; }
 }
 

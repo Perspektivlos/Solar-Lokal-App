@@ -1,5 +1,5 @@
 /* Helle A4-Druckansicht eines Kalendertags (optional mit Vergleichstag) für Browserdruck / PDF. */
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, ReferenceLine } from "recharts";
 import { ArrowLeft, Printer } from "lucide-react";
@@ -42,6 +42,18 @@ function PrintChart({ chart, rows, compare }) {
 
 const sourceLine = (d) => (d?.sample_count ? `${d.sample_count.toLocaleString("de-DE")} Messpunkte · ${hhmm(d.first_ts)}–${hhmm(d.last_ts)} Uhr · Tageslänge ${d.hours} h` : "keine Messwerte gespeichert");
 
+// Handy: A4-Blatt (≈794 px) auf Bildschirmbreite verkleinern; beim Drucken greift zoom: 1 aus index.css
+function useFitZoom(width = 794) {
+  const [zoom, setZoom] = useState(1);
+  useEffect(() => {
+    const fit = () => setZoom(Math.min(1, (window.innerWidth - 16) / width));
+    fit();
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, [width]);
+  return zoom;
+}
+
 export default function VerlaufDruck() {
   const [params] = useSearchParams();
   const date = params.get("tag");
@@ -51,6 +63,7 @@ export default function VerlaufDruck() {
   const compare = cmp.data?.sample_count ? cmp.data : null;
   const rows = useMemo(() => mergeDays(day.data, compare), [day.data, compare]);
   const demo = (day.data?.demo_rows || 0) > 0 || (compare?.demo_rows || 0) > 0;
+  const zoom = useFitZoom();
 
   useEffect(() => {
     const pageStyle = document.createElement("style");
@@ -73,13 +86,13 @@ export default function VerlaufDruck() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-100 py-6 print:min-h-0 print:bg-white print:py-0" data-testid="verlauf-druck-page">
-      <div className="print-hide mx-auto mb-4 flex items-center justify-between gap-3 px-4" style={{ maxWidth: "210mm" }}>
+    <div className="min-h-screen bg-slate-100 py-3 sm:py-6 print:min-h-0 print:bg-white print:py-0" data-testid="verlauf-druck-page">
+      <div className="print-hide mx-auto mb-3 sm:mb-4 flex items-center justify-between gap-3 px-3 sm:px-4" style={{ maxWidth: "210mm" }}>
         <Link to={`/verlauf?tag=${date || ""}${compareDate ? `&vergleich=${compareDate}` : ""}`} className="inline-flex items-center gap-1.5 text-[12px] text-slate-600 hover:text-slate-900" data-testid="vd-print-back"><ArrowLeft size={14} /> Zum Verlauf</Link>
         <button type="button" onClick={() => window.print()} disabled={!day.data} data-testid="vd-print-button"
           className="inline-flex items-center gap-1.5 rounded-md bg-slate-900 px-3 py-2 text-[12px] text-white hover:bg-slate-700 disabled:opacity-40 transition-colors"><Printer size={14} /> Drucken / als PDF speichern</button>
       </div>
-      <article className="verlauf-a4 mx-auto bg-white text-slate-900 shadow-sm print:shadow-none" style={{ width: "210mm", minHeight: "297mm", padding: "12mm" }} data-testid="vd-print-sheet">
+      <article className="verlauf-a4 mx-auto bg-white text-slate-900 shadow-sm print:shadow-none" style={{ width: "210mm", minHeight: "297mm", padding: "12mm", zoom }} data-zoom={zoom.toFixed(2)} data-testid="vd-print-sheet">
         <header className="flex items-start justify-between gap-4 border-b-2 border-slate-900 pb-2">
           <div>
             <div className="font-mono text-[9px] uppercase tracking-[0.16em] text-slate-500">{APP_NAME} · v{APP_VERSION}</div>
