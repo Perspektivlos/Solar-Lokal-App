@@ -63,6 +63,11 @@ Lokaler Mosquitto MQTT Broker & InfluxDB Daten-Integration.
 - Entscheidung vom Nutzer bestätigt am 28.08.2026 und erneut am 30.08.2026 (Option a: nichts ändern, nur dokumentieren).
 
 
+## Stand 30.11.2026
+- Verlauf Phase 1 fest in `/verlauf` (Tageswahl, Vergleich, Spitzentag, Druck), Altcode entfernt, Prüfskripte grün.
+- Handy-Feinschliff Verlauf umgesetzt (Kopfzeile, Diagramme, Bilanz-Karten im Vergleich, skalierte Druckansicht); `useIsMobile` in `hooks/use-mobile.js`.
+- Nächste Phasen nur nach Freigabe: Phase 2 Geräte im Grafana, Phase 3 Push-Alarme / PDF-Exporte.
+
 ## Weitere Dokumente
 - `CHANGELOG.md`: umgesetzte Arbeit mit Datum (fortlaufend)
 - `ROADMAP.md`: priorisierter Backlog P0/P1/P2

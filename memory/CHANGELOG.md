@@ -534,3 +534,12 @@
 - **Gelöscht (ungenutzt, alle Fundstellen geprüft)**: AlarmBadge, EnergyBalance, KpiStrip, RoadmapDialog, RoundTripCard, SunTimeline, verlauf/BatteryHistory; `weekday`, `SYSTEM_PV_PEAK_W`, ungenutzte Exporte intern gemacht; CSS `kpi-cell`, `neon-green`, `neon-red`, `neon-text-orange`; Dashboard-Trail `pv`; Backend-Live-Felder `civil_*`, `astro_*`, `golden_*` (nur vom Sonnen-Tagesverlauf genutzt); Texte (Dashboard-Intro, Animations-Hinweis, motion-Kommentar); Testartefakte in `test_reports/` (13 MB → 0,4 MB, `iteration_*.json` + `archive/` bleiben), `.screenshots/`, `frontend/README.md` (CRA-Vorlage), Wurzel-`yarn.lock`, `.ruff_cache`, ungenutzte `backend/.venv` (583 MB). Bewusst behalten: shadcn-Bausteine `components/ui/` + `hooks/use-toast.js` (Werkzeugkasten), `round_trip_pct` (API-Vertrag).
 - **Handy**: Tagesbilanz-Tabelle mit schmaleren Zahlenspalten < 640 px und kurzen Datumsköpfen („Sa., 28.11.") – Beschriftungen einzeilig.
 - Arbeitsregeln in `LEARNINGS.md` festgehalten (Müll löschen, 390-px-Check nach UI-Änderungen, Runner laufen lassen).
+
+## Handy-Feinschliff Verlauf (30.11.2026)
+- Nutzerwahl: Kopfzeile/Umschalter + Diagramme, Tagesbilanz im Vergleich als Karten, alle Seiten kurz prüfen.
+- Neu `hooks/use-mobile.js` (`useIsMobile`, < 640 px) und `compactW` (shared.js, „3,5k").
+- Kopfzeile (`DayTitleBar`): Handy-Titel „Energie-Analyse" + Badge in einer Zeile; Ansicht-Umschalter über volle Breite + Grafana als Icon-Knopf; Zeitfenster 1h–24h als 5er-Raster. Desktop unverändert (Grafana, Ansicht, Zeitfenster in einer Reihe).
+- Diagramme: Tageskurven Handy 280 px (4 Kanäle 180 px), X-Achse 6-h-Ticks, Y-Achse kompakt; Legende ohne Zusatz-Tags; Live-Multilinie Legende 2×2, kompakte Y-Achse, „Tippe"-Hinweis.
+- Tagesbilanz (`DayBalanceTable`): Handy + Vergleich → eine Karte je Kennzahl (Δ oben rechts, Tag/Vergleich darunter), `data-layout="cards"`; sonst Tabelle, gleiche Test-IDs.
+- Druckansicht: A4-Blatt auf Handy per `zoom` auf Bildschirmbreite (clientWidth, Fix vom Testagenten), beim Drucken `zoom: 1`.
+- Alle Hauptseiten 390 px geprüft: kein Überlauf. Testagent iteration_52: 87/87 Mobil/Desktop-Prüfungen, Runner 16/16 Skripte grün; neues Skript `tests/mobile_polish_ui_regression.py` (eigenständig, noch nicht im Runner).

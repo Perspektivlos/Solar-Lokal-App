@@ -46,7 +46,8 @@ const sourceLine = (d) => (d?.sample_count ? `${d.sample_count.toLocaleString("d
 function useFitZoom(width = 794) {
   const [zoom, setZoom] = useState(1);
   useEffect(() => {
-    const fit = () => setZoom(Math.min(1, (window.innerWidth - 16) / width));
+    // clientWidth statt innerWidth: auf echten Handys wächst innerWidth mit überbreitem Inhalt (Layout-Viewport)
+    const fit = () => setZoom(Math.min(1, (document.documentElement.clientWidth - 16) / width));
     fit();
     window.addEventListener("resize", fit);
     return () => window.removeEventListener("resize", fit);
