@@ -7,6 +7,10 @@
 - Offen (optional): Handy-Feinschliff Kalender/Tageswahl-Leiste; glattere Y-Achsenschritte im Netz-Kanal; `mobile_polish_ui_regression.py` in den Runner aufnehmen
 - Grafana-Dashboards an echter Grafana (192.168.0.202) importieren und mit Anlagendaten prüfen
 
+## Verbesserungs-Liste (vom Nutzer bestätigt, 06.12.2026)
+- MQTT-Schonfrist begrenzen: bei häufigen Neuverbindungen (öfter als 1×/Minute) dürfen Verbindungsalarme nicht dauerhaft ausbleiben
+- MQTT-Bibliothek: veraltete Einstellung beim Verbindungsaufbau (CallbackAPIVersion) ausdrücklich setzen
+
 ## P1
 - `/api/verlauf/days` als eine Aggregation statt Zählung je Tag
 - Verlauf/Grafana Phase 2 (nur nach neuer Freigabe): Geräte-Dashboard erweitern, SmartShunt-Protokoll-Export, Handbücher, Akku-Rechner
