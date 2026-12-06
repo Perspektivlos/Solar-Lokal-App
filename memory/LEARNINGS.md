@@ -57,3 +57,7 @@ Gesammelte Erkenntnisse für künftige Sessions (vom Nutzer ausdrücklich gewün
 - Zukunft P1: InfluxDB-Datenmodell und Grafana-Dashboards mit realen Feldern/Einheiten neu abstimmen und vollständig funktionsfertig testen.
 - Zukunft P2: Hersteller-Handbücher passend zu den Gerätebereichen hinzufügen.
 - Fortlaufend: bestätigte potenzielle Verbesserungen priorisiert und einzeln per Preview abarbeiten.
+
+## Trucki-MQTT-Präfix (06.12.2026)
+- Die echte Anlage sendet `trucki/…` in Kleinschreibung. Die frühere Annahme „laut Handbuch immer `TRUCKI/`" war falsch. Präfix daher nie fest auf eine Schreibweise festlegen: alle Varianten abonnieren und ohne Groß-/Kleinschreibung erkennen (`TRUCKI_TOPIC_VARIANTS`, `trucki_prefix()`).
+- Trucki „Readonly" an → OVR-Steuerbefehle der App wirken nicht.

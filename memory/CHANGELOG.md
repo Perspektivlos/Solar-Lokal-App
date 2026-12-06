@@ -565,3 +565,10 @@
 - Online-Flag `online` (1/0) neu in Influx `grid` (total), `pv_ac`, `pv_dc`: 0 bei Offline-Meldung oder MQTT-Stand älter als 120 s (`influx_points._online`, `_ts` aus mqtt_client-Accessors).
 - Roadmap: `grafana-geraete` done, `influx-grafana-alignment` done (vom Nutzer an der Anlage bestätigt).
 - Tests: 395/395 grün (test_influx_points erweitert, test_grafana_device_dashboards_iter55 vom Testagenten). Flux nur statisch + lokal mit influxd geprüft; echte Anzeige in Nutzer-Grafana offen.
+
+## Fix Trucki-MQTT-Präfix & SmartShunt-Start-Fehlalarm (06.12.2026)
+- Befund an der Anlage (Screenshots): Trucki sendet `trucki/…` (klein). App abonnierte nur `TRUCKI/#` → keine Werte → HTTP-Fallback → Alarm „Trucki-Speicher nicht erreichbar".
+- Fix `mqtt_client.py`: Subscribe `trucki/#`, `Trucki/#`, `TRUCKI/#`; Dispatch ohne Groß-/Kleinschreibung; empfangene Schreibweise gemerkt, `trucki_prefix()` für OVR-Steuertopics (`routes.control_trucki`). Hilfetexte Integrationen/Steuerung angepasst (Readonly-Hinweis), Invariante in `.github/solar-lokal-energy-invariants.md` aktualisiert.
+- SmartShunt-Alarm „Geräteidentität stimmt nicht vollständig überein" trat nur beim Start auf (Identitäts-Topics kommen verzögert). Fix: 60-s-Schonfrist nach MQTT-Setup/(Neu-)Verbindung (`mqtt_starting()`): SmartShunt zeigt „Start: warte auf SmartShunt-Daten", Verbindungsalarme (unreachable, mqtt-down, inverter-no-data) werden unterdrückt; Schwellwert-Alarme bleiben aktiv.
+- Tests: 400/400 + test_startup_grace.py + test_trucki_grace_iter56.py; E2E mit lokalem amqtt-Broker (tests/e2e_trucki_broker_iter56.py) PASS.
+- Offen (minor): Trucki-MQTT ohne Staleness-Check; Schonfrist startet bei jedem Reconnect neu; paho CallbackAPIVersion implizit.
