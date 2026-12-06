@@ -11,7 +11,7 @@ const INTRO_SECTIONS = [
   },
   {
     label: "MQTT (Mosquitto)",
-    body: <span><b>Host/Port/User/Pass</b>: Verbindungsdaten zum lokalen Broker. <b>Topic-Prefix</b>: zusätzlicher generischer Subscribe (z.&nbsp;B. <code className="text-cyan-300">solar/</code>). Automatisch abonniert: <code className="text-cyan-300">venus/pv/ahoydtu/#</code>, <code className="text-cyan-300">venus/grid/shellypro/#</code>, <code className="text-cyan-300">TRUCKI/#</code> (großgeschrieben, MQTT unterscheidet Groß-/Kleinschreibung).</span>,
+    body: <span><b>Host/Port/User/Pass</b>: Verbindungsdaten zum lokalen Broker. <b>Topic-Prefix</b>: zusätzlicher generischer Subscribe (z.&nbsp;B. <code className="text-cyan-300">solar/</code>). Automatisch abonniert: <code className="text-cyan-300">venus/pv/ahoydtu/#</code>, <code className="text-cyan-300">venus/grid/shellypro/#</code>, <code className="text-cyan-300">trucki/#</code> (in jeder Schreibweise: <code className="text-cyan-300">trucki</code>, <code className="text-cyan-300">Trucki</code>, <code className="text-cyan-300">TRUCKI</code>).</span>,
   },
   {
     label: "Victron MQTT-Bridge",

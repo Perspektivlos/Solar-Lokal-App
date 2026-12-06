@@ -24,6 +24,7 @@ from mqtt_client import (
     _mqtt_state,
     _mqtt_setup,
     _mqtt_disconnect,
+    mqtt_starting,
 )
 from collectors import collect_live
 
@@ -373,6 +374,7 @@ async def poller_loop() -> None:
                     mqtt_connected=bool(_mqtt_state.get("connected")),
                     mqtt_enabled=bool((cfg.get("mqtt") or {}).get("enabled")),
                     thresholds=merge_thresholds(_ac),
+                    starting=mqtt_starting(),
                 )
             # Alarm-Zustandswechsel (raised/resolved) protokollieren
             await _log_alarm_transitions(data["alarms"], demo=bool(data.get("demo_mode")))

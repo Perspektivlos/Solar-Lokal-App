@@ -122,16 +122,31 @@ def test_fetch_ahoy_ac_falls_back_to_ch0() -> None:
 
 
 
-def test_trucki_prefix_is_uppercase_per_t2sg_manual() -> None:
-    assert mc.TRUCKI_TOPIC_PREFIX == "TRUCKI"
+def test_trucki_prefix_default_matches_installation() -> None:
+    assert mc.TRUCKI_TOPIC_PREFIX == "trucki"
+    assert set(mc.TRUCKI_TOPIC_VARIANTS) == {"trucki", "Trucki", "TRUCKI"}
 
 
-def test_dispatch_ignores_mixed_case_trucki_prefix() -> None:
+def test_dispatch_accepts_any_trucki_casing_and_remembers_prefix() -> None:
     _reset_store()
-    for topic in ("Trucki/VBAT", "trucki/VBAT"):
-        mc._dispatch_mqtt_message(topic, b"52.8")
-    assert mc._mqtt_data["trucki"]["raw"] == {}
-    assert mc._mqtt_data["trucki"]["_ts"] is None
+    assert mc.trucki_prefix() == "trucki"
+    mc._dispatch_mqtt_message("trucki/ACDISPLAY", b"80.1")
+    assert mc._mqtt_data["trucki"]["raw"]["ACDISPLAY"] == 80.1 and mc.trucki_prefix() == "trucki"
+    mc._dispatch_mqtt_message("Trucki/VBAT", b"51.7")
+    mc._dispatch_mqtt_message("TRUCKI/STATE", b"ON")
+    assert mc._mqtt_data["trucki"]["raw"]["VBAT"] == 51.7 and mc._mqtt_data["trucki"]["raw"]["STATE"] == "ON"
+    assert mc.trucki_prefix() == "TRUCKI"
+    for topic in ("truckix/VBAT", "trucki", "xtrucki/VBAT"):
+        mc._dispatch_mqtt_message(topic, b"1")
+    assert set(mc._mqtt_data["trucki"]["raw"]) == {"ACDISPLAY", "VBAT", "STATE"}
+
+
+def test_trucki_payload_from_lowercase_topics_is_online() -> None:
+    _reset_store()
+    for sub, value in (("VBAT", b"51.7"), ("ACDISPLAY", b"80.2"), ("ACSETPOINT", b"80"), ("STATE", b"ON"), ("ZEPC", b"1"), ("TEMPERATURE", b"29")):
+        mc._dispatch_mqtt_message(f"trucki/{sub}", value)
+    res = mc.fetch_trucki_from_mqtt()
+    assert res is not None and res["online"] is True and res["battery_voltage"] == 51.7
 
 
 def test_subscribe_uses_uppercase_trucki_prefix(monkeypatch) -> None:
@@ -163,8 +178,8 @@ def test_subscribe_uses_uppercase_trucki_prefix(monkeypatch) -> None:
     mc._mqtt_setup({"enabled": True, "host": "TEST_isolated", "port": 1883, "topic_prefix": ""}, {})
     client = mc._mqtt_state["client"]
     client.on_connect(client, None, {}, 0)
-    assert "TRUCKI/#" in subscribed
-    assert not any(t.startswith("Trucki/") for t in subscribed)
+    assert {"trucki/#", "Trucki/#", "TRUCKI/#"} <= set(subscribed)
+    assert mc.mqtt_starting() is True
 
 
 def test_control_trucki_has_no_hardcoded_topics() -> None:
@@ -172,7 +187,7 @@ def test_control_trucki_has_no_hardcoded_topics() -> None:
     from pathlib import Path
     src = (Path(__file__).resolve().parents[1] / "routes.py").read_text(encoding="utf-8")
     assert not re.search(r"[\"']trucki/(#|\w*OVR)", src, re.IGNORECASE)
-    assert "TRUCKI_TOPIC_PREFIX" in src
+    assert "trucki_prefix()" in src
 
 
 def test_control_trucki_publishes_ovr_topics_with_prefix(monkeypatch) -> None:
@@ -194,6 +209,8 @@ def test_control_trucki_publishes_ovr_topics_with_prefix(monkeypatch) -> None:
     monkeypatch.setattr(routes, "get_config", fake_config)
     monkeypatch.setitem(routes._mqtt_state, "client", FakePub())
     monkeypatch.setitem(routes._mqtt_state, "connected", True)
+    import mqtt_client
+    monkeypatch.setitem(mqtt_client._mqtt_data["trucki"], "prefix", "trucki")
     cases = [("limit", 300, "ACSETPOINTOVR", "300"), ("zepc_on", None, "ZEPCOVR", "1"),
              ("zepc_off", None, "ZEPCOVR", "0"), ("restart", None, "REBOOTOVR", "1"),
              ("max", 800, "MAXPOWEROVR", "800"), ("min", 50, "MINPOWEROVR", "50"),
@@ -201,6 +218,6 @@ def test_control_trucki_publishes_ovr_topics_with_prefix(monkeypatch) -> None:
     for action, value, suffix, payload in cases:
         res = asyncio.run(routes.control_trucki(routes.TruckiControl(action=action, value=value)))
         assert res["via"] == "mqtt"
-        assert res["response"]["topic"] == f"TRUCKI/{suffix}"
+        assert res["response"]["topic"] == f"trucki/{suffix}"
         assert res["response"]["payload"] == payload
-    assert all(t.startswith("TRUCKI/") and r is False for t, _, r in published)
+    assert all(t.startswith("trucki/") and r is False for t, _, r in published)

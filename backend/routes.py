@@ -24,7 +24,7 @@ from server import (
     _cleanup_snapshots_once,
 )
 from collectors import collect_live
-from mqtt_client import TRUCKI_TOPIC_PREFIX
+from mqtt_client import mqtt_starting, trucki_prefix
 from alarms import evaluate_alarms, summarize_alarms, merge_thresholds
 from discovery import discover_device, DEVICE_LABELS, annotate_changes
 from smartshunt import SMARTSHUNT_INSTANCE, build_smartshunt_state
@@ -60,7 +60,7 @@ def _eval_alarms(cfg: Dict[str, Any], data: Dict[str, Any]):
         return []
     mqtt_enabled, mqtt_connected = _alarm_state(cfg)
     thresholds = merge_thresholds(ac)
-    return evaluate_alarms(data, mqtt_connected=mqtt_connected, mqtt_enabled=mqtt_enabled, thresholds=thresholds)
+    return evaluate_alarms(data, mqtt_connected=mqtt_connected, mqtt_enabled=mqtt_enabled, thresholds=thresholds, starting=mqtt_starting())
 
 
 # ---------- Energiebilanz (kWh je Tag/Monat aus Snapshots) ----------
@@ -334,7 +334,7 @@ async def control_trucki(cmd: TruckiControl) -> Dict[str, Any]:
         return {"ok": True, "demo": True, "response": {"action": cmd.action, "value": cmd.value, "result": "Simuliert"}}
 
     # Neue Trucki-Firmware: Steuerung via MQTT-OVR-Topics statt HTTP
-    p = TRUCKI_TOPIC_PREFIX
+    p = trucki_prefix()
     topic_map = {
         "limit":    (f"{p}/ACSETPOINTOVR", str(int(cmd.value or 0))),
         "zepc_on":  (f"{p}/ZEPCOVR",       "1"),
