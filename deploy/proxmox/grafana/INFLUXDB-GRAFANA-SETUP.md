@@ -199,9 +199,11 @@ aller Geräte, darunter je Gerät ein Abschnitt:
 eines einzelnen Geräts (gleicher Inhalt wie sein Abschnitt, mit eigener Online-Zeitleiste) oder wieder
 die Gesamtansicht. Der gewählte Zeitraum bleibt erhalten.
 
-Online/offline: Shelly, Hoymiles und Victron gelten als online, wenn im Zeitfenster Daten ankommen;
-SmartShunt nutzt `available`, Trucki das Feld `online`. Läuft die App nicht (oder im Demo-Modus),
-erscheint alles offline.
+Online/offline: Shelly (`grid`, Phase `total`), Hoymiles (`pv_ac`), Victron (`pv_dc`) und Trucki
+(`inverter_ac`) schreiben das Feld `online` (1/0). Es ist 0, wenn das Gerät sich offline meldet
+(z. B. Hoymiles nachts `available=0`) oder der MQTT-Stand älter als 2 Minuten ist. SmartShunt nutzt
+`available`. Läuft die App nicht (oder im Demo-Modus), erscheint alles offline. Ältere Daten von vor
+dieser Version haben noch kein `online`-Feld und erscheinen deshalb offline.
 
 ### Dashboards neu erzeugen
 

@@ -5,7 +5,7 @@ jeder Punkt hat die Tags ``source`` (Gerät) und ``domain`` (ac|dc|mixed).
 Im Demo-Modus werden keine Punkte erzeugt.
 """
 import math
-from datetime import date
+from datetime import date, datetime, timezone
 from typing import Any, Dict, List, Optional
 
 try:
@@ -19,13 +19,13 @@ from verlauf import local_day_bounds
 
 # Vertrag mit deploy/proxmox/grafana/*.json (Test prüft, dass Dashboards nur diese Felder abfragen).
 INFLUX_SCHEMA: Dict[str, Dict[str, Any]] = {
-    "pv_ac": {"tags": ["source", "domain"], "fields": ["power_w", "limit_pct", "peak_w"]},
+    "pv_ac": {"tags": ["source", "domain"], "fields": ["online", "power_w", "limit_pct", "peak_w"]},
     "pv_ac_module": {"tags": ["source", "domain", "channel"], "fields": ["power_w", "voltage_v", "current_a", "yield_day_kwh"]},
-    "pv_dc": {"tags": ["source", "domain", "mppt", "instance"], "fields": ["power_w", "pv_voltage_v", "battery_voltage_v", "yield_today_kwh", "peak_w", "state"]},
+    "pv_dc": {"tags": ["source", "domain", "mppt", "instance"], "fields": ["online", "power_w", "pv_voltage_v", "battery_voltage_v", "yield_today_kwh", "peak_w", "state"]},
     "battery_dc": {"tags": ["source", "domain", "instance", "status"], "fields": ["available", "voltage_v", "current_a", "power_w", "charge_w", "discharge_w", "soc_pct", "time_to_go_s", "consumed_ah"], "optional_fields": True},
     "battery_dc_counters": {"tags": ["source", "domain", "instance"], "fields": [], "optional_fields": True},
     "inverter_ac": {"tags": ["source", "domain"], "fields": ["online", "output_w", "ac_setpoint_w", "target_w", "min_power_w", "max_power_w", "zepc", "ac_output", "temperature_c", "vbat_v", "day_energy_kwh", "total_energy_kwh"]},
-    "grid": {"tags": ["source", "domain", "phase"], "fields": ["power_w", "import_w", "export_w", "voltage_v", "current_a", "pf"]},
+    "grid": {"tags": ["source", "domain", "phase"], "fields": ["online", "power_w", "import_w", "export_w", "voltage_v", "current_a", "pf"]},
     "house": {"tags": ["source", "domain"], "fields": ["power_w"]},
     "system": {"tags": ["source", "domain"], "fields": ["pv_total_w", "autarky_pct", "self_consumption_pct"]},
     "system_alarms": {"tags": ["source", "domain"], "fields": ["total", "critical", "warning", "level"]},
@@ -49,6 +49,23 @@ def _num(value: Any) -> Optional[float]:
 
 def _flag(value: Any) -> int:
     return 1 if value else 0
+
+
+STALE_AFTER_S = 120
+
+
+def _online(device: Dict[str, Any]) -> int:
+    """1 = Gerät meldet sich online und der MQTT-Stand ist jünger als STALE_AFTER_S (HTTP-Abruf ohne `_ts` gilt als aktuell)."""
+    if device.get("online") is False:
+        return 0
+    ts = device.get("_ts")
+    if not ts:
+        return 1
+    try:
+        age = (datetime.now(timezone.utc) - datetime.fromisoformat(str(ts))).total_seconds()
+    except ValueError:
+        return 1
+    return _flag(age <= STALE_AFTER_S)
 
 
 def _point(measurement: str, source: str, domain: str, fields: Dict[str, Any], tags: Optional[Dict[str, Any]] = None) -> Optional["Point"]:
@@ -84,7 +101,7 @@ def _pts_pv_ac(ahoy: Dict[str, Any]) -> List["Point"]:
     if ahoy.get("total_power") is None:
         return []
     pts = [_point("pv_ac", "hoymiles", "ac", {
-        "power_w": ahoy.get("total_power"), "limit_pct": ahoy.get("limit_percent"),
+        "online": _online(ahoy), "power_w": ahoy.get("total_power"), "limit_pct": ahoy.get("limit_percent"),
         "peak_w": ahoy.get("max_power_w") or PV_PEAK_W["hoymiles"],
     })]
     pts += [_point("pv_ac_module", "hoymiles", "dc", {
@@ -99,6 +116,7 @@ def _pts_pv_dc(victron: Dict[str, Any]) -> List["Point"]:
     for index, mppt in enumerate(victron.get("mppts") or []):
         name = f"mppt{index + 1}"
         fields = {
+            "online": _online({**mppt, "online": victron.get("online")}),
             "power_w": mppt.get("pv_power"), "pv_voltage_v": mppt.get("pv_voltage"),
             "battery_voltage_v": mppt.get("battery_voltage"), "yield_today_kwh": mppt.get("yield_today"),
             "peak_w": PV_PEAK_W.get(name),
@@ -147,7 +165,7 @@ def _pts_grid(shelly: Dict[str, Any]) -> List["Point"]:
     total = _num(shelly.get("total_power"))
     if total is not None:
         pts.append(_point("grid", "shelly", "ac", {
-            "power_w": total, "import_w": round(max(0.0, total), 1), "export_w": round(max(0.0, -total), 1),
+            "online": _online(shelly), "power_w": total, "import_w": round(max(0.0, total), 1), "export_w": round(max(0.0, -total), 1),
         }, {"phase": "total"}))
     return pts
 

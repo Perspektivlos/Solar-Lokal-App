@@ -167,6 +167,7 @@ def fetch_shelly_from_mqtt() -> Optional[Dict[str, Any]]:
         return None
     return {
         "online": s.get("online", True),
+        "_ts": s.get("_ts"),
         "total_power": round(s["total_power"], 1),
         "phases": [
             {"phase": p["phase"],
@@ -218,6 +219,7 @@ def fetch_ahoy_from_mqtt() -> Optional[Dict[str, Any]]:
         })
     return {
         "online": available > 0,
+        "_ts": _mqtt_data["ahoy"].get("_ts"),
         "total_power": round(p_ac, 1),
         "max_power_w": round(max_power_w, 1) if max_power_w > 0 else None,
         "limit_percent": round(float(limit or 100)),
@@ -353,6 +355,7 @@ def fetch_victron_from_mqtt(cfg_victron: Dict[str, Any]) -> Optional[Dict[str, A
             "battery_voltage": round(float(st.get("Dc/0/Voltage", 0) or 0), 2),
             "yield_today": round(float(st.get("History/Daily/0/Yield", 0) or 0), 3),
             "state": state_name,
+            "_ts": st.get("_ts"),
         })
     if not any_data:
         return None

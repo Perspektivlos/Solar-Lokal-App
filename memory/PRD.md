@@ -68,7 +68,8 @@ Lokaler Mosquitto MQTT Broker & InfluxDB Daten-Integration.
 - Handy-Feinschliff Verlauf umgesetzt (Kopfzeile, Diagramme, Bilanz-Karten im Vergleich, skalierte Druckansicht); `useIsMobile` in `hooks/use-mobile.js`.
 - v1.6.1: Demo-Badge in der Kopfzeile, Fußleiste neu angeordnet, Uhr rechts im Dashboard; Tageswerte dauerhaft in `energy_days`.
 - 30.11.2026: Nutzer bestätigt – beide Grafana-Dashboard-Importe (solar-influxdb-dashboard, solar-devices-dashboard) funktionieren einwandfrei.
-- Nächste Phasen nur nach Freigabe: Phase 2 Geräte im Grafana, Phase 3 Push-Alarme / PDF-Exporte.
+- Grafana Phase 2 umgesetzt: 7 Dashboards (Übersicht, Geräte-Detail, 5 Einzelgeräte) mit Online-Zeitleiste und Menü „Gerät wählen"; Import per `import_dashboards.py`.
+- Nächste Phasen nur nach Freigabe: Phase 3 Push-Alarme / PDF-Exporte; aus Phase 2 noch offen: SmartShunt-Protokoll-Export, Handbücher, Akku-Rechner.
 
 ## Weitere Dokumente
 - `CHANGELOG.md`: umgesetzte Arbeit mit Datum (fortlaufend)

@@ -465,9 +465,9 @@ def sec_trucki(y):
 
 # Schlüssel = Tag `source` in InfluxDB; Status-Abfrage je Gerät für die Zeitleiste online/offline
 DEVICES = [
-    ("shelly", "Shelly Pro 3EM", sec_shelly, q_status("grid", "power_w", TOTAL)),
-    ("hoymiles", "Hoymiles HM-1500", sec_hoymiles, q_status("pv_ac", "power_w")),
-    ("victron", "Victron MPPT", sec_victron, q_status("pv_dc", "power_w")),
+    ("shelly", "Shelly Pro 3EM", sec_shelly, q_status("grid", "online", TOTAL, flag=True)),
+    ("hoymiles", "Hoymiles HM-1500", sec_hoymiles, q_status("pv_ac", "online", flag=True)),
+    ("victron", "Victron MPPT", sec_victron, q_status("pv_dc", "online", flag=True)),
     ("smartshunt", "SmartShunt 290", sec_smartshunt, q_status("battery_dc", "available", flag=True)),
     ("trucki", "Trucki / SUN-2000", sec_trucki, q_status("inverter_ac", "online", flag=True)),
 ]
@@ -479,8 +479,8 @@ def sec_status(y, devices):
     h = 7 if len(devices) > 1 else 3
     refs = [chr(65 + i) for i in range(len(devices))]
     p.append(timeline("Geräte online / offline", (0, y, 24, h), [target(d[3], ref) for ref, d in zip(refs, devices)],
-                      "Shelly, Hoymiles, Victron: Daten im Zeitfenster vorhanden · SmartShunt: aktuelle Werte · Trucki: erreichbar. "
-                      "Läuft die App nicht (oder im Demo-Modus), erscheint alles offline.", ONLINE_MAP,
+                      "online = Gerät meldet sich und liefert frische Werte (MQTT-Stand jünger als 2 min) · SmartShunt: aktuelle Werte · "
+                      "Trucki: erreichbar. Läuft die App nicht (oder im Demo-Modus), erscheint alles offline.", ONLINE_MAP,
                       names=[(ref, d[1]) for ref, d in zip(refs, devices)]))
     return p, y + h
 

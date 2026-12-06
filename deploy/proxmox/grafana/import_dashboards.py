@@ -48,8 +48,9 @@ def datasource_uid():
 
 
 def main():
-    if not os.environ.get("GRAFANA_URL") or not (os.environ.get("GRAFANA_TOKEN") or os.environ.get("GRAFANA_USER")):
-        sys.exit(__doc__)
+    has_login = os.environ.get("GRAFANA_USER") and os.environ.get("GRAFANA_PASSWORD")
+    if not os.environ.get("GRAFANA_URL") or not (os.environ.get("GRAFANA_TOKEN") or has_login):
+        sys.exit(__doc__ + "\nFehlt: GRAFANA_URL und GRAFANA_TOKEN – oder GRAFANA_USER zusammen mit GRAFANA_PASSWORD.")
     try:
         ds = datasource_uid()
         print("Datenquelle:", ds)

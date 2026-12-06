@@ -119,7 +119,7 @@
       "id": 101,
       "type": "state-timeline",
       "title": "Geräte online / offline",
-      "description": "Shelly, Hoymiles, Victron: Daten im Zeitfenster vorhanden · SmartShunt: aktuelle Werte · Trucki: erreichbar. Läuft die App nicht (oder im Demo-Modus), erscheint alles offline.",
+      "description": "online = Gerät meldet sich und liefert frische Werte (MQTT-Stand jünger als 2 min) · SmartShunt: aktuelle Werte · Trucki: erreichbar. Läuft die App nicht (oder im Demo-Modus), erscheint alles offline.",
       "datasource": {
         "type": "influxdb",
         "uid": "${DS_INFLUXDB}"

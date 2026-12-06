@@ -66,7 +66,7 @@ def test_demo_mode_writes_nothing() -> None:
 def test_units_and_sources() -> None:
     pts = server._build_influx_points(_sample_payload())
     total = next(p for p in _by_name(pts, "grid") if p._tags["phase"] == "total")
-    assert total._fields == {"power_w": -500.0, "import_w": 0.0, "export_w": 500.0}
+    assert total._fields == {"online": 1.0, "power_w": -500.0, "import_w": 0.0, "export_w": 500.0}
     mppt = _by_name(pts, "pv_dc")
     assert [p._tags["mppt"] for p in mppt] == ["mppt1", "mppt2"]
     assert mppt[0]._fields["peak_w"] == 1700.0 and mppt[0]._fields["state"] == "Bulk"
@@ -198,3 +198,21 @@ def test_builder_output_matches_schema() -> None:
         assert set(point._tags) <= set(schema["tags"]), point._name
         if not schema.get("optional_fields"):
             assert set(point._fields) <= set(schema["fields"]), point._name
+
+
+def test_online_flag_marks_offline_and_stale_devices() -> None:
+    from datetime import datetime, timedelta, timezone
+    fresh = datetime.now(timezone.utc).isoformat()
+    stale = (datetime.now(timezone.utc) - timedelta(seconds=ip.STALE_AFTER_S + 30)).isoformat()
+    assert ip._online({"online": True, "_ts": fresh}) == 1
+    assert ip._online({"online": True, "_ts": stale}) == 0
+    assert ip._online({"online": False}) == 0
+    assert ip._online({"online": True}) == 1
+    payload = _sample_payload()
+    payload["ahoy"]["online"] = False
+    payload["shelly"]["_ts"] = stale
+    pts = server._build_influx_points(payload)
+    assert _by_name(pts, "pv_ac")[0]._fields["online"] == 0.0
+    total = [p for p in _by_name(pts, "grid") if p._tags.get("phase") == "total"][0]
+    assert total._fields["online"] == 0.0
+    assert all(p._fields["online"] == 1.0 for p in _by_name(pts, "pv_dc"))

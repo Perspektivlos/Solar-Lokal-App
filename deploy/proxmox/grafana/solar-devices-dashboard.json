@@ -125,7 +125,7 @@
       "id": 35,
       "type": "state-timeline",
       "title": "Geräte online / offline",
-      "description": "Shelly, Hoymiles, Victron: Daten im Zeitfenster vorhanden · SmartShunt: aktuelle Werte · Trucki: erreichbar. Läuft die App nicht (oder im Demo-Modus), erscheint alles offline.",
+      "description": "online = Gerät meldet sich und liefert frische Werte (MQTT-Stand jünger als 2 min) · SmartShunt: aktuelle Werte · Trucki: erreichbar. Läuft die App nicht (oder im Demo-Modus), erscheint alles offline.",
       "datasource": {
         "type": "influxdb",
         "uid": "${DS_INFLUXDB}"
@@ -261,7 +261,7 @@
             "type": "influxdb",
             "uid": "${DS_INFLUXDB}"
           },
-          "query": "from(bucket: \"solar\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"grid\" and (r._field == \"power_w\") and r.phase == \"total\")\n  |> group()\n  |> sort(columns: [\"_time\"])\n  |> aggregateWindow(every: v.windowPeriod, fn: count, createEmpty: true)\n  |> map(fn: (r) => ({_time: r._time, _value: if exists r._value and r._value > 0 then 1 else 0}))",
+          "query": "from(bucket: \"solar\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"grid\" and (r._field == \"online\") and r.phase == \"total\")\n  |> group()\n  |> sort(columns: [\"_time\"])\n  |> aggregateWindow(every: v.windowPeriod, fn: max, createEmpty: true)\n  |> map(fn: (r) => ({_time: r._time, _value: if exists r._value and r._value > 0.0 then 1 else 0}))",
           "refId": "A"
         },
         {
@@ -269,7 +269,7 @@
             "type": "influxdb",
             "uid": "${DS_INFLUXDB}"
           },
-          "query": "from(bucket: \"solar\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"pv_ac\" and (r._field == \"power_w\"))\n  |> group()\n  |> sort(columns: [\"_time\"])\n  |> aggregateWindow(every: v.windowPeriod, fn: count, createEmpty: true)\n  |> map(fn: (r) => ({_time: r._time, _value: if exists r._value and r._value > 0 then 1 else 0}))",
+          "query": "from(bucket: \"solar\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"pv_ac\" and (r._field == \"online\"))\n  |> group()\n  |> sort(columns: [\"_time\"])\n  |> aggregateWindow(every: v.windowPeriod, fn: max, createEmpty: true)\n  |> map(fn: (r) => ({_time: r._time, _value: if exists r._value and r._value > 0.0 then 1 else 0}))",
           "refId": "B"
         },
         {
@@ -277,7 +277,7 @@
             "type": "influxdb",
             "uid": "${DS_INFLUXDB}"
           },
-          "query": "from(bucket: \"solar\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"pv_dc\" and (r._field == \"power_w\"))\n  |> group()\n  |> sort(columns: [\"_time\"])\n  |> aggregateWindow(every: v.windowPeriod, fn: count, createEmpty: true)\n  |> map(fn: (r) => ({_time: r._time, _value: if exists r._value and r._value > 0 then 1 else 0}))",
+          "query": "from(bucket: \"solar\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"pv_dc\" and (r._field == \"online\"))\n  |> group()\n  |> sort(columns: [\"_time\"])\n  |> aggregateWindow(every: v.windowPeriod, fn: max, createEmpty: true)\n  |> map(fn: (r) => ({_time: r._time, _value: if exists r._value and r._value > 0.0 then 1 else 0}))",
           "refId": "C"
         },
         {

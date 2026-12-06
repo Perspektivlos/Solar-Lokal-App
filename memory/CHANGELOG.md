@@ -557,3 +557,11 @@
 - Neu `backend/energy_days.py` + Mongo-Sammlung `energy_days` (_id = UTC-Tag, measured): abgeschlossene Tage werden einmalig gespeichert und bleiben nach dem Löschen der Messpunkte erhalten; `/api/energy/balance` liest gespeicherte Tage + berechnet nur heute live; Monat = Summe der Tage. `retention_loop` sichert vor dem Löschen. Bereits angeschnittene Tage werden nicht nachgetragen (`safe_first_day`). Monatswerte nur in Grafana (Nutzerwahl).
 - Roadmap `energy-days` (done). Tests: test_energy_days.py, test_energy_days_api.py, tests/header_footer_v161_ui_regression.py; Testagent iteration_54: Backend 347/347, UI 109/109 + 87/87 + Runner 19/19.
 - Offen (minor): ein einmal als „ohne Messdauer" gespeicherter Tag wird nicht neu berechnet; test_smartshunt_probe_review unter Parallel-Last wackelig.
+
+## Grafana Phase 2 – Geräte-Dashboards (30.11.2026)
+- Nutzerwahl: alle 5 Geräte erweitern, oben Zeitleiste online/offline + Geräteauswahl; Grafana kann Abschnitte nicht per Variable ausblenden → „Eigenes Dashboard je Gerät".
+- `generate_dashboards.py`: Abschnitte je Gerät (sec_shelly/hoymiles/victron/smartshunt/trucki), Status-Zeitleiste (`q_status`), Auslastung (`q_util` = power_w/peak_w). Ausgabe jetzt 7 JSONs: Übersicht (unverändert), Geräte-Detail (alle), `solar-device-<gerät>-dashboard.json` (uid `solar-geraet-<gerät>`). Menü „Gerät wählen" (Dashboard-Link-Dropdown, Tag `solar-geraet`).
+- Neu `import_dashboards.py` (Grafana-HTTP-API, alle 7 auf einmal, Datenquelle automatisch). Anleitung Schritt 4 angepasst.
+- Online-Flag `online` (1/0) neu in Influx `grid` (total), `pv_ac`, `pv_dc`: 0 bei Offline-Meldung oder MQTT-Stand älter als 120 s (`influx_points._online`, `_ts` aus mqtt_client-Accessors).
+- Roadmap: `grafana-geraete` done, `influx-grafana-alignment` done (vom Nutzer an der Anlage bestätigt).
+- Tests: 395/395 grün (test_influx_points erweitert, test_grafana_device_dashboards_iter55 vom Testagenten). Flux nur statisch + lokal mit influxd geprüft; echte Anzeige in Nutzer-Grafana offen.
