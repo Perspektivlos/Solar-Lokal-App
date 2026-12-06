@@ -19,18 +19,18 @@ Die App selbst zeigt einzelne Kalendertage im Aufbewahrungszeitraum (Verlauf · 
 
 Jeder Punkt trägt die Tags `source` (Gerät) und `domain` (`ac` | `dc` | `mixed`).
 Feldnamen enthalten ihre Einheit als Suffix (`_w`, `_v`, `_a`, `_pct`, `_kwh`, `_c`, `_s`).
-Der Vertrag steht in `backend/influx_points.py` (`INFLUX_SCHEMA`); ein Test prüft, dass beide
+Der Vertrag steht in `backend/influx_points.py` (`INFLUX_SCHEMA`); ein Test prüft, dass alle
 Dashboards nur diese Measurements/Felder abfragen.
 
 | Measurement | Bereich | source · domain | Zusatz-Tags | Felder |
 |---|---|---|---|---|
-| `pv_ac` | PV-AC | hoymiles · ac | – | `power_w`, `limit_pct`, `peak_w` |
+| `pv_ac` | PV-AC | hoymiles · ac | – | `online`, `power_w`, `limit_pct`, `peak_w` |
 | `pv_ac_module` | PV-Module am Hoymiles | hoymiles · dc | `channel` | `power_w`, `voltage_v`, `current_a`, `yield_day_kwh` |
-| `pv_dc` | PV-DC (Victron MPPT) | victron · dc | `mppt`, `instance` | `power_w`, `pv_voltage_v`, `battery_voltage_v`, `yield_today_kwh`, `peak_w`, `state` |
+| `pv_dc` | PV-DC (Victron MPPT) | victron · dc | `mppt`, `instance` | `online`, `power_w`, `pv_voltage_v`, `battery_voltage_v`, `yield_today_kwh`, `peak_w`, `state` |
 | `battery_dc` | Batterie-DC | smartshunt · dc | `instance` (290), `status` | `available`, `voltage_v`, `current_a`, `power_w`, `charge_w`, `discharge_w`, `soc_pct`, `time_to_go_s`, `consumed_ah` + nur tatsächlich gemeldete Zusatzsensoren |
 | `battery_dc_counters` | SmartShunt-Gerätezähler | smartshunt · dc | `instance` | native Historie (nur gemeldete Zähler) |
 | `inverter_ac` | Wechselrichter-AC | trucki · ac | – | `online`, `output_w`, `ac_setpoint_w`, `target_w`, `min_power_w`, `max_power_w`, `zepc`, `ac_output`, `temperature_c`, `vbat_v`, `day_energy_kwh`, `total_energy_kwh` |
-| `grid` | Netz | shelly · ac | `phase` (`total`, L1–L3) | `power_w`, `import_w`, `export_w`, `voltage_v`, `current_a`, `pf` |
+| `grid` | Netz | shelly · ac | `phase` (`total`, L1–L3) | `online` (nur `total`), `power_w`, `import_w`, `export_w`, `voltage_v`, `current_a`, `pf` |
 | `house` | Haus | app · ac | – | `power_w` |
 | `system` | Kennzahlen momentan | app · mixed | – | `pv_total_w`, `autarky_pct`, `self_consumption_pct` |
 | `system_alarms` | Alarme | app · mixed | – | `total`, `critical`, `warning`, `level` |

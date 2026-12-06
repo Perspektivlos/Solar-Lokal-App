@@ -8,6 +8,8 @@ import math
 from datetime import date, datetime, timezone
 from typing import Any, Dict, List, Optional
 
+from mqtt_client import MQTT_STALE_S as STALE_AFTER_S
+
 try:
     from influxdb_client import Point, WritePrecision
 except Exception:  # pragma: no cover
@@ -49,9 +51,6 @@ def _num(value: Any) -> Optional[float]:
 
 def _flag(value: Any) -> int:
     return 1 if value else 0
-
-
-STALE_AFTER_S = 120
 
 
 def _online(device: Dict[str, Any]) -> int:

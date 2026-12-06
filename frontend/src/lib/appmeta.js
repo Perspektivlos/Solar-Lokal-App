@@ -3,8 +3,9 @@
  * Status je Punkt: "done" (Erledigt) · "wip" (In Arbeit) · "planned" (Geplant). */
 export const APP_NAME = "HauckLab · Solar'Projekt";
 export const APP_SYSTEM = ["Hoymiles HM-1500", "Victron 2x MPPT 1x Shunt", "48V LiFePO4", "Shelly Pro 3EM"];
-export const APP_VERSION = "1.6.1";
-export const APP_LAST_UPDATED = "2026-11-30";
+export const APP_VERSION = "1.6.2";
+// Stand = Build-Datum: craco.config.js setzt REACT_APP_BUILD_DATE bei jedem Build/Deploy (Fallback: letzter Pflegestand)
+export const APP_LAST_UPDATED = process.env.REACT_APP_BUILD_DATE || "2026-12-06";
 
 export const ROADMAP = [
   // --- Erledigt ---
@@ -46,6 +47,8 @@ export const ROADMAP = [
   { id: "energy-days", status: "done", date: "2026-11-30", title: "Tageswerte dauerhaft gespeichert (bleiben nach dem Löschen der Messpunkte)" },
   { id: "grafana-geraete", status: "done", date: "2026-11-30", title: "Grafana Phase 2: Geräte-Detail je Gerät mit Online-Zeitleiste und Menü „Gerät wählen“" },
   { id: "influx-grafana-alignment", status: "done", date: "2026-11-30", title: "InfluxDB-Messstruktur nach Bereich, Tagesbilanz und Grafana-Dashboards (an der Anlage bestätigt)" },
+  { id: "trucki-mqtt-casing", status: "done", date: "2026-12-06", title: "Trucki per MQTT in jeder Schreibweise (trucki/Trucki/TRUCKI), Typenschild aus MQTT, 60-s-Startschonfrist gegen Fehlalarme" },
+  { id: "stale-detection", status: "done", date: "2026-12-06", title: "Geräteausfall erkennen: MQTT-Werte älter als 2 min → HTTP-Prüfung, sonst offline + Alarm" },
   { id: "mqtt-grace-reconnect", status: "planned", date: "Verbesserung", title: "MQTT-Schonfrist begrenzen: bei häufigen Neuverbindungen (öfter als 1×/Minute) dürfen Verbindungsalarme nicht dauerhaft ausbleiben" },
   { id: "mqtt-callback-api", status: "planned", date: "Verbesserung", title: "MQTT-Bibliothek: veraltete Einstellung beim Verbindungsaufbau (CallbackAPIVersion) ausdrücklich setzen" },
   { id: "potential-improvements", status: "planned", date: "Fortlaufend", title: "Bestätigte potenzielle Verbesserungen priorisiert abarbeiten" },

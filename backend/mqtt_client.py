@@ -28,6 +28,8 @@ TRUCKI_TOPIC_PREFIX = "trucki"
 TRUCKI_TOPIC_VARIANTS = ("trucki", "Trucki", "TRUCKI")
 # Nach (Neu-)Verbindung kurz warten, bis alle Geräte ihre Werte gesendet haben (keine Start-Fehlalarme)
 STARTUP_GRACE_S = 60
+# Ältere MQTT-Werte gelten als veraltet → Live-Abfrage fällt auf HTTP zurück, sonst offline + Alarm
+MQTT_STALE_S = 120
 
 
 # ---------- Live data store ----------
@@ -163,6 +165,17 @@ def mqtt_starting() -> bool:
     return bool(since) and (datetime.now(timezone.utc) - since).total_seconds() < STARTUP_GRACE_S
 
 
+def _is_stale(ts_iso: Optional[str]) -> bool:
+    """MQTT-Stand älter als MQTT_STALE_S; ohne Zeitstempel (nie per Dispatch gesetzt) nicht veraltet."""
+    if not ts_iso:
+        return False
+    try:
+        age = (datetime.now(timezone.utc) - datetime.fromisoformat(str(ts_iso))).total_seconds()
+    except ValueError:
+        return False
+    return age > MQTT_STALE_S
+
+
 def _dispatch_mqtt_message(topic: str, payload: bytes) -> None:
     """Route an MQTT message to the right device-specific handler."""
     now_iso = datetime.now(timezone.utc).isoformat()
@@ -184,7 +197,7 @@ def _dispatch_mqtt_message(topic: str, payload: bytes) -> None:
 
 def fetch_shelly_from_mqtt() -> Optional[Dict[str, Any]]:
     s = _mqtt_data["shelly"]
-    if not s.get("phases"):
+    if not s.get("phases") or _is_stale(s.get("_ts")):
         return None
     return {
         "online": s.get("online", True),
@@ -204,7 +217,7 @@ def fetch_shelly_from_mqtt() -> Optional[Dict[str, Any]]:
 
 def fetch_ahoy_from_mqtt() -> Optional[Dict[str, Any]]:
     raw = _mqtt_data["ahoy"]["raw"]
-    if not raw:
+    if not raw or _is_stale(_mqtt_data["ahoy"].get("_ts")):
         return None
 
     # AhoyDTU veröffentlicht je Topic ein JSON-Objekt:
@@ -299,7 +312,7 @@ def _trucki_soc_from_voltage(vbat: float, discharge_w: float = 0.0) -> float:
 
 def fetch_trucki_from_mqtt() -> Optional[Dict[str, Any]]:
     raw = _mqtt_data["trucki"]["raw"]
-    if not raw:
+    if not raw or _is_stale(_mqtt_data["trucki"].get("_ts")):
         return None
     # Only consider live values, filter overrides (settings)
     live = {k: v for k, v in raw.items() if "OVR" not in k}
@@ -353,7 +366,7 @@ def fetch_victron_from_mqtt(cfg_victron: Dict[str, Any]) -> Optional[Dict[str, A
     any_data = False
     for inst in instances:
         st = _mqtt_data["victron"]["instances"].get(int(inst), {})
-        if not st:
+        if not st or _is_stale(st.get("_ts")):
             mppts.append({
                 "id": int(inst), "name": f"MPPT 150/35 [{inst}]",
                 "pv_power": 0, "pv_voltage": 0, "battery_voltage": 0,

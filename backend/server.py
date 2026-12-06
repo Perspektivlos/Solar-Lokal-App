@@ -64,6 +64,11 @@ db = client[os.environ['DB_NAME']]
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     # startup
     await get_config()
+    # einmalig: Akku-Rechner 6 × 51,2 V (1S6P) → 25,6-V-Module = 2S3P (Nutzerangabe 06.12.2026)
+    await db.config.update_one(
+        {"_id": "main", "display.battery_calc.v": 51.2, "display.battery_calc.count": 6, "display.battery_calc.fix_v": {"$exists": False}},
+        {"$set": {"display.battery_calc.v": 25.6, "display.battery_calc.fix_v": 1}},
+    )
     # einmalig: alter Standard 30 Tage → 21 Tage (Nutzerwunsch 30.11.2026); bewusst gesetzte Werte bleiben
     await db.config.update_one(
         {"_id": "main", "retention.days": 30, "retention.default_v": {"$exists": False}},

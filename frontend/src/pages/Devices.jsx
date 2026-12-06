@@ -47,7 +47,7 @@ function BatteryCalc({ calc, usable, onChange }) {
           <label className={lbl}>Modul (V)</label>
           <select value={c.v || ""} onChange={(e) => set({ v: Number(e.target.value) })} className={`${inp} bg-transparent`} data-testid="calc-module-v">
             <option value="">wählen</option>
-            {MODULE_V.map((v) => <option key={v} value={v}>{de(v)} V</option>)}
+            {MODULE_V.map((v) => <option key={v} value={v}>{de(v)} V · {Math.round(v / 3.2)}S</option>)}
           </select>
         </div>
         <div>
@@ -62,6 +62,9 @@ function BatteryCalc({ calc, usable, onChange }) {
           <label className={lbl}>Nutzbar (%)</label>
           <input type="number" min="1" max="100" value={c.pct} onChange={(e) => set({ pct: num(e) })} className={inp} data-testid="calc-usable-pct" />
         </div>
+      </div>
+      <div className="mt-2 font-mono text-[10px] text-white/40" data-testid="calc-hint">
+        Modul (V) = Spannung eines einzelnen Moduls, nicht der Anlage. Beispiel: 6 × 25,6 V an 48 V → 2S3P.
       </div>
       <div className="mt-3 font-mono text-[11px] text-white/60" data-testid="calc-result">
         {!ok ? (c.v > 0 ? "Bitte Ah, Anzahl und Nutzbar (%) ausfüllen." : "Modulspannung wählen – die nutzbaren kWh werden automatisch übernommen.") : (
