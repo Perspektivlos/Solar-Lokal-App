@@ -4,7 +4,7 @@
 export const APP_NAME = "HauckLab · Solar'Projekt";
 export const APP_SYSTEM = ["Hoymiles HM-1500", "Victron 2x MPPT 1x Shunt", "48V LiFePO4", "Shelly Pro 3EM"];
 export const APP_VERSION = "1.6.1";
-export const APP_LAST_UPDATED = "2026-11-30";
+export const APP_LAST_UPDATED = "2026-12-06";
 
 export const ROADMAP = [
   // --- Erledigt ---
@@ -46,6 +46,7 @@ export const ROADMAP = [
   { id: "energy-days", status: "done", date: "2026-11-30", title: "Tageswerte dauerhaft gespeichert (bleiben nach dem Löschen der Messpunkte)" },
   { id: "grafana-geraete", status: "done", date: "2026-11-30", title: "Grafana Phase 2: Geräte-Detail je Gerät mit Online-Zeitleiste und Menü „Gerät wählen“" },
   { id: "influx-grafana-alignment", status: "done", date: "2026-11-30", title: "InfluxDB-Messstruktur nach Bereich, Tagesbilanz und Grafana-Dashboards (an der Anlage bestätigt)" },
+  { id: "trucki-prefix-grace", status: "done", date: "2026-12-06", title: "Trucki-MQTT in jeder Schreibweise + 60-s-Start-Schonfrist gegen Fehlalarme" },
   { id: "potential-improvements", status: "planned", date: "Fortlaufend", title: "Bestätigte potenzielle Verbesserungen priorisiert abarbeiten" },
 ];
 

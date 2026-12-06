@@ -46,7 +46,10 @@ const ADDED_INFO = {
   "smartshunt-phase2": { icon: BatteryCharging, desc: "SmartShunt IP65 300A als maßgebliche DC-Batteriequelle; Trucki/SUN bleibt strikt getrennte AC-Regelquelle." },
   "smartshunt-influx": { icon: Database, desc: "Influx-Measurement battery_dc (SmartShunt) mit Instanz, Status, V/A/W/SoC, Zusatzsensoren und nativen Gerätezählern." },
   "verlauf-tageswahl": { icon: CalendarClock, desc: "Verlauf mit Kalendertag, Vergleich (Vortag, Vorwoche, frei), Spitzentag des Monats und heller A4-Druckansicht." },
-  "influx-grafana-alignment": { icon: Database, desc: "InfluxDB nach Bereich (PV-AC/DC, Batterie-DC, Wechselrichter-AC, Netz, Haus) plus Tagesbilanz; zwei Grafana-Dashboards für Langzeit und Geräte." },
+  "influx-grafana-alignment": { icon: Database, desc: "InfluxDB nach Bereich (PV-AC/DC, Batterie-DC, Wechselrichter-AC, Netz, Haus) plus Tagesbilanz; Grafana-Dashboards für Langzeit und Geräte." },
+  "energy-days": { icon: Database, desc: "Abgeschlossene Tage dauerhaft in energy_days gespeichert – bleiben nach dem Löschen der Messpunkte erhalten." },
+  "grafana-geraete": { icon: LineChart, desc: "Sieben Grafana-Dashboards: Übersicht, Geräte-Detail und je eines pro Gerät mit Online-Zeitleiste und Menü „Gerät wählen“." },
+  "trucki-prefix-grace": { icon: Wrench, desc: "Trucki-Topics in jeder Schreibweise (trucki/Trucki/TRUCKI) und 60 s Start-Schonfrist gegen SmartShunt-Fehlalarme." },
 };
 
 const fmtDate = (d) => {

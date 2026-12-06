@@ -5,11 +5,17 @@
 - ~~Veraltete UI-Regressionsskripte anpassen~~ erledigt 30.11.2026
 - ~~Handy-Feinschliff Verlauf (Kopfzeile, Diagramme, Bilanz-Karten, Druck)~~ erledigt 30.11.2026
 - Offen (optional): Handy-Feinschliff Kalender/Tageswahl-Leiste; glattere Y-Achsenschritte im Netz-Kanal; `mobile_polish_ui_regression.py` in den Runner aufnehmen
-- Grafana-Dashboards an echter Grafana (192.168.0.202) importieren und mit Anlagendaten prüfen
+- ~~Grafana Übersicht + Geräte-Detail an echter Grafana importieren~~ vom Nutzer bestätigt 30.11.2026
+- Die 5 neuen Geräte-Dashboards (Grafana Phase 2) an echter Grafana (192.168.0.202) importieren und mit Anlagendaten prüfen
+- Trucki-Fix (PR #86, 06.12.2026) an der Anlage abnehmen: Trucki online unter `trucki/…`, Steuerung nur ohne Readonly
 
 ## P1
-- `/api/verlauf/days` als eine Aggregation statt Zählung je Tag
-- Verlauf/Grafana Phase 2 (nur nach neuer Freigabe): Geräte-Dashboard erweitern, SmartShunt-Protokoll-Export, Handbücher, Akku-Rechner
+- ~~`/api/verlauf/days` als eine Aggregation statt Zählung je Tag~~ erledigt 30.11.2026
+- ~~Grafana Phase 2: Geräte-Dashboards~~ erledigt 30.11.2026 (7 Dashboards, `import_dashboards.py`)
+- Veraltete Werte in der App als offline zeigen (> 2 min ohne frische Werte), auch für Trucki-MQTT
+- Schonfrist nicht bei jedem schnellen Reconnect neu starten; paho `CallbackAPIVersion` explizit setzen
+- SmartShunt-Restlaufzeit beim Laden als „leer“ statt letztem Wert; Grafana-Link je Gerätekarte
+- Aus Phase 2 offen (nur nach Freigabe): SmartShunt-Protokoll-Export, Handbücher, Akku-Rechner
 
 ## Backlog / Roadmap (evolutionär, kein Rewrite)
 - [x] **Phase A**: UI-Warnungen / Status-Alarme (feste Schwellwerte) – FERTIG 07.06.2026

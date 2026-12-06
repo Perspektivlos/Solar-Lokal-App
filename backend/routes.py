@@ -171,6 +171,7 @@ DEFAULT_ROADMAP = [
     {"id": "energy-days", "status": "done", "date": "2026-11-30", "title": "Tageswerte dauerhaft gespeichert (bleiben nach dem Löschen der Messpunkte)"},
     {"id": "grafana-geraete", "status": "done", "date": "2026-11-30", "title": "Grafana Phase 2: Geräte-Detail je Gerät mit Online-Zeitleiste und Menü „Gerät wählen“"},
     {"id": "influx-grafana-alignment", "status": "done", "date": "2026-11-30", "title": "InfluxDB-Messstruktur nach Bereich, Tagesbilanz und Grafana-Dashboards (an der Anlage bestätigt)"},
+    {"id": "trucki-prefix-grace", "status": "done", "date": "2026-12-06", "title": "Trucki-MQTT in jeder Schreibweise + 60-s-Start-Schonfrist gegen Fehlalarme"},
     {"id": "potential-improvements", "status": "planned", "date": "Fortlaufend", "title": "Bestätigte potenzielle Verbesserungen priorisiert abarbeiten"},
 ]
 

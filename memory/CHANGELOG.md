@@ -572,3 +572,8 @@
 - SmartShunt-Alarm „Geräteidentität stimmt nicht vollständig überein" trat nur beim Start auf (Identitäts-Topics kommen verzögert). Fix: 60-s-Schonfrist nach MQTT-Setup/(Neu-)Verbindung (`mqtt_starting()`): SmartShunt zeigt „Start: warte auf SmartShunt-Daten", Verbindungsalarme (unreachable, mqtt-down, inverter-no-data) werden unterdrückt; Schwellwert-Alarme bleiben aktiv.
 - Tests: 400/400 + test_startup_grace.py + test_trucki_grace_iter56.py; E2E mit lokalem amqtt-Broker (tests/e2e_trucki_broker_iter56.py) PASS.
 - Offen (minor): Trucki-MQTT ohne Staleness-Check; Schonfrist startet bei jedem Reconnect neu; paho CallbackAPIVersion implizit.
+
+## Doku-Abgleich nach PR #86 (06.12.2026)
+- README, PROJEKT.md, `deploy/proxmox/README.md`, Grafana-Setup, Doku-/Berichtseite und Projektnotizen an den Code-Stand angepasst: Trucki-Topics in jeder Schreibweise + Readonly-Hinweis, 60-s-Start-Schonfrist, 7 Grafana-Dashboards + `import_dashboards.py`, Online-Flag in InfluxDB, AC-Ausgang nur aus `ACDISPLAY`.
+- Korrigiert: InfluxDB-Org `home` (statt „Solar Lokal“), Grafana-IP 192.168.0.202 (statt .91), echte Repo-URL statt Platzhalter, `yarn start` statt `yarn dev`, `frontend/package.json` auf 1.6.1, Stand 2026-12-06, Roadmap-Eintrag `trucki-prefix-grace`.
+- Nur Text/Metadaten; keine Logikänderung.

@@ -50,7 +50,8 @@ Das Backend fragt die Geräte im lokalen Netzwerk via MQTT (über einen zentrale
     *   **Kanalgenaues Parsing**: Die App parst die JSON-Payloads je Solarmodul-Kanal (`HM1500/ch1` bis `HM1500/ch4`) für DC-Leistung, Spannung und Stromstärke, anstatt nur den aggregierten Kanal 0 anzuzeigen.
     *   Wirkleistungslimit-Rücklesung direkt aus dem Topic `ack_pwr_limit`.
 *   **Trucki2Shelly Gateway**:
-    *   **Topic-Präfix `TRUCKI/`**: Der T2SG-Gerätename ist `trucki`; laut Handbuch werden die Topics immer großgeschrieben. Die App abonniert daher `TRUCKI/#` und sendet Steuerbefehle an `TRUCKI/ACSETPOINTOVR`, `TRUCKI/ZEPCOVR`, `TRUCKI/REBOOTOVR`, `TRUCKI/MAXPOWEROVR`, `TRUCKI/MINPOWEROVR` und `TRUCKI/TARGETOVR`. MQTT unterscheidet Groß- und Kleinschreibung: `Trucki/…` wird weder empfangen noch gesendet. Das Präfix steht zentral in `TRUCKI_TOPIC_PREFIX` (`backend/mqtt_client.py`).
+    *   **Topic-Präfix in jeder Schreibweise**: Die Anlage sendet unter `trucki/…` (Kleinschreibung, Stand 12/2026), ältere Firmware unter `Trucki/…` oder `TRUCKI/…`. Weil MQTT Groß- und Kleinschreibung unterscheidet, abonniert die App alle drei Varianten (`TRUCKI_TOPIC_VARIANTS` in `backend/mqtt_client.py`) und merkt sich die empfangene Schreibweise. Steuerbefehle (`<präfix>/ACSETPOINTOVR`, `ZEPCOVR`, `REBOOTOVR`, `MAXPOWEROVR`, `MINPOWEROVR`, `TARGETOVR`) gehen über `trucki_prefix()` in genau dieser Schreibweise raus.
+    *   **Readonly beachten**: Ist im Trucki unter MQTT „Readonly" aktiv, kommen Messwerte an, Steuerbefehle (Sollwert, ZEPC, Neustart) werden aber nicht ausgeführt.
     *   **AC-Ausgang**: Wird ausschließlich aus `TRUCKI/ACDISPLAY` als tatsächlicher Wechselrichter-Ausgang übernommen. `TRUCKI/ACSETPOINT` bleibt ein Sollwert und wird nicht als gemessener AC-Ausgang ausgegeben. Fehlt `ACDISPLAY` oder ist Trucki offline, erscheint der AC-Ausgang als nicht verfügbar; SmartShunt-DC- oder alte Trucki-Batteriewerte werden nicht als Ersatz verwendet.
     *   **Lastkompensation**: Dynamische Schätzung des Ladezustands (SoC) aus der Batteriespannung ($16\text{S } \text{LiFePO}_4$ Kurve), korrigiert um den Spannungsabfall unter Last (Batteriestromstärke).
 *   **Victron SmartSolar MPPTs (VenusOS Large)**:
@@ -67,6 +68,8 @@ Das Backend fragt die Geräte im lokalen Netzwerk via MQTT (über einen zentrale
 *   **Tagesbilanz für Batterie und Energiequellen**:
     *   Zeigt messwertintegrierte Lade-/Entladeenergie, PV-Direktverbrauch, Netzbezug und getrennte PV-/Akku-Exportanteile.
     *   Das Tagesverhältnis Entladung/Ladung ist ausdrücklich **kein Round-Trip-Wirkungsgrad**, weil Entladung aus Energie vorheriger Tage stammen kann.
+*   **Start-Schonfrist (60 s)**:
+    *   Nach dem Start oder einer MQTT-Neuverbindung unterdrückt die App 60 Sekunden lang Verbindungsalarme (`STARTUP_GRACE_S`, `mqtt_starting()`), weil SmartShunt-Identitäts-Topics verzögert eintreffen. Der SmartShunt zeigt in dieser Zeit „Start: warte auf SmartShunt-Daten"; Spannungs- und SoC-Alarme bleiben aktiv.
 *   **Diagnose-Zentrale (Self-Tests & Raw Data)**:
     *   **Automatisierter Selbsttest**: Prüft auf Knopfdruck die Erreichbarkeit und Integrität des Backends, der MongoDB-Datenbank, des Hintergrund-Pollers, des MQTT-Brokers sowie aller 4 Energiekomponenten.
     *   **Rohdaten-Tabellen**: Direkte Einsicht in die zuletzt empfangenen JSON-Payloads und MQTT-Rohdaten aller Hardwaregeräte zur schnellen Fehlerdiagnose.
@@ -84,6 +87,7 @@ Woche, Monat, Jahr und Vorjahresvergleich laufen ausschließlich über Grafana (
 ### Messstruktur nach Bereich (`backend/influx_points.py`, `INFLUX_SCHEMA`)
 Jeder Punkt hat die Tags `source` und `domain` (`ac`/`dc`/`mixed`); Felder tragen die Einheit im Namen.
 -   `pv_ac` (Hoymiles AC), `pv_ac_module` (CH1–CH4), `pv_dc` (Victron MPPT je Instanz)
+-   Online-Flag `online` (1/0) in `grid` (total), `pv_ac`, `pv_dc` und `inverter_ac`: 0 bei Offline-Meldung oder wenn der MQTT-Stand älter als 120 s ist
 -   `battery_dc` (nur SmartShunt 290: V/A/W/SoC/Restlaufzeit), `battery_dc_counters` (native Gerätezähler)
 -   `inverter_ac` (nur Trucki/SUN AC; offline = Lücke, kein Ersatz aus DC)
 -   `grid` (Shelly je Phase und gesamt), `house`, `system` (Autarkie/Eigenverbrauch momentan), `system_alarms`
@@ -91,11 +95,18 @@ Jeder Punkt hat die Tags `source` und `domain` (`ac`/`dc`/`mixed`); Felder trage
 
 Der **Demo-Modus schreibt nichts** in InfluxDB. Ältere Measurements bleiben im Bucket erhalten, werden aber nicht mehr abgefragt.
 
-### Zwei Grafana-Dashboards (`deploy/proxmox/grafana/`)
+### Sieben Grafana-Dashboards (`deploy/proxmox/grafana/`)
 1.  **Übersicht & Langzeit (`solar-influxdb-dashboard.json`)**: Live-Kacheln (24 h), Tageswerte, Wochen-, Monats- und Jahressummen, Autarkie/Eigenverbrauch, spezifischer Ertrag, Batterie DC & SUN AC, Vollzyklen, Jahr gegen Vorjahr, stärkste/schwächste Tage.
-2.  **Geräte-Detail (`solar-devices-dashboard.json`)**: Shelly je Phase, Hoymiles je Kanal, Victron je MPPT, Trucki/SUN mit SoC aus dem SmartShunt.
+2.  **Geräte-Detail (`solar-devices-dashboard.json`)**: alle Geräte mit Online/Offline-Zeitleiste oben.
+3.  **Ein Dashboard je Gerät** (`solar-device-<gerät>-dashboard.json`, UID `solar-geraet-<gerät>`): Shelly (Strom/PF je Phase, Bezug/Einspeisung), Hoymiles (Spannung/Strom/Tagesertrag je Kanal, Auslastung), Victron (Ladephase, Batteriespannung, Auslastung, Tagesertrag je MPPT), SmartShunt (V/A, Laden/Entladen, SoC, Restlaufzeit, entnommene Ah) und Trucki/SUN (Soll gegen Ist mit min/max, Status, Tages-/Gesamtenergie).
 
-Beide werden aus `generate_dashboards.py` erzeugt. Einrichtung: `deploy/proxmox/grafana/INFLUXDB-GRAFANA-SETUP.md`.
+Über das Menü **„Gerät wählen ▾"** wechselt man zwischen den Geräte-Dashboards, der Zeitraum bleibt erhalten. Alle Dashboards werden aus `generate_dashboards.py` erzeugt und lassen sich mit `import_dashboards.py` auf einmal importieren:
+
+```bash
+GRAFANA_URL=http://192.168.0.202:3000 GRAFANA_TOKEN=… python3 deploy/proxmox/grafana/import_dashboards.py
+```
+
+Einrichtung: [`deploy/proxmox/grafana/INFLUXDB-GRAFANA-SETUP.md`](deploy/proxmox/grafana/INFLUXDB-GRAFANA-SETUP.md).
 
 ---
 
@@ -130,11 +141,11 @@ Das Projekt liefert automatisierte Skripte im Verzeichnis `deploy/proxmox/`, um 
     pct exec 220 -- bash -lc 'cd /opt && mkdir -p solar-dashboard && tar xzf solar-dashboard.tar.gz -C solar-dashboard && rm solar-dashboard.tar.gz'
     pct exec 220 -- bash -lc '/opt/solar-dashboard/deploy/proxmox/build-app.sh'
     ```
-    Die App ist nun im lokalen Netzwerk unter der konfigurierten Container-IP erreichbar (Standard: `http://192.168.0.220/`).
+    Die App ist nun im lokalen Netzwerk unter der konfigurierten Container-IP erreichbar. Die Skripte verwenden standardmäßig CT 220 mit DHCP (`CT_ID`/`CT_IP` änderbar); die Produktivinstanz läuft als CT 225 unter `http://192.168.0.222/`.
 
 ### InfluxDB & Grafana Setup
--   Führen Sie das Skript `pve-create-influxdb-lxc.sh` auf dem Proxmox-Host aus, um InfluxDB 2.7 in einem separaten LXC-Container mit der Organisation `Solar Lokal` und dem Bucket `solar` zu installieren.
--   Importieren Sie die Dashboards aus `deploy/proxmox/grafana/` in Ihr bestehendes Grafana. Detaillierte Schritte finden Sie im Setup-Guide: **[`INFLUXDB-GRAFANA-SETUP.md`](deploy/proxmox/grafana/INFLUXDB-GRAFANA-SETUP.md)**.
+-   Führen Sie das Skript `pve-create-influxdb-lxc.sh` auf dem Proxmox-Host aus, um InfluxDB 2.7 in einem separaten LXC-Container mit der Organisation `home` und dem Bucket `solar` (per `INFLUX_ORG`/`INFLUX_BUCKET` änderbar) zu installieren.
+-   Importieren Sie die sieben Dashboards aus `deploy/proxmox/grafana/` in Ihr bestehendes Grafana (von Hand oder per `import_dashboards.py`). Detaillierte Schritte finden Sie im Setup-Guide: **[`INFLUXDB-GRAFANA-SETUP.md`](deploy/proxmox/grafana/INFLUXDB-GRAFANA-SETUP.md)**.
 
 ---
 
@@ -150,6 +161,7 @@ Das Projekt liefert automatisierte Skripte im Verzeichnis `deploy/proxmox/`, um 
     ```bash
     MONGO_URL=mongodb://localhost DB_NAME=test PYTHONPATH=. python -m pytest tests/
     ```
+    Ohne MongoDB startet das Backend lokal per `python run_local.py` mit In-Memory-Datenbank, siehe [`LOCAL_DEV.md`](LOCAL_DEV.md).
 3.  Browser-Prüfskripte (`tests/*.py`, alle mit `async run(page)`) gesammelt gegen die laufende App ausführen:
     ```bash
     pip install playwright python-dotenv && python -m playwright install --with-deps chromium
@@ -164,9 +176,9 @@ Das Projekt liefert automatisierte Skripte im Verzeichnis `deploy/proxmox/`, um 
     cd frontend
     yarn install
     ```
-2.  Entwicklungsserver starten:
+2.  Entwicklungsserver starten (CRA/craco):
     ```bash
-    yarn dev
+    yarn start
     ```
 3.  Produktions-Build manuell erstellen:
     ```bash
@@ -204,7 +216,9 @@ Das Projekt liefert automatisierte Skripte im Verzeichnis `deploy/proxmox/`, um 
 
 ### Geplante Zukunftsaufgaben
 - Hersteller-Handbücher für Hoymiles/AhoyDTU, Victron SmartSolar/Venus OS/SmartShunt, Shelly Pro 3EM und Trucki/SUN passend zu den Gerätebereichen hinterlegen.
-- InfluxDB-Datenmodell, Einheiten und Grafana-Dashboards neu abstimmen, vollständig provisionieren und mit realen Abfragen funktionsfertig prüfen.
+- Die sieben Grafana-Dashboards in der echten Grafana (192.168.0.202) importieren und mit Anlagendaten prüfen; bestätigt sind bisher Übersicht und Geräte-Detail (30.11.2026).
+- Trucki-Fix vom 06.12.2026 an der Anlage abnehmen: Trucki online, Werte unter `trucki/…`, Steuerbefehle nur bei ausgeschaltetem Readonly.
+- Offene Kleinpunkte: Trucki-MQTT ohne Veraltet-Erkennung, Schonfrist startet bei jedem Reconnect neu, veraltete Werte in der App-Übersicht noch nicht als offline erkannt.
 - Bestätigte potenzielle Verbesserungen fortlaufend priorisieren, per Preview umsetzen und nach Freigabe dokumentieren.
 
 ---
@@ -240,4 +254,4 @@ Im Demo-Modus sind SmartShunt-Telemetrie und -Verlauf **MOCKED**. Für den lokal
 
 Copyright (c) 2026 T. Hauck (GitHub: [Perspektivlos](https://github.com/Perspektivlos)), Organisation: **THCoding**.
 
-Dieses Projekt ist aktuell privat und nicht zur freien Wiederverwendung lizenziert. Details entnehmen Sie bitte `COPYRIGHT.md` oder kontaktieren Sie uns über [THCentral.de](https://THCentral.de).
+Der Quellcode ist öffentlich einsehbar, aber nicht zur freien Wiederverwendung lizenziert. Details entnehmen Sie bitte `COPYRIGHT.md` oder kontaktieren Sie uns über [THCentral.de](https://THCentral.de).

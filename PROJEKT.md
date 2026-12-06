@@ -35,7 +35,7 @@ ohne Cloud-Anbindung.
 | PV in die Batterie (DC) | 2× Victron SmartSolar MPPT 150/35 | Laden die Batterie direkt auf der Gleichstromseite | Venus OS, MQTT `N/<Portal-ID>/solarcharger/<Instanz>/…` |
 | Batteriemessung | Victron SmartShunt IP65 300 A | Einzige Quelle für Batterie-V/A/W/SoC (Phase 2) | Venus OS, MQTT `N/<Portal-ID>/battery/290/#` (nur lesen) |
 | Speicher | 6× Power Queen 25,6 V / 100 Ah, verschaltet als **2S3P** | Zusammen 51,2 V, 300 Ah, **15,36 kWh** | – |
-| Entladeregelung | Trucki2Shelly Gateway (T2SG) | Gibt Batteriestrom geregelt ins Hausnetz ab (ZEPC-Regelung auf Nulleinspeisung) | MQTT **`TRUCKI/#`** |
+| Entladeregelung | Trucki2Shelly Gateway (T2SG) | Gibt Batteriestrom geregelt ins Hausnetz ab (ZEPC-Regelung auf Nulleinspeisung) | MQTT **`trucki/#`** (jede Schreibweise) |
 | Wechselrichter Batterie → AC | Lumentree SUN-2000G2-H | Batterieentladung ins Hausnetz | über T2SG |
 
 ---
@@ -56,7 +56,7 @@ Haus = PV_AC (Hoymiles) + Entladung (SUN/Trucki) + Netz (Shelly, + Bezug / − E
 ```
 
 - Die Ladeleistung der MPPTs zählt **nie** als Hausverbrauch, sonst würde sie doppelt gerechnet.
-- Die Trucki-Entladung kommt aus `ACDISPLAY`, Fallback ist `ACSETPOINT`. `METER` ist ein eigenes Zählersignal.
+- Der Trucki/SUN-AC-Ausgang kommt ausschließlich aus `ACDISPLAY`; `ACSETPOINT` ist nur der Sollwert. `METER` ist ein eigenes Zählersignal.
 - **Phase 2:** Batteriewerte kommen vom SmartShunt (DC-Seite), AC-Ausgang und ZEPC kommen von Trucki/SUN (AC-Seite).
   Fehlen SmartShunt-Werte, bleibt eine Lücke. Sie wird weder mit Trucki-Schätzwerten noch mit Null gefüllt.
 - Jede Quelle hat ihren eigenen Live-Status. Demo-Werte gibt es nur für die Quelle, die gerade ausgefallen ist.
@@ -70,7 +70,7 @@ Haus = PV_AC (Hoymiles) + Entladung (SUN/Trucki) + Netz (Shelly, + Bezug / − E
 | Proxmox VE | 192.168.0.200 | Host für alle Container |
 | Solar-Lokal-App | CT 225 · 192.168.0.222 | FastAPI-Backend + React-Frontend hinter nginx |
 | Mosquitto (MQTT) | 192.168.0.201 | ACL-Benutzer, OpenSSL-Zertifikate; Port 1883 im LAN bewusst beibehalten |
-| Grafana | 192.168.0.202 | zwei Dashboards aus `deploy/proxmox/grafana/` |
+| Grafana | 192.168.0.202 | sieben Dashboards aus `deploy/proxmox/grafana/` (Import per `import_dashboards.py`) |
 | InfluxDB 2.x | 192.168.0.203 | Bucket `solar`, Live alle 15 s, Tagesbilanz `energy_day` alle 5 min, Demo schreibt nichts |
 | Venus OS | Raspberry Pi · 192.168.0.111 | MQTT-Bridge zum Broker, Victron-Geräte |
 
@@ -78,14 +78,15 @@ Haus = PV_AC (Hoymiles) + Entladung (SUN/Trucki) + Netz (Shelly, + Bezug / − E
 
 | Gerät | Topic | Richtung |
 |---|---|---|
-| Trucki2Shelly | `TRUCKI/#` | lesen |
-| Trucki2Shelly | `TRUCKI/ACSETPOINTOVR`, `ZEPCOVR`, `TARGETOVR`, `MAXPOWEROVR`, `MINPOWEROVR`, `REBOOTOVR` | schreiben, ohne Retain |
+| Trucki2Shelly | `trucki/#`, `Trucki/#`, `TRUCKI/#` | lesen |
+| Trucki2Shelly | `<präfix>/ACSETPOINTOVR`, `ZEPCOVR`, `TARGETOVR`, `MAXPOWEROVR`, `MINPOWEROVR`, `REBOOTOVR` | schreiben, ohne Retain, nur bei ausgeschaltetem Readonly |
 | AhoyDTU | `venus/pv/ahoydtu/#` | lesen |
 | Shelly Pro 3EM | `venus/grid/shellypro/#` | lesen |
 | Venus OS | `N/<Portal-ID>/#`, Keepalive `R/<Portal-ID>/keepalive` | lesen, keine `W/`-Befehle |
 
-Topics unterscheiden Groß- und Kleinschreibung. Das Trucki-Präfix entspricht dem Gerätenamen am T2SG (`TRUCKI`) und
-liegt im Code zentral als `TRUCKI_TOPIC_PREFIX` in `backend/mqtt_client.py`.
+Topics unterscheiden Groß- und Kleinschreibung. Die Anlage sendet `trucki/…` (12/2026). Die App abonniert alle drei
+Schreibweisen (`TRUCKI_TOPIC_VARIANTS` in `backend/mqtt_client.py`), merkt sich die empfangene und sendet Steuerbefehle
+über `trucki_prefix()` in genau dieser Schreibweise.
 
 ---
 
@@ -96,7 +97,7 @@ liegt im Code zentral als `TRUCKI_TOPIC_PREFIX` in `backend/mqtt_client.py`.
 | Backend | Python, FastAPI, liest zuerst MQTT, sonst HTTP, Snapshots in MongoDB | `backend/` |
 | Frontend | React, Tailwind, Stil Dark Glassmorphism | `frontend/` |
 | Zeitreihen | InfluxDB nach Bereich: `pv_ac`, `pv_ac_module`, `pv_dc`, `battery_dc`, `inverter_ac`, `grid`, `house`, `system`, `system_alarms`, `energy_day` | `backend/influx_points.py` (`INFLUX_SCHEMA`) |
-| Visualisierung | Grafana: Übersicht & Langzeit + Geräte-Detail, erzeugt aus `generate_dashboards.py` | `deploy/proxmox/grafana/` |
+| Visualisierung | Grafana: Übersicht & Langzeit, Geräte-Detail und je ein Dashboard für 5 Geräte, erzeugt aus `generate_dashboards.py`, Import per `import_dashboards.py` | `deploy/proxmox/grafana/` |
 | Deployment | LXC-Skripte, systemd, nginx | `deploy/proxmox/` |
 | Tests | pytest im Backend, Browser-Prüfskripte (gesammelt über `tests/run_ui_regressions.py`) | `backend/tests/`, `tests/` |
 
@@ -105,17 +106,20 @@ App-Bereiche: Dashboard · Geräte · Steuerung · Verlauf · Diagnose · Integr
 
 ---
 
-## 6. Projektstand (November 2026)
+## 6. Projektstand (Dezember 2026, v1.6.1)
 
 | Bereich | Stand |
 |---|---|
 | Live-Dashboard, Energiefluss, Tagesbilanz | produktiv |
 | SmartShunt Phase 1 (Vorschau, nur lesen) | Hardwareabnahme am 05.11.2026 bestanden |
 | SmartShunt Phase 2 (DC/AC-Trennung) | im Code gemergt (PR #82/#83), Test vor Ort an der Anlage offen |
-| Trucki-Topic-Präfix `TRUCKI/` | angeglichen (PR #84) |
+| Trucki-Topic-Präfix | jede Schreibweise (`trucki`/`Trucki`/`TRUCKI`), Steuerbefehle in empfangener Schreibweise (PR #86, 06.12.2026); Test an der Anlage offen |
+| Start-Schonfrist | 60 s ohne Verbindungsalarme nach Start/Neuverbindung, behebt SmartShunt-Fehlalarm (PR #86) |
 | Victron-MPPT- und Trucki/ZEPC-Einstellungen | als Empfehlungen dokumentiert, Eintrag von Hand, noch nicht vor Ort getestet |
 | Verlauf mit Tageswahl | Kalendertag, Vergleich, Spitzentag, A4-Druck; abgenommen und fest übernommen (29.11.2026) |
-| Influx/Grafana Phase 1 | neue Messstruktur + `energy_day`, zwei Dashboards; Abfragen gegen lokale InfluxDB 2.7 geprüft, Test an der Anlage offen |
+| Influx/Grafana Phase 1 | neue Messstruktur + `energy_day`; Import von Übersicht und Geräte-Detail an der Anlage bestätigt (30.11.2026) |
+| Grafana Phase 2 | 5 Geräte-Dashboards mit Online-Zeitleiste und Menü „Gerät wählen“, Online-Flag in InfluxDB; Anzeige in echter Grafana offen |
+| Tageswerte dauerhaft | Mongo-Sammlung `energy_days`, bleiben nach dem Löschen der Messpunkte erhalten (v1.6.1) |
 
 ### Offene Punkte
 
@@ -123,7 +127,9 @@ App-Bereiche: Dashboard · Geräte · Steuerung · Verlauf · Diagnose · Integr
 2. **Trucki-Steuerung gegen das Handbuch prüfen:** `MINPOWEROVR` steht nicht in der Liste der beschreibbaren Topics,
    und `REBOOTOVR` erwartet laut Handbuch die Payload `REBOOTOVR`, die App sendet `1`.
 3. **Spannungsgrenzen an der Anlage prüfen:** Trucki 48,0/52,0 V, SUN 47,0/51,0 V, App-Warnung 47,5 V (bisher nur Vorschlag).
-4. **Grafana:** neue Dashboards an der echten Grafana importieren und mit Anlagendaten prüfen (Abfragen bereits gegen InfluxDB 2.7 getestet).
+4. **Grafana:** die fünf neuen Geräte-Dashboards an der echten Grafana importieren und mit Anlagendaten prüfen.
+5. **Trucki-Abnahme:** nach dem Update prüfen, ob der Trucki online erscheint; für Steuerbefehle „Readonly“ im Trucki ausschalten.
+6. **Kleinpunkte:** Trucki-MQTT ohne Veraltet-Erkennung, Schonfrist startet bei jedem Reconnect neu, paho `CallbackAPIVersion` implizit.
 
 ---
 

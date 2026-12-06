@@ -71,6 +71,11 @@ Lokaler Mosquitto MQTT Broker & InfluxDB Daten-Integration.
 - Grafana Phase 2 umgesetzt: 7 Dashboards (Übersicht, Geräte-Detail, 5 Einzelgeräte) mit Online-Zeitleiste und Menü „Gerät wählen"; Import per `import_dashboards.py`.
 - Nächste Phasen nur nach Freigabe: Phase 3 Push-Alarme / PDF-Exporte; aus Phase 2 noch offen: SmartShunt-Protokoll-Export, Handbücher, Akku-Rechner.
 
+## Stand 06.12.2026
+- PR #86 (`fork-061226`) in `main`: Grafana Phase 2 (7 Dashboards), Trucki-MQTT in jeder Schreibweise (`TRUCKI_TOPIC_VARIANTS`, `trucki_prefix()`), 60-s-Start-Schonfrist (`STARTUP_GRACE_S`, `mqtt_starting()`), Online-Flag in InfluxDB.
+- Backend-Module heute: server, routes, collectors, mqtt_client, mocks, influx_points, alarms, discovery, energy_balance, energy_days, phase2(+_routes), smartshunt(+_probe, _routes), sun, verlauf(+_routes), local_inmemory. Der Architekturblock oben (27.08.2026) ist historisch.
+- Abnahme an der Anlage offen: Trucki-Fix, 5 Geräte-Dashboards.
+
 ## Weitere Dokumente
 - `CHANGELOG.md`: umgesetzte Arbeit mit Datum (fortlaufend)
 - `ROADMAP.md`: priorisierter Backlog P0/P1/P2
