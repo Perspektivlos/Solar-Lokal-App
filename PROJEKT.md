@@ -124,13 +124,13 @@ App-Bereiche: Dashboard · Geräte · Steuerung · Verlauf · Diagnose · Integr
 ### Offene Punkte
 
 1. **Test vor Ort für Phase 2:** an echten Geräten die Oberfläche und die Werte in InfluxDB prüfen.
-2. **Trucki-Steuerung gegen das Handbuch prüfen:** `MINPOWEROVR` steht nicht in der Liste der beschreibbaren Topics,
-   und `REBOOTOVR` erwartet laut Handbuch die Payload `REBOOTOVR`, die App sendet `1`.
+2. **Trucki-Steuerung gegen das Handbuch prüfen:** Die Firmware der Anlage führt `MQTT_MINPOWEROVR_VALUE` in `/jsonlive`,
+   `MINPOWEROVR` wird also gelesen (06.12.2026). Offen bleibt die Payload für `REBOOTOVR`: laut Handbuch `REBOOTOVR`, die App sendet `1`.
 3. **Spannungsgrenzen an der Anlage prüfen:** Trucki 48,0/52,0 V, SUN 47,0/51,0 V, App-Warnung 47,5 V (bisher nur Vorschlag).
 4. **Grafana:** Shelly-, Hoymiles-, Victron- und SmartShunt-Dashboard einzeln ansehen (Import und Datenfluss bestätigt).
 5. **Trucki-Steuerung:** „Readonly“ ist im Trucki aktiv (06.12.2026); Steuerbefehle erst nach bewusstem Ausschalten testen.
-7. **Alarm-Historie:** „Trucki-Speicher nicht erreichbar“ (06.12.2026, 11:21 Uhr) blieb ohne „Behoben“-Eintrag, weil der Neustart den Alarmzustand verwirft.
 6. **Kleinpunkte:** Trucki-MQTT ohne Veraltet-Erkennung, Schonfrist startet bei jedem Reconnect neu, paho `CallbackAPIVersion` implizit.
+7. **Alarm-Historie:** „Trucki-Speicher nicht erreichbar“ (06.12.2026, 11:21 Uhr) blieb ohne „Behoben“-Eintrag, weil `_active_alarms` (backend/server.py) nur im Speicher liegt und beim Neustart verloren geht.
 
 ---
 
