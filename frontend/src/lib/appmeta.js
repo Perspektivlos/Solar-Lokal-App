@@ -44,7 +44,8 @@ export const ROADMAP = [
   { id: "manufacturer-manuals", status: "planned", date: "Zukunft", title: "Hersteller-Handbücher für alle Geräte in der App hinterlegen" },
   { id: "verlauf-tageswahl", status: "done", date: "2026-11-29", title: "Verlauf: Tageswahl, Tagesvergleich, Spitzentag und A4-Druckansicht" },
   { id: "energy-days", status: "done", date: "2026-11-30", title: "Tageswerte dauerhaft gespeichert (bleiben nach dem Löschen der Messpunkte)" },
-  { id: "influx-grafana-alignment", status: "wip", date: "2026-11", title: "InfluxDB-Messstruktur nach Bereich, Tagesbilanz und zwei Grafana-Dashboards (Test an der Anlage offen)" },
+  { id: "grafana-geraete", status: "done", date: "2026-11-30", title: "Grafana Phase 2: Geräte-Detail je Gerät mit Online-Zeitleiste und Menü „Gerät wählen“" },
+  { id: "influx-grafana-alignment", status: "done", date: "2026-11-30", title: "InfluxDB-Messstruktur nach Bereich, Tagesbilanz und Grafana-Dashboards (an der Anlage bestätigt)" },
   { id: "potential-improvements", status: "planned", date: "Fortlaufend", title: "Bestätigte potenzielle Verbesserungen priorisiert abarbeiten" },
 ];
 
