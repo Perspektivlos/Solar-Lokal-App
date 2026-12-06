@@ -209,7 +209,7 @@ function GuideView({ config, devInfo, allOpen }) {
       </Section>
 
       <Section testid="guide-setup" icon={Server} title="Lokales Setup" accent="#8C92AC" open={isOpen("setup")} onToggle={() => toggle("setup")}>
-        <p><b className="text-white/90">Mosquitto MQTT</b> liefert die Live-Werte (Victron/Venus OS, Shelly, AhoyDTU, Trucki). <b className="text-white/90">InfluxDB</b> speichert Zeitreihen, <b className="text-white/90">Grafana</b> visualisiert sie in zwei Dashboards (Übersicht &amp; Langzeit, Geräte-Detail); Woche, Monat und Jahr laufen nur dort. Einzelne Kalendertage mit Vergleich, Spitzentag und Druckansicht zeigt die Seite <b className="text-white/90">Verlauf</b>.</p>
+        <p><b className="text-white/90">Mosquitto MQTT</b> liefert die Live-Werte (Victron/Venus OS, Shelly, AhoyDTU, Trucki). <b className="text-white/90">InfluxDB</b> speichert Zeitreihen, <b className="text-white/90">Grafana</b> visualisiert sie in sieben Dashboards (Übersicht &amp; Langzeit, Geräte-Detail und je eines für Shelly, Hoymiles, Victron, SmartShunt und Trucki/SUN); Woche, Monat und Jahr laufen nur dort. Einzelne Kalendertage mit Vergleich, Spitzentag und Druckansicht zeigt die Seite <b className="text-white/90">Verlauf</b>.</p>
         <Row k="Aktueller Modus" v={demo === undefined ? "–" : demo ? "Demo (simuliert)" : "Live (lokales Netz)"} accent={demo ? "#FACC15" : "#34D399"} />
         <p className="text-white/55 text-[12px]">Im <b>Demo-Modus</b> werden realistische Werte simuliert (kein Netzwerkzugriff). Für den Echtbetrieb in den Geräte-Einstellungen auf <b>Live</b> umschalten.</p>
       </Section>

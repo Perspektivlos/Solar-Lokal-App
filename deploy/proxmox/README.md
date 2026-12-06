@@ -1,4 +1,6 @@
-# Solar Dashboard · Proxmox LXC Deployment
+# Solar-Lokal-App · Proxmox LXC Deployment
+
+> Repository: [Perspektivlos/Solar-Lokal-App](https://github.com/Perspektivlos/Solar-Lokal-App). Produktivinstanz: CT 225 · `192.168.0.210`. Die Beispiele unten nutzen die Skript-Standardwerte (CT 220).
 
 Drei Schritte:
 
@@ -19,7 +21,7 @@ tar czf solar-dashboard.tar.gz \
 scp solar-dashboard.tar.gz root@192.168.0.200:/root/
 ```
 
-**Variante B — direkt von GitHub** (wenn du die Emergent-Funktion „Push to GitHub" nutzt):
+**Variante B — direkt von GitHub:**
 ```bash
 ssh root@192.168.0.200
 # später im Container, siehe Schritt 3
@@ -52,7 +54,7 @@ MongoDB / Python / Node / nginx und richtet die systemd-Services ein.
 pct push 220 /root/solar-dashboard.tar.gz /opt/solar-dashboard.tar.gz
 pct exec 220 -- bash -lc 'cd /opt && tar xzf solar-dashboard.tar.gz -C solar-dashboard --strip-components=0 && rm solar-dashboard.tar.gz'
 # ODER bei GitHub-Variante:
-# pct exec 220 -- bash -lc 'cd /opt && git clone https://github.com/dein-user/solar-dashboard.git'
+# pct exec 220 -- bash -lc 'cd /opt && git clone https://github.com/Perspektivlos/Solar-Lokal-App.git solar-dashboard'
 
 pct exec 220 -- bash -lc '/opt/solar-dashboard/deploy/proxmox/build-app.sh'
 ```
@@ -65,13 +67,17 @@ Fertig — Dashboard ist unter `http://192.168.0.210/` erreichbar.
 
 Für persistente Langzeit-Daten und Grafana-Auswertung gibt es ein separates
 Setup. InfluxDB läuft als eigener LXC (`pve-create-influxdb-lxc.sh`), Grafana
-nutzt du als bestehende Instanz (LXC 102, `http://192.168.0.91:3000`).
+nutzt du als bestehende Instanz (LXC 102, `http://192.168.0.202:3000`).
 
 ➡️ Komplette Anleitung: **[`grafana/INFLUXDB-GRAFANA-SETUP.md`](grafana/INFLUXDB-GRAFANA-SETUP.md)**
 
 Enthaltene Dateien:
 - `pve-create-influxdb-lxc.sh` – installiert InfluxDB 2.7 als LXC (Org `home`, Bucket `solar`, Auto-Token)
-- `grafana/solar-influxdb-dashboard.json` – fertiges Grafana-Dashboard zum Importieren
+- `grafana/solar-influxdb-dashboard.json` – Übersicht & Langzeit
+- `grafana/solar-devices-dashboard.json` – Geräte-Detail (alle Geräte, Online-Zeitleiste)
+- `grafana/solar-device-{shelly,hoymiles,victron,smartshunt,trucki}-dashboard.json` – je ein Dashboard pro Gerät
+- `grafana/generate_dashboards.py` – erzeugt alle sieben JSON-Dateien
+- `grafana/import_dashboards.py` – importiert alle sieben per Grafana-HTTP-API
 - `grafana/influxdb-datasource.yaml` – optionale Grafana-Datenquellen-Provisionierung
 
 ## Konfiguration
@@ -103,9 +109,10 @@ vzdump 220 --storage local --compress zstd
 
 ## Update-Workflow
 
-1. Auf dem Dev-PC: Code ändern → Push to GitHub (Emergent-Feature)
-2. Im LXC: `cd /opt/solar-dashboard && git pull && deploy/proxmox/build-app.sh`
-3. Oder neue tar.gz hochladen und wieder mit `pct push` + `tar -x` deployen
+1. Änderungen als Branch + PR in `Perspektivlos/Solar-Lokal-App`, nach Review Merge nach `main`
+2. Vor dem Update: `vzdump` des Containers
+3. Im LXC: `cd /opt/solar-dashboard && git pull && deploy/proxmox/build-app.sh`, danach `/api/live` und `/api/integrations/status` prüfen
+4. Oder neue tar.gz hochladen und wieder mit `pct push` + `tar -x` deployen
 
 ## Ressourcen (Default)
 
