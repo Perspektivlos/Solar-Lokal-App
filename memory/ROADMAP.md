@@ -6,8 +6,9 @@
 - ~~Handy-Feinschliff Verlauf (Kopfzeile, Diagramme, Bilanz-Karten, Druck)~~ erledigt 30.11.2026
 - Offen (optional): Handy-Feinschliff Kalender/Tageswahl-Leiste; glattere Y-Achsenschritte im Netz-Kanal; `mobile_polish_ui_regression.py` in den Runner aufnehmen
 - ~~Grafana Übersicht + Geräte-Detail an echter Grafana importieren~~ vom Nutzer bestätigt 30.11.2026
-- Die 5 neuen Geräte-Dashboards (Grafana Phase 2) an echter Grafana (192.168.0.202) importieren und mit Anlagendaten prüfen
-- Trucki-Fix (PR #86, 06.12.2026) an der Anlage abnehmen: Trucki online unter `trucki/…`, Steuerung nur ohne Readonly
+- ~~Grafana Phase 2 importieren~~ alle 7 in Grafana 192.168.0.202 vorhanden, Trucki-Dashboard mit Daten (06.12.2026); übrige Geräte-Dashboards einzeln ansehen
+- ~~Trucki-Fix an der Anlage~~ bestätigt 06.12.2026 (Lesen); Steuerung offen, Readonly im Trucki aktiv
+- Alarm-Historie: offene „raised“-Ereignisse nach Neustart als „resolved“ abschließen
 
 ## P1
 - ~~`/api/verlauf/days` als eine Aggregation statt Zählung je Tag~~ erledigt 30.11.2026

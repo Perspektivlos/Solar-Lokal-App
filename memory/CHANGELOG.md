@@ -577,3 +577,9 @@
 - README, PROJEKT.md, `deploy/proxmox/README.md`, Grafana-Setup, Doku-/Berichtseite und Projektnotizen an den Code-Stand angepasst: Trucki-Topics in jeder Schreibweise + Readonly-Hinweis, 60-s-Start-Schonfrist, 7 Grafana-Dashboards + `import_dashboards.py`, Online-Flag in InfluxDB, AC-Ausgang nur aus `ACDISPLAY`.
 - Korrigiert: InfluxDB-Org `home` (statt „Solar Lokal“), Grafana-IP 192.168.0.202 (statt .91), echte Repo-URL statt Platzhalter, `yarn start` statt `yarn dev`, `frontend/package.json` auf 1.6.1, Stand 2026-12-06, Roadmap-Eintrag `trucki-prefix-grace`.
 - Nur Text/Metadaten; keine Logikänderung.
+
+## Abnahme Trucki-Fix an der Anlage (06.12.2026, nur lesend)
+- App 192.168.0.210 (v1.6.1, Live-Modus): Trucki `online`, `_via_mqtt`, ACDISPLAY 80,2 W, VBAT 51,6 V, Tages-/Gesamtenergie 1,4 / 6553,4 kWh; `trucki.local/jsonlive` zeigt dieselben Werte. Trucki-Gerätename `trucki`, MQTT „Readonly“ aktiv.
+- Keine aktiven Alarme; seit dem Neustart ~17:24 UTC kein neues Alarmereignis (Schonfrist wirkt). Influx `inverter_ac.online` = 0 nur 17:10–17:23 UTC (vor dem Fix), danach durchgehend 1, max. Abstand 20 s.
+- Grafana: alle 7 Dashboards importiert (Datenquelle `bfoj5rmw4ynlsa`), Trucki-Dashboard mit Daten; `online` für Shelly/Hoymiles/Victron/Trucki geschrieben.
+- Offen bestätigt im Code: Trucki-MQTT ohne Veraltet-Erkennung (`fetch_trucki_from_mqtt` immer `online: True`), Schonfrist startet bei jedem `on_connect`, `mqtt.Client(client_id=…)` ohne `CallbackAPIVersion`, Dashboard-Zähler „x/5 Geräte online“ ohne Altersprüfung. Neu: Alarm „raised“ ohne „resolved“ nach Neustart.

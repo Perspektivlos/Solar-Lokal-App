@@ -68,7 +68,7 @@ Haus = PV_AC (Hoymiles) + Entladung (SUN/Trucki) + Netz (Shelly, + Bezug / − E
 | Dienst | Host | Hinweis |
 |---|---|---|
 | Proxmox VE | 192.168.0.200 | Host für alle Container |
-| Solar-Lokal-App | CT 225 · 192.168.0.222 | FastAPI-Backend + React-Frontend hinter nginx |
+| Solar-Lokal-App | CT 225 · 192.168.0.210 | FastAPI-Backend + React-Frontend hinter nginx |
 | Mosquitto (MQTT) | 192.168.0.201 | ACL-Benutzer, OpenSSL-Zertifikate; Port 1883 im LAN bewusst beibehalten |
 | Grafana | 192.168.0.202 | sieben Dashboards aus `deploy/proxmox/grafana/` (Import per `import_dashboards.py`) |
 | InfluxDB 2.x | 192.168.0.203 | Bucket `solar`, Live alle 15 s, Tagesbilanz `energy_day` alle 5 min, Demo schreibt nichts |
@@ -113,12 +113,12 @@ App-Bereiche: Dashboard · Geräte · Steuerung · Verlauf · Diagnose · Integr
 | Live-Dashboard, Energiefluss, Tagesbilanz | produktiv |
 | SmartShunt Phase 1 (Vorschau, nur lesen) | Hardwareabnahme am 05.11.2026 bestanden |
 | SmartShunt Phase 2 (DC/AC-Trennung) | im Code gemergt (PR #82/#83), Test vor Ort an der Anlage offen |
-| Trucki-Topic-Präfix | jede Schreibweise (`trucki`/`Trucki`/`TRUCKI`), Steuerbefehle in empfangener Schreibweise (PR #86, 06.12.2026); Test an der Anlage offen |
-| Start-Schonfrist | 60 s ohne Verbindungsalarme nach Start/Neuverbindung, behebt SmartShunt-Fehlalarm (PR #86) |
+| Trucki-Topic-Präfix | jede Schreibweise (`trucki`/`Trucki`/`TRUCKI`), Steuerbefehle in empfangener Schreibweise (PR #86, 06.12.2026); **an der Anlage bestätigt 06.12.2026**: Trucki sendet `trucki/…`, Werte per MQTT deckungsgleich mit `trucki.local/jsonlive`, seit dem Neustart ~18:24 Uhr kein Offline-Punkt; Steuerung nicht getestet (Readonly aktiv) |
+| Start-Schonfrist | 60 s ohne Verbindungsalarme nach Start/Neuverbindung (PR #86); beim Neustart am 06.12.2026 kein Fehlalarm |
 | Victron-MPPT- und Trucki/ZEPC-Einstellungen | als Empfehlungen dokumentiert, Eintrag von Hand, noch nicht vor Ort getestet |
 | Verlauf mit Tageswahl | Kalendertag, Vergleich, Spitzentag, A4-Druck; abgenommen und fest übernommen (29.11.2026) |
 | Influx/Grafana Phase 1 | neue Messstruktur + `energy_day`; Import von Übersicht und Geräte-Detail an der Anlage bestätigt (30.11.2026) |
-| Grafana Phase 2 | 5 Geräte-Dashboards mit Online-Zeitleiste und Menü „Gerät wählen“, Online-Flag in InfluxDB; Anzeige in echter Grafana offen |
+| Grafana Phase 2 | alle 7 Dashboards in Grafana 192.168.0.202 importiert, Trucki-Dashboard zeigt Daten, `online`-Feld wird für Shelly, Hoymiles, Victron und Trucki geschrieben (06.12.2026); übrige Geräte-Dashboards noch nicht einzeln angesehen |
 | Tageswerte dauerhaft | Mongo-Sammlung `energy_days`, bleiben nach dem Löschen der Messpunkte erhalten (v1.6.1) |
 
 ### Offene Punkte
@@ -127,8 +127,9 @@ App-Bereiche: Dashboard · Geräte · Steuerung · Verlauf · Diagnose · Integr
 2. **Trucki-Steuerung gegen das Handbuch prüfen:** `MINPOWEROVR` steht nicht in der Liste der beschreibbaren Topics,
    und `REBOOTOVR` erwartet laut Handbuch die Payload `REBOOTOVR`, die App sendet `1`.
 3. **Spannungsgrenzen an der Anlage prüfen:** Trucki 48,0/52,0 V, SUN 47,0/51,0 V, App-Warnung 47,5 V (bisher nur Vorschlag).
-4. **Grafana:** die fünf neuen Geräte-Dashboards an der echten Grafana importieren und mit Anlagendaten prüfen.
-5. **Trucki-Abnahme:** nach dem Update prüfen, ob der Trucki online erscheint; für Steuerbefehle „Readonly“ im Trucki ausschalten.
+4. **Grafana:** Shelly-, Hoymiles-, Victron- und SmartShunt-Dashboard einzeln ansehen (Import und Datenfluss bestätigt).
+5. **Trucki-Steuerung:** „Readonly“ ist im Trucki aktiv (06.12.2026); Steuerbefehle erst nach bewusstem Ausschalten testen.
+7. **Alarm-Historie:** „Trucki-Speicher nicht erreichbar“ (06.12.2026, 11:21 Uhr) blieb ohne „Behoben“-Eintrag, weil der Neustart den Alarmzustand verwirft.
 6. **Kleinpunkte:** Trucki-MQTT ohne Veraltet-Erkennung, Schonfrist startet bei jedem Reconnect neu, paho `CallbackAPIVersion` implizit.
 
 ---

@@ -1,6 +1,6 @@
 # Solar-Lokal-App · Proxmox LXC Deployment
 
-> Repository: [Perspektivlos/Solar-Lokal-App](https://github.com/Perspektivlos/Solar-Lokal-App). Produktivinstanz: CT 225 · `192.168.0.222`. Die Beispiele unten nutzen die Skript-Standardwerte (CT 220).
+> Repository: [Perspektivlos/Solar-Lokal-App](https://github.com/Perspektivlos/Solar-Lokal-App). Produktivinstanz: CT 225 · `192.168.0.210`. Die Beispiele unten nutzen die Skript-Standardwerte (CT 220).
 
 Drei Schritte:
 

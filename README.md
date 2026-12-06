@@ -141,7 +141,7 @@ Das Projekt liefert automatisierte Skripte im Verzeichnis `deploy/proxmox/`, um 
     pct exec 220 -- bash -lc 'cd /opt && mkdir -p solar-dashboard && tar xzf solar-dashboard.tar.gz -C solar-dashboard && rm solar-dashboard.tar.gz'
     pct exec 220 -- bash -lc '/opt/solar-dashboard/deploy/proxmox/build-app.sh'
     ```
-    Die App ist nun im lokalen Netzwerk unter der konfigurierten Container-IP erreichbar. Die Skripte verwenden standardmäßig CT 220 mit DHCP (`CT_ID`/`CT_IP` änderbar); die Produktivinstanz läuft als CT 225 unter `http://192.168.0.222/`.
+    Die App ist nun im lokalen Netzwerk unter der konfigurierten Container-IP erreichbar. Die Skripte verwenden standardmäßig CT 220 mit DHCP (`CT_ID`/`CT_IP` änderbar); die Produktivinstanz ist unter `http://192.168.0.210/` erreichbar (geprüft 06.12.2026).
 
 ### InfluxDB & Grafana Setup
 -   Führen Sie das Skript `pve-create-influxdb-lxc.sh` auf dem Proxmox-Host aus, um InfluxDB 2.7 in einem separaten LXC-Container mit der Organisation `home` und dem Bucket `solar` (per `INFLUX_ORG`/`INFLUX_BUCKET` änderbar) zu installieren.
@@ -217,7 +217,7 @@ Das Projekt liefert automatisierte Skripte im Verzeichnis `deploy/proxmox/`, um 
 ### Geplante Zukunftsaufgaben
 - Hersteller-Handbücher für Hoymiles/AhoyDTU, Victron SmartSolar/Venus OS/SmartShunt, Shelly Pro 3EM und Trucki/SUN passend zu den Gerätebereichen hinterlegen.
 - Die sieben Grafana-Dashboards in der echten Grafana (192.168.0.202) importieren und mit Anlagendaten prüfen; bestätigt sind bisher Übersicht und Geräte-Detail (30.11.2026).
-- Trucki-Fix vom 06.12.2026 an der Anlage abnehmen: Trucki online, Werte unter `trucki/…`, Steuerbefehle nur bei ausgeschaltetem Readonly.
+- Trucki-Fix vom 06.12.2026 ist an der Anlage bestätigt (Werte unter `trucki/…`); Steuerbefehle sind noch ungetestet, weil im Trucki „Readonly“ aktiv ist.
 - Offene Kleinpunkte: Trucki-MQTT ohne Veraltet-Erkennung, Schonfrist startet bei jedem Reconnect neu, veraltete Werte in der App-Übersicht noch nicht als offline erkannt.
 - Bestätigte potenzielle Verbesserungen fortlaufend priorisieren, per Preview umsetzen und nach Freigabe dokumentieren.
 
