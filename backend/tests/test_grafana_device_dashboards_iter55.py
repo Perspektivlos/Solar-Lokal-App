@@ -33,13 +33,16 @@ def all_queries(dash):
 
 
 # ---------- Generator: 7 Dateien, deterministisch ----------
-def test_generator_writes_exactly_seven_files_deterministic():
-    before = {n: (GRAFANA / n).read_bytes() for n in FILES}
-    out = subprocess.run([sys.executable, "generate_dashboards.py"], cwd=GRAFANA, capture_output=True, text=True, check=True)
+def test_generator_writes_exactly_seven_files_deterministic(tmp_path):
+    # Generator-Kopie in tmp_path ausführen: kein In-place-Überschreiben der Repo-Dateien
+    # (vorher Race mit parallelen Läufen/Lesern während write_text → einmalig wackelig).
+    (tmp_path / "generate_dashboards.py").write_bytes((GRAFANA / "generate_dashboards.py").read_bytes())
+    out = subprocess.run([sys.executable, "generate_dashboards.py"], cwd=tmp_path, capture_output=True, text=True, check=True)
     assert out.stdout.count("geschrieben:") == 7
+    assert sorted(p.name for p in tmp_path.glob("*.json")) == sorted(FILES)
     assert sorted(p.name for p in GRAFANA.glob("*.json")) == sorted(FILES)
     for n in FILES:
-        assert (GRAFANA / n).read_bytes() == before[n], f"{n} nicht deterministisch"
+        assert (tmp_path / n).read_bytes() == (GRAFANA / n).read_bytes(), f"{n} nicht deterministisch / Repo-Datei veraltet"
 
 
 @pytest.mark.parametrize("name,uid", FILES.items())

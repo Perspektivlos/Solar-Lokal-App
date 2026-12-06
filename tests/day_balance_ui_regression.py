@@ -55,6 +55,9 @@ async def run(page):
             delta = tid[:-5]+'delta'
             if delta in actual:
                 diff = d[field]-y[field]
+                if not y.get('measurement_available'):
+                    check('Delta '+field+' (gestern ohne Messwerte)', 'Gestern: –' in actual[delta], actual[delta])
+                    continue
                 check('Delta '+field, 'unverändert' in actual[delta] if abs(diff)<.005 else abs(number(actual[delta])-rounded(diff))<.006)
         check('Net saldo', abs(number(actual['vp-bal-grid-row-netto-netzsaldo-value'])-rounded(d['grid_import_kwh']-d['grid_export_kwh']))<.006)
         check('SmartShunt DC label', 'SmartShunt' in actual['vp-bal-battery'] and 'DC' in actual['vp-bal-battery'])

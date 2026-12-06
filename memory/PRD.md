@@ -69,6 +69,7 @@ Lokaler Mosquitto MQTT Broker & InfluxDB Daten-Integration.
 - v1.6.1: Demo-Badge in der Kopfzeile, Fußleiste neu angeordnet, Uhr rechts im Dashboard; Tageswerte dauerhaft in `energy_days`.
 - 30.11.2026: Nutzer bestätigt – beide Grafana-Dashboard-Importe (solar-influxdb-dashboard, solar-devices-dashboard) funktionieren einwandfrei.
 - Grafana Phase 2 umgesetzt: 7 Dashboards (Übersicht, Geräte-Detail, 5 Einzelgeräte) mit Online-Zeitleiste und Menü „Gerät wählen"; Import per `import_dashboards.py`.
+- v1.6.2 (06.12.2026): Trucki-MQTT jede Schreibweise + Typenschild aus MQTT, Startschonfrist 60 s, Ausfallerkennung (MQTT > 2 min → offline + Alarm), Akku-Rechner 2S3P, Stand = Build-Datum. Als Nächstes: Phase 3 (Auswahl durch Nutzer).
 - Nächste Phasen nur nach Freigabe: Phase 3 Push-Alarme / PDF-Exporte; aus Phase 2 noch offen: SmartShunt-Protokoll-Export, Handbücher, Akku-Rechner.
 
 ## Weitere Dokumente

@@ -583,3 +583,11 @@
 - Keine aktiven Alarme; seit dem Neustart ~17:24 UTC kein neues Alarmereignis (Schonfrist wirkt). Influx `inverter_ac.online` = 0 nur 17:10–17:23 UTC (vor dem Fix), danach durchgehend 1, max. Abstand 20 s.
 - Grafana: alle 7 Dashboards importiert (Datenquelle `bfoj5rmw4ynlsa`), Trucki-Dashboard mit Daten; `online` für Shelly/Hoymiles/Victron/Trucki geschrieben.
 - Offen bestätigt im Code: Trucki-MQTT ohne Veraltet-Erkennung (`fetch_trucki_from_mqtt` immer `online: True`), Schonfrist startet bei jedem `on_connect`, `mqtt.Client(client_id=…)` ohne `CallbackAPIVersion`, Dashboard-Zähler „x/5 Geräte online“ ohne Altersprüfung. Neu: Alarm „raised“ ohne „resolved“ nach Neustart.
+
+## v1.6.2 – Korrekturen + Ausfall erkennen (06.12.2026)
+- Trucki-Typenschild (Geräte-Seite): `discovery.live_discover_trucki` fällt ohne HTTP-/status auf frische MQTT-Werte zurück (`trucki_mqtt_fields`: Leistungsgrenzen, Regelziel, MQTT-Präfix, Datenquelle).
+- Akku-Rechner: Optionen „25,6 V · 8S" usw., Hinweis `calc-hint` (Modul-, nicht Anlagenspannung). Einmalige Umstellung gespeicherter 6 × 51,2 V → 25,6 V (= 2S3P), Marker in Mongo-Sammlung `migrations` (`battery_calc_2s3p`).
+- Fußleiste: `APP_LAST_UPDATED = REACT_APP_BUILD_DATE` (craco setzt Build-Datum), Version 1.6.2.
+- Ausfall erkennen: `mqtt_client.MQTT_STALE_S = 120`, `_is_stale`; Shelly/Ahoy/Trucki/Victron-MQTT-Werte älter als 2 min → HTTP-Fallback, sonst offline + Alarm „nicht erreichbar" (nach 60-s-Startschonfrist). Influx-Online-Flag nutzt dieselbe Grenze.
+- Tests: test_stale_detection.py; Backend 408/408; E2E-Broker (tests/e2e_stale_broker_iter57.py) PASS; day_balance_ui_regression an „gestern ohne Messwerte" angepasst (Preview hatte am 05.12. keine Daten).
+- Offen: Ahoy nachts ohne MQTT-Meldungen → nur HTTP-Prüfung (an Anlage beobachten); Diagnose zeigt Rohwerte ohne Altershinweis; calc-hint kontrastschwach; header_footer_v161-Skript nicht im Runner.

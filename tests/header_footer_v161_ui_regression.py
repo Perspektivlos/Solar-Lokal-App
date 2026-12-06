@@ -11,6 +11,9 @@ from playwright.async_api import async_playwright
 BASE = (os.environ.get('REACT_APP_BACKEND_URL') or dotenv_values('/app/frontend/.env')['REACT_APP_BACKEND_URL']).rstrip('/')
 PAGES = ['/', '/verlauf', '/steuerung', '/geraete', '/diagnose', '/integrationen']
 RES = []
+# Version/Stand dynamisch: Version aus appmeta.js, Stand = Build-Datum (craco REACT_APP_BUILD_DATE, YYYY-MM-DD)
+VER = re.search(r'APP_VERSION = "([^"]+)"', open('/app/frontend/src/lib/appmeta.js', encoding='utf-8').read()).group(1)
+DATE_RE = re.compile(r'Stand:? (\d{4}-\d{2}-\d{2})')
 
 
 def check(name, cond, info=''):
@@ -62,9 +65,11 @@ async def footer(page):
     await page.goto(BASE + '/', wait_until='domcontentloaded')
     await page.wait_for_selector('[data-testid="version-footer"]', timeout=15000)
     v = page.locator('[data-testid="footer-version"]')
-    check('F version text', (await v.inner_text()).strip().lower() == 'v1.6.1', await v.inner_text())
+    check('F version text', (await v.inner_text()).strip().lower() == f'v{VER}', await v.inner_text())
     check('F version href', (await v.get_attribute('href')) == '/doku')
-    check('F stand', 'Stand: 2026-11-30' in (await page.locator('[data-testid="footer-stand"]').inner_text()).replace('STAND', 'Stand'))
+    _st = DATE_RE.search((await page.locator('[data-testid="footer-stand"]').inner_text()).replace('STAND', 'Stand'))
+    STAND = _st.group(1) if _st else None
+    check('F stand', bool(STAND) and STAND >= '2026-12-06', STAND)
     sys_txt = await page.locator('[data-testid="footer-system"]').inner_text()
     parts = ['Hoymiles HM-1500', 'Victron 2x MPPT 1x Shunt', '48V LiFePO4', 'Shelly Pro 3EM']
     check('F system 4 parts', all(p.lower() in sys_txt.lower() for p in parts), repr(sys_txt))
@@ -79,7 +84,7 @@ async def footer(page):
     await v.click()
     await page.wait_for_timeout(1000)
     body = await page.locator('body').inner_text()
-    check('F /doku shows 1.6.1 + Stand', '/doku' in page.url and '1.6.1' in body and '2026-11-30' in body, page.url)
+    check('F /doku shows version + Stand', '/doku' in page.url and VER in body and bool(STAND) and STAND in body, page.url)
 
 
 async def dashboard(page):
