@@ -13,7 +13,8 @@ from playwright.async_api import async_playwright
 
 
 def number(text):
-    return float(text.replace('W', '').replace('%', '').replace('.', '').replace(',', '.').replace('−', '-').strip())
+    import re
+    return float(re.search(r'[-+]?\d+(?:,\d+)?', text.replace('.', '').replace('−', '-')).group(0).replace(',', '.'))
 
 
 def percent(power, peak):
@@ -32,7 +33,10 @@ async def run(page, origin):
 
     async def record(response):
         if response.url.endswith('/api/live') and response.status == 200:
-            responses.append(await response.json())
+            try:
+                responses.append(await response.json())
+            except Exception:  # Antwortkörper nach Reload bereits verworfen
+                pass
 
     page.on('response', record)
     try:
@@ -54,18 +58,18 @@ async def run(page, origin):
             'flow-victron-percent': percent(s['pv_dc_power'], 3480),
             'flow-battery-power': round(s['battery_power']),
             'flow-battery-percent': math.floor(s['battery_soc'] + 0.5),
-            'flow-sun2000-power': round(s['battery_discharge_w']),
-            'flow-sun2000-percent': math.floor(s['battery_soc'] + 0.5),
+            'flow-sun2000-power': round(s['inverter_ac_power_w']),  # SUN AC (Trucki), nicht Batterie-DC
+            'flow-sun2000-percent': percent(s['inverter_ac_power_w'], t['max_power_w']),
             'flow-grid-power': round(s['grid_power']),
             'device-card-solar-value': round(s['pv_power']),
             'device-card-solar-percent': percent(s['pv_power'], 4980),
             'device-card-battery-value': round(s['battery_power']),
-            'device-card-battery-percent': math.floor(t['soc'] + 0.5),
+            'device-card-battery-percent': math.floor(data['smartshunt']['soc_pct'] + 0.5),  # SoC nur vom SmartShunt
             'device-card-grid-value': round(s['grid_power']),
             'device-metric-hoymiles-power': round(a['total_power']),
             'device-metric-hoymiles-percent': percent(a['total_power'], 1500),
-            'trucki-power': round(t['battery_power']),
-            'trucki-soc': math.floor(t['soc'] + 0.5),
+            'trucki-power': round(t['ac_display_w']),  # Dashboard-Karte zeigt nur AC
+            'trucki-soc': round(t['target_w']),  # zweiter Wert = AC-Sollwert
             'victron-total-power': round(v['total_power']),
             'victron-total-percent': percent(v['total_power'], 3480),
             'shelly-total-power': s['grid_power'],
@@ -104,7 +108,8 @@ async def run(page, origin):
         await page.set_viewport_size({'width': 1920, 'height': 800})
         # MOCKED browser-only edge data. Application config and physical controls unchanged.
         fixture = copy.deepcopy(data)
-        fixture['summary'].update({'battery_charge_w': 100, 'battery_discharge_w': 700, 'battery_power': -600, 'grid_power': 350})
+        for summary in (fixture['summary'], fixture.get('phase2', {}).get('summary', {})):  # Dashboard liest phase2.summary
+            summary.update({'battery_charge_w': 100, 'battery_discharge_w': 700, 'battery_power': -600, 'grid_power': 350})
         fixture['trucki']['battery_power'] = -700
 
         async def controlled(route):
@@ -114,20 +119,25 @@ async def run(page, origin):
         await page.reload()
         await page.get_by_test_id('dashboard').wait_for()
         await page.get_by_test_id('flow-view-detail').click(force=True)
-        check('battery negative', await page.get_by_test_id('flow-battery-power').text_content() == '−600W')
-        check('grid positive', await page.get_by_test_id('flow-grid-power').text_content() == '+350W')
-        check('net discharge label', 'Entladen' in await page.get_by_test_id('flow-battery-peak').text_content())
+        battery_text = await page.get_by_test_id('flow-battery-power').text_content()
+        grid_text = await page.get_by_test_id('flow-grid-power').text_content()
+        peak_text = await page.get_by_test_id('flow-battery-peak').text_content()
+        check('battery negative', battery_text == '−600W', battery_text)
+        check('grid positive', grid_text == '+350W', grid_text)
+        check('net discharge label', 'Entladen' in peak_text, peak_text)
         for invalid in (None, 0, 'not-a-number'):
             fixture['trucki']['max_power_w'] = invalid
             async with page.expect_response(lambda r: r.url.endswith('/api/live')):
                 pass
             await page.wait_for_timeout(150)
-            for key in ('flow-sun2000-peak', 'device-card-battery-peak', 'trucki-peak'):
+            for key in ('flow-sun2000-peak', 'trucki-peak'):  # Batteriekarte zeigt SmartShunt ohne SUN-Nennleistung
                 check(f'unknown nominal {invalid} {key}', 'Nenn –' in await page.get_by_test_id(key).text_content())
         fixture['ahoy']['total_power'] = None
         fixture['victron']['mppts'][0]['pv_power'] = None
         fixture['summary']['battery_soc'] = None
+        fixture.get('phase2', {}).get('summary', {})['battery_soc'] = None
         fixture['trucki']['soc'] = None
+        fixture['smartshunt']['soc_pct'] = None
         async with page.expect_response(lambda r: r.url.endswith('/api/live')):
             pass
         await page.wait_for_timeout(150)

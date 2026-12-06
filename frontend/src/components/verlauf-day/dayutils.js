@@ -6,8 +6,8 @@ export const addDays = (iso, n) => {
 
 const asDate = (iso) => new Date(`${iso}T12:00:00Z`);
 export const fmtDay = (iso) => (iso ? asDate(iso).toLocaleDateString("de-DE", { weekday: "short", day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" }) : "–");
+export const fmtDayShort = (iso) => (iso ? asDate(iso).toLocaleDateString("de-DE", { weekday: "short", day: "2-digit", month: "2-digit", timeZone: "UTC" }) : "–");
 export const fmtDayLong = (iso) => (iso ? asDate(iso).toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) : "–");
-export const weekday = (iso) => asDate(iso).getUTCDay();
 
 export const todLabel = (min) => `${String(Math.floor(min / 60) % 24).padStart(2, "0")}:${String(Math.round(min % 60)).padStart(2, "0")}`;
 export const TOD_TICKS = [0, 180, 360, 540, 720, 900, 1080, 1260, 1440];

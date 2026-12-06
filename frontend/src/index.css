@@ -140,15 +140,6 @@ body::before {
             0 28px 54px -24px rgba(0, 0, 0, 0.90),
             0 0 42px -16px rgba(148, 163, 201, 0.50);
     }
-    /* SCADA KPI-Zellen-Bevel */
-    .kpi-cell {
-        box-shadow: inset 0 1px 0 rgba(226, 232, 240, 0.05), inset 0 -1px 0 rgba(0, 0, 0, 0.45);
-        transition: background-color 0.2s ease, box-shadow 0.2s ease;
-    }
-    .kpi-cell:hover {
-        background-color: rgba(226, 232, 240, 0.035);
-        box-shadow: inset 0 1px 0 rgba(226, 232, 240, 0.14), inset 0 -1px 0 rgba(0, 0, 0, 0.55);
-    }
     /* Geprägte Metall-Platte für aktiven Nav-Tab */
     .nav-plate {
         background: linear-gradient(180deg, rgba(148, 163, 184, 0.16), rgba(30, 41, 59, 0.08));
@@ -191,11 +182,8 @@ body::before {
     }
     /* Neon drop-shadows */
     .neon-yellow { filter: drop-shadow(0 0 4px rgba(250, 204, 21, 0.5)); }
-    .neon-green  { filter: drop-shadow(0 0 4px rgba(16, 185, 129, 0.5)); }
-    .neon-red    { filter: drop-shadow(0 0 4px rgba(239, 68, 68, 0.55)); }
     .neon-cyan   { filter: drop-shadow(0 0 4px rgba(6, 182, 212, 0.55)); }
     .neon-text-yellow { text-shadow: 0 0 8px rgba(250, 204, 21, 0.45); }
-    .neon-text-orange { text-shadow: 0 0 8px rgba(245, 158, 11, 0.5); }
     .neon-text-green  { text-shadow: 0 0 8px rgba(16, 185, 129, 0.45); }
     .neon-text-red    { text-shadow: 0 0 8px rgba(239, 68, 68, 0.45); }
     .neon-text-cyan   { text-shadow: 0 0 8px rgba(6, 182, 212, 0.45); }
@@ -335,7 +323,7 @@ html.verlauf-print body::before, html.verlauf-print body::after { display: none 
 @media print {
     html.verlauf-print, html.verlauf-print body { background: #fff !important; }
     html.verlauf-print * { -webkit-print-color-adjust: exact; print-color-adjust: exact; animation: none !important; }
-    .verlauf-a4 { margin: 0 !important; min-height: 0 !important; }
+    .verlauf-a4 { margin: 0 !important; min-height: 0 !important; zoom: 1 !important; }
     .verlauf-a4 section, .verlauf-a4 .break-inside-avoid { break-inside: avoid; }
 }
 

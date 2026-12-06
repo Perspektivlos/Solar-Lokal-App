@@ -24,6 +24,12 @@
     },
     {
       "type": "panel",
+      "id": "bargauge",
+      "name": "bargauge",
+      "version": ""
+    },
+    {
+      "type": "panel",
       "id": "gauge",
       "name": "gauge",
       "version": ""
@@ -32,6 +38,12 @@
       "type": "panel",
       "id": "stat",
       "name": "stat",
+      "version": ""
+    },
+    {
+      "type": "panel",
+      "id": "state-timeline",
+      "name": "state-timeline",
       "version": ""
     },
     {
@@ -50,13 +62,26 @@
   "id": null,
   "links": [
     {
+      "title": "Gerät wählen",
+      "type": "dashboards",
+      "tags": [
+        "solar-geraet"
+      ],
+      "asDropdown": true,
+      "icon": "apps",
+      "keepTime": true,
+      "includeVars": false
+    },
+    {
       "title": "Übersicht",
       "type": "dashboards",
       "tags": [
-        "solar"
+        "langzeit"
       ],
       "asDropdown": true,
-      "icon": "external link"
+      "icon": "external link",
+      "keepTime": false,
+      "includeVars": false
     }
   ],
   "liveNow": false,
@@ -66,7 +91,8 @@
   "tags": [
     "solar",
     "geräte",
-    "detail"
+    "detail",
+    "solar-geraet"
   ],
   "templating": {
     "list": []
@@ -85,7 +111,7 @@
     {
       "id": 34,
       "type": "row",
-      "title": "Shelly Pro 3EM · Netz (AC)",
+      "title": "Status · online / offline",
       "collapsed": false,
       "gridPos": {
         "x": 0,
@@ -97,6 +123,198 @@
     },
     {
       "id": 35,
+      "type": "state-timeline",
+      "title": "Geräte online / offline",
+      "description": "online = Gerät meldet sich und liefert frische Werte (MQTT-Stand jünger als 2 min) · SmartShunt: aktuelle Werte · Trucki: erreichbar. Läuft die App nicht (oder im Demo-Modus), erscheint alles offline.",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 1,
+        "w": 24,
+        "h": 7
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "1": {
+                  "text": "online",
+                  "color": "#34D399",
+                  "index": 0
+                },
+                "0": {
+                  "text": "offline",
+                  "color": "#F87171",
+                  "index": 1
+                }
+              }
+            }
+          ],
+          "color": {
+            "mode": "thresholds"
+          },
+          "custom": {
+            "fillOpacity": 75,
+            "lineWidth": 0
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#F87171",
+                "value": null
+              },
+              {
+                "color": "#34D399",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "A"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Shelly Pro 3EM"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "B"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Hoymiles HM-1500"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "C"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Victron MPPT"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "D"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "SmartShunt 290"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "E"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Trucki / SUN-2000"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showValue": "never",
+        "mergeValues": true,
+        "alignValue": "left",
+        "rowHeight": 0.8,
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "query": "from(bucket: \"solar\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"grid\" and (r._field == \"online\") and r.phase == \"total\")\n  |> group()\n  |> sort(columns: [\"_time\"])\n  |> aggregateWindow(every: v.windowPeriod, fn: max, createEmpty: true)\n  |> map(fn: (r) => ({_time: r._time, _value: if exists r._value and r._value > 0.0 then 1 else 0}))",
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "query": "from(bucket: \"solar\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"pv_ac\" and (r._field == \"online\"))\n  |> group()\n  |> sort(columns: [\"_time\"])\n  |> aggregateWindow(every: v.windowPeriod, fn: max, createEmpty: true)\n  |> map(fn: (r) => ({_time: r._time, _value: if exists r._value and r._value > 0.0 then 1 else 0}))",
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "query": "from(bucket: \"solar\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"pv_dc\" and (r._field == \"online\"))\n  |> group()\n  |> sort(columns: [\"_time\"])\n  |> aggregateWindow(every: v.windowPeriod, fn: max, createEmpty: true)\n  |> map(fn: (r) => ({_time: r._time, _value: if exists r._value and r._value > 0.0 then 1 else 0}))",
+          "refId": "C"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "query": "from(bucket: \"solar\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"battery_dc\" and (r._field == \"available\"))\n  |> group()\n  |> sort(columns: [\"_time\"])\n  |> aggregateWindow(every: v.windowPeriod, fn: max, createEmpty: true)\n  |> map(fn: (r) => ({_time: r._time, _value: if exists r._value and r._value > 0.0 then 1 else 0}))",
+          "refId": "D"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "query": "from(bucket: \"solar\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"inverter_ac\" and (r._field == \"online\"))\n  |> group()\n  |> sort(columns: [\"_time\"])\n  |> aggregateWindow(every: v.windowPeriod, fn: max, createEmpty: true)\n  |> map(fn: (r) => ({_time: r._time, _value: if exists r._value and r._value > 0.0 then 1 else 0}))",
+          "refId": "E"
+        }
+      ],
+      "pluginVersion": "10.0.0",
+      "transparent": true
+    },
+    {
+      "id": 36,
+      "type": "row",
+      "title": "Shelly Pro 3EM · Netz (AC)",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 37,
       "type": "timeseries",
       "title": "Leistung pro Phase (W)",
       "description": "AC · Quelle: Shelly Pro 3EM",
@@ -106,7 +324,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 1,
+        "y": 9,
         "w": 12,
         "h": 8
       },
@@ -160,7 +378,7 @@
       "transparent": true
     },
     {
-      "id": 36,
+      "id": 38,
       "type": "timeseries",
       "title": "Spannung pro Phase (V)",
       "description": "AC · Quelle: Shelly Pro 3EM",
@@ -170,7 +388,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 1,
+        "y": 9,
         "w": 12,
         "h": 8
       },
@@ -224,20 +442,262 @@
       "transparent": true
     },
     {
-      "id": 37,
+      "id": 39,
+      "type": "timeseries",
+      "title": "Strom pro Phase (A)",
+      "description": "AC · Quelle: Shelly Pro 3EM",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 17,
+        "w": 8,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "amp",
+          "mappings": [],
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "gradientMode": "opacity",
+            "showPoints": "never",
+            "spanNulls": false
+          },
+          "displayName": "${__field.labels.phase}",
+          "decimals": 2
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "query": "from(bucket: \"solar\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"grid\" and (r._field == \"current_a\") and r.phase != \"total\")\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)\n  |> keep(columns: [\"_time\", \"_value\", \"phase\"])",
+          "refId": "A"
+        }
+      ],
+      "pluginVersion": "10.0.0",
+      "transparent": true
+    },
+    {
+      "id": 40,
+      "type": "timeseries",
+      "title": "Leistungsfaktor pro Phase",
+      "description": "cos φ · 1 = reine Wirkleistung · Quelle: Shelly Pro 3EM",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 17,
+        "w": 8,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "mappings": [],
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "gradientMode": "opacity",
+            "showPoints": "never",
+            "spanNulls": false
+          },
+          "displayName": "${__field.labels.phase}",
+          "decimals": 2,
+          "min": -1,
+          "max": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "query": "from(bucket: \"solar\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"grid\" and (r._field == \"pf\") and r.phase != \"total\")\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)\n  |> keep(columns: [\"_time\", \"_value\", \"phase\"])",
+          "refId": "A"
+        }
+      ],
+      "pluginVersion": "10.0.0",
+      "transparent": true
+    },
+    {
+      "id": 41,
+      "type": "timeseries",
+      "title": "Bezug & Einspeisung (W)",
+      "description": "AC · Summe aller Phasen, nach Richtung getrennt",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 17,
+        "w": 8,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "watt",
+          "mappings": [],
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "gradientMode": "opacity",
+            "showPoints": "never",
+            "spanNulls": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "A"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Netzbezug"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#818CF8"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "B"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Einspeisung"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#10B981"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "query": "from(bucket: \"solar\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"grid\" and (r._field == \"import_w\") and r.phase == \"total\")\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)",
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "query": "from(bucket: \"solar\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"grid\" and (r._field == \"export_w\") and r.phase == \"total\")\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)",
+          "refId": "B"
+        }
+      ],
+      "pluginVersion": "10.0.0",
+      "transparent": true
+    },
+    {
+      "id": 42,
       "type": "row",
       "title": "Hoymiles HM-1500 (AhoyDTU)",
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 9,
+        "y": 25,
         "w": 24,
         "h": 1
       },
       "panels": []
     },
     {
-      "id": 38,
+      "id": 43,
       "type": "timeseries",
       "title": "Leistung pro Kanal CH1–CH4 (W)",
       "description": "DC-Moduleingänge · Quelle: AhoyDTU",
@@ -247,7 +707,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 10,
+        "y": 26,
         "w": 12,
         "h": 8
       },
@@ -301,7 +761,7 @@
       "transparent": true
     },
     {
-      "id": 39,
+      "id": 44,
       "type": "timeseries",
       "title": "Gesamtleistung AC (W)",
       "description": "AC · Quelle: Hoymiles HM-1500",
@@ -311,7 +771,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 10,
+        "y": 26,
         "w": 8,
         "h": 8
       },
@@ -384,7 +844,7 @@
       "transparent": true
     },
     {
-      "id": 40,
+      "id": 45,
       "type": "gauge",
       "title": "Leistungslimit (%)",
       "description": "Quelle: AhoyDTU",
@@ -394,7 +854,282 @@
       },
       "gridPos": {
         "x": 20,
-        "y": 10,
+        "y": 26,
+        "w": 4,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "mappings": [],
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#FBBF24"
+          },
+          "min": 0,
+          "max": 100,
+          "decimals": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "A"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Hoymiles AC"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#FBBF24"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "options": {
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showThresholdLabels": false,
+        "showThresholdMarkers": true
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "query": "from(bucket: \"solar\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"pv_ac\" and (r._field == \"limit_pct\"))\n  |> last()",
+          "refId": "A"
+        }
+      ],
+      "pluginVersion": "10.0.0",
+      "transparent": true
+    },
+    {
+      "id": 46,
+      "type": "timeseries",
+      "title": "Spannung pro Kanal (V)",
+      "description": "DC-Moduleingänge · Quelle: AhoyDTU",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 34,
+        "w": 8,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "volt",
+          "mappings": [],
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "gradientMode": "opacity",
+            "showPoints": "never",
+            "spanNulls": false
+          },
+          "displayName": "CH${__field.labels.channel}"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "query": "from(bucket: \"solar\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"pv_ac_module\" and (r._field == \"voltage_v\"))\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)\n  |> keep(columns: [\"_time\", \"_value\", \"channel\"])",
+          "refId": "A"
+        }
+      ],
+      "pluginVersion": "10.0.0",
+      "transparent": true
+    },
+    {
+      "id": 47,
+      "type": "timeseries",
+      "title": "Strom pro Kanal (A)",
+      "description": "DC-Moduleingänge · Quelle: AhoyDTU",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 34,
+        "w": 8,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "amp",
+          "mappings": [],
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "gradientMode": "opacity",
+            "showPoints": "never",
+            "spanNulls": false
+          },
+          "displayName": "CH${__field.labels.channel}",
+          "decimals": 2
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "query": "from(bucket: \"solar\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"pv_ac_module\" and (r._field == \"current_a\"))\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)\n  |> keep(columns: [\"_time\", \"_value\", \"channel\"])",
+          "refId": "A"
+        }
+      ],
+      "pluginVersion": "10.0.0",
+      "transparent": true
+    },
+    {
+      "id": 48,
+      "type": "bargauge",
+      "title": "Tagesertrag je Kanal (kWh)",
+      "description": "Quelle: AhoyDTU (YieldDay je Kanal)",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 34,
+        "w": 4,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "kwatth",
+          "mappings": [],
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#FBBF24"
+          },
+          "decimals": 2,
+          "min": 0,
+          "displayName": "CH${__field.labels.channel}"
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "gradient",
+        "showUnfilled": true,
+        "valueMode": "color",
+        "namePlacement": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "query": "from(bucket: \"solar\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"pv_ac_module\" and (r._field == \"yield_day_kwh\"))\n  |> last()\n  |> keep(columns: [\"_time\", \"_value\", \"channel\"])",
+          "refId": "A"
+        }
+      ],
+      "pluginVersion": "10.0.0",
+      "transparent": true
+    },
+    {
+      "id": 49,
+      "type": "gauge",
+      "title": "Auslastung (%)",
+      "description": "AC-Leistung / Nennleistung 1.500 W",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "gridPos": {
+        "x": 20,
+        "y": 34,
         "w": 4,
         "h": 8
       },
@@ -430,7 +1165,7 @@
             "type": "influxdb",
             "uid": "${DS_INFLUXDB}"
           },
-          "query": "from(bucket: \"solar\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"pv_ac\" and (r._field == \"limit_pct\"))\n  |> last()",
+          "query": "from(bucket: \"solar\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"pv_ac\" and (r._field == \"power_w\" or r._field == \"peak_w\"))\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)\n  |> group(columns: [])\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n  |> sort(columns: [\"_time\"])\n  |> map(fn: (r) => ({r with _value: if exists r.power_w and exists r.peak_w and r.peak_w > 0.0 then r.power_w / r.peak_w * 100.0 else 0.0}))\n  |> keep(columns: [\"_time\", \"_value\"])\n  |> last()",
           "refId": "A"
         }
       ],
@@ -438,20 +1173,20 @@
       "transparent": true
     },
     {
-      "id": 41,
+      "id": 50,
       "type": "row",
       "title": "Victron SmartSolar MPPT (DC)",
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 18,
+        "y": 42,
         "w": 24,
         "h": 1
       },
       "panels": []
     },
     {
-      "id": 42,
+      "id": 51,
       "type": "timeseries",
       "title": "PV-Leistung pro MPPT (W)",
       "description": "DC · Quelle: Victron MPPT",
@@ -461,7 +1196,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 19,
+        "y": 43,
         "w": 12,
         "h": 8
       },
@@ -515,7 +1250,7 @@
       "transparent": true
     },
     {
-      "id": 43,
+      "id": 52,
       "type": "timeseries",
       "title": "PV-Spannung pro MPPT (V)",
       "description": "DC · Quelle: Victron MPPT",
@@ -525,7 +1260,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 19,
+        "y": 43,
         "w": 12,
         "h": 8
       },
@@ -579,20 +1314,1288 @@
       "transparent": true
     },
     {
-      "id": 44,
+      "id": 53,
+      "type": "state-timeline",
+      "title": "Ladephase je MPPT",
+      "description": "Bulk → Absorption → Float · Quelle: Victron MPPT (State)",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 51,
+        "w": 24,
+        "h": 5
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "Bulk": {
+                  "text": "Bulk",
+                  "color": "#F59E0B",
+                  "index": 0
+                },
+                "Absorption": {
+                  "text": "Absorption",
+                  "color": "#FACC15",
+                  "index": 1
+                },
+                "Float": {
+                  "text": "Float",
+                  "color": "#34D399",
+                  "index": 2
+                },
+                "Storage": {
+                  "text": "Storage",
+                  "color": "#22D3EE",
+                  "index": 3
+                },
+                "Equalize": {
+                  "text": "Equalize",
+                  "color": "#A78BFA",
+                  "index": 4
+                },
+                "Auto-equalize": {
+                  "text": "Auto-equalize",
+                  "color": "#A78BFA",
+                  "index": 5
+                },
+                "Ext. control": {
+                  "text": "Ext. control",
+                  "color": "#818CF8",
+                  "index": 6
+                },
+                "Wakeup": {
+                  "text": "Wakeup",
+                  "color": "#94A3B8",
+                  "index": 7
+                },
+                "Low Power": {
+                  "text": "Low Power",
+                  "color": "#64748B",
+                  "index": 8
+                },
+                "Off": {
+                  "text": "Off",
+                  "color": "#475569",
+                  "index": 9
+                },
+                "Fault": {
+                  "text": "Fault",
+                  "color": "#F87171",
+                  "index": 10
+                }
+              }
+            }
+          ],
+          "color": {
+            "mode": "thresholds"
+          },
+          "custom": {
+            "fillOpacity": 75,
+            "lineWidth": 0
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#F87171",
+                "value": null
+              },
+              {
+                "color": "#34D399",
+                "value": 1
+              }
+            ]
+          },
+          "displayName": "${__field.labels.mppt}"
+        },
+        "overrides": []
+      },
+      "options": {
+        "showValue": "never",
+        "mergeValues": true,
+        "alignValue": "left",
+        "rowHeight": 0.8,
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "query": "from(bucket: \"solar\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"pv_dc\" and (r._field == \"state\"))\n  |> aggregateWindow(every: v.windowPeriod, fn: last, createEmpty: false)\n  |> keep(columns: [\"_time\", \"_value\", \"mppt\"])",
+          "refId": "A"
+        }
+      ],
+      "pluginVersion": "10.0.0",
+      "transparent": true
+    },
+    {
+      "id": 54,
+      "type": "timeseries",
+      "title": "Batteriespannung je MPPT (V)",
+      "description": "DC · am Laderegler gemessen; maßgeblich für die Batterie bleibt der SmartShunt",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 56,
+        "w": 10,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "volt",
+          "mappings": [],
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "gradientMode": "opacity",
+            "showPoints": "never",
+            "spanNulls": false
+          },
+          "displayName": "${__field.labels.mppt}",
+          "decimals": 2
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "query": "from(bucket: \"solar\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"pv_dc\" and (r._field == \"battery_voltage_v\"))\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)\n  |> keep(columns: [\"_time\", \"_value\", \"mppt\"])",
+          "refId": "A"
+        }
+      ],
+      "pluginVersion": "10.0.0",
+      "transparent": true
+    },
+    {
+      "id": 55,
+      "type": "timeseries",
+      "title": "Auslastung je MPPT (%)",
+      "description": "PV-Leistung / Nennleistung (MPPT 1: 1.700 W · MPPT 2: 1.780 W)",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "gridPos": {
+        "x": 10,
+        "y": 56,
+        "w": 8,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "mappings": [],
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "gradientMode": "opacity",
+            "showPoints": "never",
+            "spanNulls": false
+          },
+          "displayName": "${__field.labels.mppt}",
+          "min": 0,
+          "max": 100
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "query": "from(bucket: \"solar\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"pv_dc\" and (r._field == \"power_w\" or r._field == \"peak_w\"))\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)\n  |> group(columns: [\"mppt\"])\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n  |> sort(columns: [\"_time\"])\n  |> map(fn: (r) => ({r with _value: if exists r.power_w and exists r.peak_w and r.peak_w > 0.0 then r.power_w / r.peak_w * 100.0 else 0.0}))\n  |> keep(columns: [\"_time\", \"_value\", \"mppt\"])",
+          "refId": "A"
+        }
+      ],
+      "pluginVersion": "10.0.0",
+      "transparent": true
+    },
+    {
+      "id": 56,
+      "type": "bargauge",
+      "title": "Tagesertrag je MPPT (kWh)",
+      "description": "Quelle: Victron MPPT (Yield today)",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 56,
+        "w": 6,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "kwatth",
+          "mappings": [],
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#F97316"
+          },
+          "decimals": 2,
+          "min": 0,
+          "displayName": "${__field.labels.mppt}"
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "gradient",
+        "showUnfilled": true,
+        "valueMode": "color",
+        "namePlacement": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "query": "from(bucket: \"solar\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"pv_dc\" and (r._field == \"yield_today_kwh\"))\n  |> last()\n  |> keep(columns: [\"_time\", \"_value\", \"mppt\"])",
+          "refId": "A"
+        }
+      ],
+      "pluginVersion": "10.0.0",
+      "transparent": true
+    },
+    {
+      "id": 57,
       "type": "row",
-      "title": "Trucki2Shelly / SUN-2000 (AC) · Batterie-SoC aus SmartShunt",
+      "title": "SmartShunt 290 · Batterie (DC)",
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 27,
+        "y": 64,
         "w": 24,
         "h": 1
       },
       "panels": []
     },
     {
-      "id": 45,
+      "id": 58,
+      "type": "timeseries",
+      "title": "Spannung & Strom",
+      "description": "DC · Quelle: SmartShunt 290 · Strom rechts (+ Laden / − Entladen)",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 65,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "volt",
+          "mappings": [],
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "gradientMode": "opacity",
+            "showPoints": "never",
+            "spanNulls": false
+          },
+          "decimals": 2
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "A"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Spannung"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#22D3EE"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "B"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Strom"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#A3E635"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "B"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "amp"
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "query": "from(bucket: \"solar\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"battery_dc\" and (r._field == \"voltage_v\"))\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)",
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "query": "from(bucket: \"solar\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"battery_dc\" and (r._field == \"current_a\"))\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)",
+          "refId": "B"
+        }
+      ],
+      "pluginVersion": "10.0.0",
+      "transparent": true
+    },
+    {
+      "id": 59,
+      "type": "timeseries",
+      "title": "Laden & Entladen (W)",
+      "description": "DC · Quelle: SmartShunt 290",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 65,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "watt",
+          "mappings": [],
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "gradientMode": "opacity",
+            "showPoints": "never",
+            "spanNulls": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "A"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Laden"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#22D3EE"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "B"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Entladen"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#0E7490"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "query": "from(bucket: \"solar\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"battery_dc\" and (r._field == \"charge_w\"))\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)",
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "query": "from(bucket: \"solar\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"battery_dc\" and (r._field == \"discharge_w\"))\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)",
+          "refId": "B"
+        }
+      ],
+      "pluginVersion": "10.0.0",
+      "transparent": true
+    },
+    {
+      "id": 60,
+      "type": "gauge",
+      "title": "SoC (%)",
+      "description": "DC · Quelle: SmartShunt 290",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 73,
+        "w": 6,
+        "h": 6
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "mappings": [],
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#22D3EE"
+          },
+          "min": 0,
+          "max": 100,
+          "decimals": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "A"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "SUN AC-Ausgang"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#A78BFA"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "options": {
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showThresholdLabels": false,
+        "showThresholdMarkers": true
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "query": "from(bucket: \"solar\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"battery_dc\" and (r._field == \"soc_pct\"))\n  |> last()",
+          "refId": "A"
+        }
+      ],
+      "pluginVersion": "10.0.0",
+      "transparent": true
+    },
+    {
+      "id": 61,
+      "type": "stat",
+      "title": "Restlaufzeit",
+      "description": "Bei aktueller Entladung · leer beim Laden · Quelle: SmartShunt (TimeToGo)",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 73,
+        "w": 6,
+        "h": 6
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "mappings": [],
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#22D3EE"
+          },
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "query": "from(bucket: \"solar\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"battery_dc\" and (r._field == \"time_to_go_s\"))\n  |> last()",
+          "refId": "A"
+        }
+      ],
+      "pluginVersion": "10.0.0",
+      "transparent": true
+    },
+    {
+      "id": 62,
+      "type": "stat",
+      "title": "Entnommene Ah",
+      "description": "Seit der letzten Vollladung · Quelle: SmartShunt (ConsumedAmphours)",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 73,
+        "w": 6,
+        "h": 6
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "amph",
+          "mappings": [],
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#0E7490"
+          },
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "query": "from(bucket: \"solar\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"battery_dc\" and (r._field == \"consumed_ah\"))\n  |> last()",
+          "refId": "A"
+        }
+      ],
+      "pluginVersion": "10.0.0",
+      "transparent": true
+    },
+    {
+      "id": 63,
+      "type": "state-timeline",
+      "title": "Daten verfügbar",
+      "description": "online = aktuelle SmartShunt-Werte · offline = veraltet oder nicht erreichbar",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 73,
+        "w": 6,
+        "h": 6
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "1": {
+                  "text": "online",
+                  "color": "#34D399",
+                  "index": 0
+                },
+                "0": {
+                  "text": "offline",
+                  "color": "#F87171",
+                  "index": 1
+                }
+              }
+            }
+          ],
+          "color": {
+            "mode": "thresholds"
+          },
+          "custom": {
+            "fillOpacity": 75,
+            "lineWidth": 0
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#F87171",
+                "value": null
+              },
+              {
+                "color": "#34D399",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "A"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "SmartShunt"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showValue": "never",
+        "mergeValues": true,
+        "alignValue": "left",
+        "rowHeight": 0.8,
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "query": "from(bucket: \"solar\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"battery_dc\" and (r._field == \"available\"))\n  |> group()\n  |> sort(columns: [\"_time\"])\n  |> aggregateWindow(every: v.windowPeriod, fn: max, createEmpty: true)\n  |> map(fn: (r) => ({_time: r._time, _value: if exists r._value and r._value > 0.0 then 1 else 0}))",
+          "refId": "A"
+        }
+      ],
+      "pluginVersion": "10.0.0",
+      "transparent": true
+    },
+    {
+      "id": 64,
+      "type": "row",
+      "title": "Trucki2Shelly / SUN-2000 (AC)",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 79,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 65,
+      "type": "timeseries",
+      "title": "Sollwert gegen Istwert (W)",
+      "description": "AC · Quelle: Trucki/SUN-2000 · Ist = gemessener AC-Ausgang · Sollwert = an den SUN gesendet · Ziel = Regelziel · gestrichelt = eingestellte Grenzen · fehlt bei offline",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 80,
+        "w": 16,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "watt",
+          "mappings": [],
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "gradientMode": "opacity",
+            "showPoints": "never",
+            "spanNulls": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "A"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Ist (AC-Ausgang)"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#A78BFA"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "B"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Sollwert"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#E879F9"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "C"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Ziel"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#F0ABFC"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "D"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Grenze min"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#64748B"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "E"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Grenze max"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#94A3B8"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "D"
+            },
+            "properties": [
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    6,
+                    4
+                  ]
+                }
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "E"
+            },
+            "properties": [
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    6,
+                    4
+                  ]
+                }
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "query": "from(bucket: \"solar\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"inverter_ac\" and (r._field == \"output_w\"))\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)",
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "query": "from(bucket: \"solar\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"inverter_ac\" and (r._field == \"ac_setpoint_w\"))\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)",
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "query": "from(bucket: \"solar\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"inverter_ac\" and (r._field == \"target_w\"))\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)",
+          "refId": "C"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "query": "from(bucket: \"solar\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"inverter_ac\" and (r._field == \"min_power_w\"))\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)",
+          "refId": "D"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "query": "from(bucket: \"solar\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"inverter_ac\" and (r._field == \"max_power_w\"))\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)",
+          "refId": "E"
+        }
+      ],
+      "pluginVersion": "10.0.0",
+      "transparent": true
+    },
+    {
+      "id": 66,
+      "type": "state-timeline",
+      "title": "Status",
+      "description": "Online = Trucki erreichbar · AC-Ausgang = SUN speist ein · Nulleinspeisung = Regelung aktiv (ZEPC)",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 80,
+        "w": 8,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "1": {
+                  "text": "an",
+                  "color": "#34D399",
+                  "index": 0
+                },
+                "0": {
+                  "text": "aus",
+                  "color": "#475569",
+                  "index": 1
+                }
+              }
+            }
+          ],
+          "color": {
+            "mode": "thresholds"
+          },
+          "custom": {
+            "fillOpacity": 75,
+            "lineWidth": 0
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#F87171",
+                "value": null
+              },
+              {
+                "color": "#34D399",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "A"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Online"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "B"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "AC-Ausgang"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "C"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Nulleinspeisung"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "A"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "1": {
+                        "text": "online",
+                        "color": "#34D399",
+                        "index": 0
+                      },
+                      "0": {
+                        "text": "offline",
+                        "color": "#F87171",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showValue": "never",
+        "mergeValues": true,
+        "alignValue": "left",
+        "rowHeight": 0.8,
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "query": "from(bucket: \"solar\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"inverter_ac\" and (r._field == \"online\"))\n  |> group()\n  |> sort(columns: [\"_time\"])\n  |> aggregateWindow(every: v.windowPeriod, fn: max, createEmpty: true)\n  |> map(fn: (r) => ({_time: r._time, _value: if exists r._value and r._value > 0.0 then 1 else 0}))",
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "query": "from(bucket: \"solar\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"inverter_ac\" and (r._field == \"ac_output\"))\n  |> group()\n  |> sort(columns: [\"_time\"])\n  |> aggregateWindow(every: v.windowPeriod, fn: max, createEmpty: true)\n  |> map(fn: (r) => ({_time: r._time, _value: if exists r._value and r._value > 0.0 then 1 else 0}))",
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "query": "from(bucket: \"solar\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"inverter_ac\" and (r._field == \"zepc\"))\n  |> group()\n  |> sort(columns: [\"_time\"])\n  |> aggregateWindow(every: v.windowPeriod, fn: max, createEmpty: true)\n  |> map(fn: (r) => ({_time: r._time, _value: if exists r._value and r._value > 0.0 then 1 else 0}))",
+          "refId": "C"
+        }
+      ],
+      "pluginVersion": "10.0.0",
+      "transparent": true
+    },
+    {
+      "id": 67,
       "type": "timeseries",
       "title": "Trucki-Eingangsspannung VBAT (V)",
       "description": "Trucki-eigene Messung, nicht maßgeblich für die Batterie (maßgeblich: SmartShunt).",
@@ -602,9 +2605,9 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 28,
+        "y": 88,
         "w": 8,
-        "h": 8
+        "h": 6
       },
       "fieldConfig": {
         "defaults": {
@@ -675,156 +2678,19 @@
       "transparent": true
     },
     {
-      "id": 46,
-      "type": "timeseries",
-      "title": "SUN AC-Ausgang (W)",
-      "description": "AC · Quelle: Trucki/SUN-2000; fehlt bei offline (keine Ersatzwerte).",
-      "datasource": {
-        "type": "influxdb",
-        "uid": "${DS_INFLUXDB}"
-      },
-      "gridPos": {
-        "x": 8,
-        "y": 28,
-        "w": 8,
-        "h": 8
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "watt",
-          "mappings": [],
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "drawStyle": "line",
-            "lineInterpolation": "smooth",
-            "lineWidth": 2,
-            "fillOpacity": 10,
-            "gradientMode": "opacity",
-            "showPoints": "never",
-            "spanNulls": false
-          }
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byFrameRefID",
-              "options": "A"
-            },
-            "properties": [
-              {
-                "id": "displayName",
-                "value": "SUN AC-Ausgang"
-              },
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#A78BFA"
-                }
-              }
-            ]
-          }
-        ]
-      },
-      "options": {
-        "legend": {
-          "calcs": [
-            "mean",
-            "max",
-            "lastNotNull"
-          ],
-          "displayMode": "table",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "none"
-        }
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "influxdb",
-            "uid": "${DS_INFLUXDB}"
-          },
-          "query": "from(bucket: \"solar\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"inverter_ac\" and (r._field == \"output_w\"))\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)",
-          "refId": "A"
-        }
-      ],
-      "pluginVersion": "10.0.0",
-      "transparent": true
-    },
-    {
-      "id": 47,
-      "type": "gauge",
-      "title": "Batterie-SoC (SmartShunt)",
-      "description": "DC · Quelle: SmartShunt 290",
-      "datasource": {
-        "type": "influxdb",
-        "uid": "${DS_INFLUXDB}"
-      },
-      "gridPos": {
-        "x": 16,
-        "y": 28,
-        "w": 4,
-        "h": 8
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "percent",
-          "mappings": [],
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "#22D3EE"
-          },
-          "min": 0,
-          "max": 100,
-          "decimals": 0
-        },
-        "overrides": []
-      },
-      "options": {
-        "orientation": "auto",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "showThresholdLabels": false,
-        "showThresholdMarkers": true
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "influxdb",
-            "uid": "${DS_INFLUXDB}"
-          },
-          "query": "from(bucket: \"solar\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"battery_dc\" and (r._field == \"soc_pct\"))\n  |> last()",
-          "refId": "A"
-        }
-      ],
-      "pluginVersion": "10.0.0",
-      "transparent": true
-    },
-    {
-      "id": 48,
+      "id": 68,
       "type": "stat",
-      "title": "Trucki-Temperatur (°C)",
+      "title": "Temperatur (°C)",
       "description": "Quelle: Trucki2Shelly",
       "datasource": {
         "type": "influxdb",
         "uid": "${DS_INFLUXDB}"
       },
       "gridPos": {
-        "x": 20,
-        "y": 28,
+        "x": 8,
+        "y": 88,
         "w": 4,
-        "h": 8
+        "h": 6
       },
       "fieldConfig": {
         "defaults": {
@@ -866,20 +2732,128 @@
       "transparent": true
     },
     {
-      "id": 49,
+      "id": 69,
+      "type": "stat",
+      "title": "Tagesenergie (kWh)",
+      "description": "AC-Energie heute · Quelle: Trucki/SUN-2000",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 88,
+        "w": 6,
+        "h": 6
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "kwatth",
+          "mappings": [],
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#A78BFA"
+          },
+          "decimals": 2
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "query": "from(bucket: \"solar\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"inverter_ac\" and (r._field == \"day_energy_kwh\"))\n  |> last()",
+          "refId": "A"
+        }
+      ],
+      "pluginVersion": "10.0.0",
+      "transparent": true
+    },
+    {
+      "id": 70,
+      "type": "stat",
+      "title": "Gesamtenergie (kWh)",
+      "description": "Zählerstand seit Inbetriebnahme · Quelle: Trucki/SUN-2000",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 88,
+        "w": 6,
+        "h": 6
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "kwatth",
+          "mappings": [],
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#A78BFA"
+          },
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "query": "from(bucket: \"solar\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"inverter_ac\" and (r._field == \"total_energy_kwh\"))\n  |> last()",
+          "refId": "A"
+        }
+      ],
+      "pluginVersion": "10.0.0",
+      "transparent": true
+    },
+    {
+      "id": 71,
       "type": "row",
       "title": "Autarkie & Eigenverbrauch (momentan)",
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 36,
+        "y": 94,
         "w": 24,
         "h": 1
       },
       "panels": []
     },
     {
-      "id": 50,
+      "id": 72,
       "type": "timeseries",
       "title": "Autarkie & Eigenverbrauch Verlauf (%)",
       "description": "Momentanwerte · Quelle: App",
@@ -889,7 +2863,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 37,
+        "y": 95,
         "w": 24,
         "h": 8
       },

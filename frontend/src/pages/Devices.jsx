@@ -252,7 +252,7 @@ export default function Devices() {
           <div className="min-w-0 flex-1">
             <div className="font-mono text-[10px] uppercase tracking-[0.22em] text-cyan-300/80">Darstellung · Animationen</div>
             <div className="text-sm mt-1 text-white/70">
-              Energiefluss, Sonnenbogen &amp; gestaffelte Einblendungen. „Automatisch&ldquo; folgt der System-Einstellung
+              Energiefluss &amp; gestaffelte Einblendungen. „Automatisch&ldquo; folgt der System-Einstellung
               (<code className="text-cyan-300">prefers-reduced-motion</code>), „Reduziert&ldquo; blendet Bewegung dezent ab.
             </div>
           </div>

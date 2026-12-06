@@ -147,15 +147,34 @@ Default Bucket `solar` → **Save & test**.
 
 ## Schritt 4 — Dashboards importieren
 
-Genau **zwei** Dashboards, beide aus `generate_dashboards.py` erzeugt:
+Sieben Dashboards, alle aus `generate_dashboards.py` erzeugt:
 
 | Datei | Inhalt | UID |
 |-------|--------|-----|
 | `solar-influxdb-dashboard.json` | **Übersicht & Langzeit** | `solar-lokal` |
-| `solar-devices-dashboard.json`  | **Geräte-Detail** | `solar-geraete` |
+| `solar-devices-dashboard.json`  | **Geräte-Detail** (alle Geräte) | `solar-geraete` |
+| `solar-device-shelly-dashboard.json` | Gerät: Shelly Pro 3EM | `solar-geraet-shelly` |
+| `solar-device-hoymiles-dashboard.json` | Gerät: Hoymiles HM-1500 | `solar-geraet-hoymiles` |
+| `solar-device-victron-dashboard.json` | Gerät: Victron MPPT | `solar-geraet-victron` |
+| `solar-device-smartshunt-dashboard.json` | Gerät: SmartShunt 290 | `solar-geraet-smartshunt` |
+| `solar-device-trucki-dashboard.json` | Gerät: Trucki / SUN-2000 | `solar-geraet-trucki` |
 
-Pro Datei: **Dashboards → New → Import → Upload JSON file** → Datenquelle `InfluxDB-Solar` wählen → **Import**.
-Vorhandene Dashboards mit gleicher UID werden dabei ersetzt.
+**Variante A — alle auf einmal (empfohlen):** Service-Account-Token mit Rolle *Editor* anlegen
+(Administration → Service accounts), dann:
+
+```bash
+cd deploy/proxmox/grafana
+GRAFANA_URL=http://192.168.0.202:3000 GRAFANA_TOKEN=glsa_... python3 import_dashboards.py
+# oder: GRAFANA_USER=admin GRAFANA_PASSWORD=... statt GRAFANA_TOKEN
+```
+
+Das Skript sucht die InfluxDB-Datenquelle selbst (UID `influxdb-solar` oder Name mit „Solar"),
+sonst `GRAFANA_DS_UID=<uid>` setzen. Optional `GRAFANA_FOLDER_UID` für einen Zielordner.
+
+**Variante B — von Hand:** Pro Datei **Dashboards → New → Import → Upload JSON file** → Datenquelle
+`InfluxDB-Solar` wählen → **Import**.
+
+Vorhandene Dashboards mit gleicher UID werden in beiden Varianten ersetzt.
 
 **Übersicht & Langzeit** (`solar-lokal`, Standard „letzte 12 Monate", Refresh 1 min):
 - **Live** (fest letzte 24 h): PV gesamt, Hoymiles AC, MPPT DC Σ, Haus, Netz, Batterie DC, SUN AC, SoC; Leistungsfluss; SmartShunt SoC & Spannung
@@ -167,15 +186,30 @@ Vorhandene Dashboards mit gleicher UID werden dabei ersetzt.
 
 Wochen beginnen Montag 00:00, Monate am 1. um 00:00 Ortszeit (Flux `option location` Europe/Berlin).
 
-**Geräte-Detail** (`solar-geraete`, Standard 24 h, Refresh 15 s): Shelly je Phase (Leistung/Spannung),
-Hoymiles CH1–CH4/Gesamt/Limit, Victron je MPPT (Leistung/Spannung), Trucki/SUN (VBAT, AC-Ausgang,
-Temperatur) mit SoC aus dem SmartShunt, Autarkie & Eigenverbrauch momentan.
+**Geräte-Detail** (`solar-geraete`, Standard 24 h, Refresh 15 s) – oben **Zeitleiste online/offline**
+aller Geräte, darunter je Gerät ein Abschnitt:
+- **Shelly Pro 3EM**: Leistung, Spannung, Strom und Leistungsfaktor je Phase; Bezug & Einspeisung getrennt
+- **Hoymiles HM-1500**: CH1–CH4 Leistung/Spannung/Strom, Tagesertrag je Kanal, Gesamtleistung AC, Limit, Auslastung zur Nennleistung
+- **Victron MPPT**: Leistung und PV-Spannung je MPPT, **Ladephase** (Bulk/Absorption/Float), Batteriespannung, Auslastung, Tagesertrag
+- **SmartShunt 290**: Spannung & Strom, Laden/Entladen, SoC, Restlaufzeit, entnommene Ah, Daten verfügbar
+- **Trucki / SUN-2000**: Sollwert gegen Istwert mit min/max-Grenzen, Status (online, AC-Ausgang, Nulleinspeisung), VBAT, Temperatur, Tages- und Gesamtenergie
+- Autarkie & Eigenverbrauch momentan
+
+**Gerät wählen**: Oben in jedem Geräte-Dashboard öffnet das Menü **„Gerät wählen ▾"** das Dashboard
+eines einzelnen Geräts (gleicher Inhalt wie sein Abschnitt, mit eigener Online-Zeitleiste) oder wieder
+die Gesamtansicht. Der gewählte Zeitraum bleibt erhalten.
+
+Online/offline: Shelly (`grid`, Phase `total`), Hoymiles (`pv_ac`), Victron (`pv_dc`) und Trucki
+(`inverter_ac`) schreiben das Feld `online` (1/0). Es ist 0, wenn das Gerät sich offline meldet
+(z. B. Hoymiles nachts `available=0`) oder der MQTT-Stand älter als 2 Minuten ist. SmartShunt nutzt
+`available`. Läuft die App nicht (oder im Demo-Modus), erscheint alles offline. Ältere Daten von vor
+dieser Version haben noch kein `online`-Feld und erscheinen deshalb offline.
 
 ### Dashboards neu erzeugen
 
 ```bash
 cd deploy/proxmox/grafana
-python3 generate_dashboards.py   # schreibt beide JSON-Dateien neu
+python3 generate_dashboards.py   # schreibt alle sieben JSON-Dateien neu
 ```
 
 ---

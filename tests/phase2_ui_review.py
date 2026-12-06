@@ -3,7 +3,7 @@ import json
 from playwright.async_api import expect
 
 async def run(page):
-    base = page.url.split('/smartshunt-phase2')[0]
+    base = page.url.split('/smartshunt-phase2')[0].rstrip('/')
     results=[]
     async def check(label, fn):
         try:
@@ -29,8 +29,6 @@ async def run(page):
                 await require(not audit['duplicates'],str(audit))
                 await require(not audit['missing'],str(audit))
                 print('PASS layout/nav/polling/testids',width,tab);results.append((f'{width}-{tab}',True))
-                if width==390 and tab=='energiefluss':
-                    await page.screenshot(path='/app/test_reports/phase2-mobile-energy-45.jpeg',quality=40,full_page=False)
             except Exception as e:
                 print('FAIL layout/nav/polling/testids',width,tab,str(e));results.append((f'{width}-{tab}',False))
     await page.set_viewport_size({'width':1920,'height':800})

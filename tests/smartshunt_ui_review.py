@@ -4,7 +4,7 @@ import json
 
 
 async def run(page):
-    base = page.url.split('/smartshunt-preview')[0]
+    base = page.url.split('/smartshunt-preview')[0].rstrip('/')
     results = []
     runtime_errors = []
     writes = []
@@ -48,7 +48,6 @@ async def run(page):
         await page.get_by_test_id('smartshunt-history-refresh').click(force=True)
         await page.wait_for_timeout(500)
         check('two charts render four curves', await page.locator('[data-testid="smartshunt-history-panel"] path.recharts-line-curve').count()==4)
-        await page.screenshot(path='/app/test_reports/smartshunt-history-desktop.jpeg', quality=40, full_page=False)
         await page.get_by_test_id('smartshunt-refresh-button').click(force=True)
         await page.wait_for_timeout(400)
         check('manual preview refresh keeps history range', await page.get_by_test_id('smartshunt-range-24h').get_attribute('aria-pressed')=='true')
@@ -59,7 +58,6 @@ async def run(page):
             await page.wait_for_timeout(400)
             await layout('mobile '+tab)
             await page.evaluate('window.scrollTo(0,0)')
-            await page.screenshot(path='/app/test_reports/smartshunt-mobile-'+tab+'.jpeg', quality=40, full_page=False)
         check('preview sends no writes', not writes, str(writes))
 
         mock = copy.deepcopy(original)

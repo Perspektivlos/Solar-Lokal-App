@@ -28,7 +28,7 @@ async def run(page):
         texts = await bar.locator('[data-testid]').all_inner_texts()
         shares = [int(re.search(r': (\d+)%', text).group(1))
                   for text in texts if re.search(r': (\d+)%', text)]
-        assert sum(shares) == 100
+        assert sum(shares) in (0, 100), shares  # nachts ohne Energie alle Anteile 0
     chart = page.get_by_test_id('vp-multiline-chart')
     battery = chart.locator('path.recharts-line-curve[stroke="#22D3EE"]')
     assert await battery.count() == 1
@@ -36,8 +36,7 @@ async def run(page):
     assert await battery.count() == 0
     await page.get_by_test_id('vp-legend-akku').click(force=True)
     assert await battery.count() == 1
-    separate = page.get_by_test_id('vp-battery-chart')
-    await check_battery_plot(page, separate, dash='5 4', check_w_axis=True)
+    assert await page.get_by_test_id('vp-battery-chart').count() == 0  # separater Batterie-Chart entfernt
     await check_daily_bars(page)
     for rng in ['1h', '3h', '6h', '12h', '24h']:
         async with page.expect_response(lambda r: '/api/history?' in r.url and 'range=' + rng in r.url) as info:
@@ -107,7 +106,7 @@ async def check_daily_bars(page):
         await page.wait_for_timeout(250)
         tooltip = await chart.locator('.recharts-tooltip-wrapper').inner_text()
         row = next(row for row in rows if row['pv_kwh'] > 0)
-        for key, label in [('pv_kwh', 'PV-Ertrag'), ('self_kwh', 'Eigenverbrauch'), ('import_kwh', 'Netzbezug'), ('export_kwh', 'Einspeisung')]:
+        for key, label in [('pv_kwh', 'PV-Ertrag'), ('self_kwh', 'PV lokal genutzt'), ('import_kwh', 'Netzbezug'), ('export_kwh', 'Einspeisung')]:
             assert label in tooltip
             assert ('%.2f' % row[key]).replace('.', ',') + ' kWh' in tooltip
         print('PASS daily grouped bars and API tooltip values')

@@ -41,12 +41,14 @@ async def run(page, origin):
         check('round glowing photons', bool(shape) and all(s['paths'] == 0 and s['circles'] == 2*s['n'] and s['radius'] == s['n'] and s['opacity'] == 2*s['n'] for s in shape), shape)
         check('narrow solid channels', await page.locator('[data-testid^=flow-channel-]').evaluate_all("els=>els.length>0&&els.every(e=>Number(e.getAttribute('stroke-width'))<=2.6&&getComputedStyle(e).strokeDasharray==='none')"))
         check('no legacy segments', await page.locator('[data-testid^=flow-segments-]').count() == 0)
-        selector = '[data-testid=flow-photons-hoymiles-house] > g'
+        # erster aktiver Kanal (nachts fließt kein PV, daher nicht fest hoymiles-house)
+        photon_id = await page.locator('[data-testid^=flow-photons-]').first.get_attribute('data-testid')
+        selector = f'[data-testid={photon_id}] > g'
         a = await ctm(selector)
         await page.wait_for_timeout(350)
         b = await ctm(selector)
         check('measurable photon movement', math.hypot(b[0]-a[0], b[1]-a[1]) > 2, [a, b])
-        motions = page.get_by_test_id('flow-photons-hoymiles-house').locator('animateMotion')
+        motions = page.get_by_test_id(photon_id).locator('animateMotion')
         base = float((await motions.first.get_attribute('dur')).rstrip('s'))
         for tempo, key in ((1.5, '1_5'), (2, '2')):
             await page.get_by_test_id('flow-tempo-'+key).click(force=True)
@@ -81,6 +83,7 @@ async def run(page, origin):
                 return [...s.querySelectorAll(':scope > g[data-testid]')].every(g=>{const b=g.getBBox();return b.x>=0&&b.y>=0&&b.x+b.width<=v.width&&b.y+b.height<=v.height})})()"""))
         # Explicitly MOCKED browser edge responses. No application state changes.
         fixture = await (await page.request.get(origin+'/api/live')).json()
+        summaries = (fixture['summary'], fixture['phase2']['summary'])  # Dashboard liest phase2.summary
 
         async def controlled(route):
             await route.fulfill(status=200, content_type='application/json', body=json.dumps(fixture))
@@ -92,7 +95,7 @@ async def run(page, origin):
         await page.get_by_test_id('flow-view-detail').click(force=True)
         await page.get_by_test_id('flow-tempo-1').click(force=True)
         for watts, n in ((100, 1), (400, 2), (1000, 3), (2000, 4)):
-            fixture['summary']['pv_ac_power'] = watts
+            for summary in summaries: summary['pv_ac_power'] = watts
             async with page.expect_response(lambda r: r.url.endswith('/api/live')):
                 pass
             await page.wait_for_timeout(150)
@@ -100,7 +103,7 @@ async def run(page, origin):
             dur = float((await motions.first.get_attribute('dur')).rstrip('s'))
             check('watt density and speed '+str(watts), await motions.count() == n and abs(dur-(2.4-watts/3000*1.8)) < .02)
         for grid, reverse in ((-700, True), (700, False)):
-            fixture['summary']['grid_power'] = grid
+            for summary in summaries: summary['grid_power'] = grid
             async with page.expect_response(lambda r: r.url.endswith('/api/live')):
                 pass
             await page.wait_for_timeout(150)
@@ -109,7 +112,7 @@ async def run(page, origin):
             await page.wait_for_timeout(100)
             b = await ctm('[data-testid=flow-photons-grid-house] > g')
             check('grid actual direction '+str(grid), (b[0] < a[0]) == reverse and abs(b[0]-a[0]) > 1, [a, b])
-        fixture['summary'].update({'battery_power': 2500, 'battery_soc': 100, 'battery_charge_w': 2500})
+        for summary in summaries: summary.update({'battery_power': 2500, 'battery_soc': 100, 'battery_charge_w': 2500})
         async with page.expect_response(lambda r: r.url.endswith('/api/live')):
             pass
         await page.wait_for_timeout(150)

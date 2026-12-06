@@ -98,7 +98,7 @@ liegt im Code zentral als `TRUCKI_TOPIC_PREFIX` in `backend/mqtt_client.py`.
 | Zeitreihen | InfluxDB nach Bereich: `pv_ac`, `pv_ac_module`, `pv_dc`, `battery_dc`, `inverter_ac`, `grid`, `house`, `system`, `system_alarms`, `energy_day` | `backend/influx_points.py` (`INFLUX_SCHEMA`) |
 | Visualisierung | Grafana: Übersicht & Langzeit + Geräte-Detail, erzeugt aus `generate_dashboards.py` | `deploy/proxmox/grafana/` |
 | Deployment | LXC-Skripte, systemd, nginx | `deploy/proxmox/` |
-| Tests | pytest im Backend, UI-Prüfskripte | `backend/tests/`, `tests/` |
+| Tests | pytest im Backend, Browser-Prüfskripte (gesammelt über `tests/run_ui_regressions.py`) | `backend/tests/`, `tests/` |
 
 App-Bereiche: Dashboard · Geräte · Steuerung · Verlauf · Diagnose · Integrationen · Doku sowie die Vorschauen
 `/smartshunt-preview` und `/smartshunt-phase2`. Der Verlauf enthält Tageswahl, Tagesvergleich und Spitzentag; Druckansicht unter `/verlauf-druck`.

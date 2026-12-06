@@ -67,11 +67,12 @@ def evaluate_alarms(
     mqtt_connected: bool = False,
     mqtt_enabled: bool = False,
     thresholds: Dict[str, Dict[str, float]] = None,
+    starting: bool = False,
 ) -> List[Dict[str, Any]]:
     """Bewertet Live-Daten gegen Schwellwerte und Verbindungsstatus.
 
     Verbindungs-Alarme (nicht erreichbar / MQTT weg / kein Datenstrom) werden im
-    Demo-Modus unterdrückt, Schwellwert-Alarme immer geprüft.
+    Demo-Modus und kurz nach dem MQTT-Start (`starting`) unterdrückt, Schwellwert-Alarme immer geprüft.
     """
     t = thresholds or DEFAULT_THRESHOLDS
     out: List[Dict[str, Any]] = []
@@ -122,7 +123,7 @@ def evaluate_alarms(
             _check_voltage(out, "victron", f"batt-{m.get('id', '?')}", name, m.get("battery_voltage"), t["battery_voltage"])
 
     # ---------- Verbindung / Datenstrom (nur außerhalb Demo) ----------
-    if not demo:
+    if not demo and not starting:
         # Gerät nicht erreichbar: online False + _fallback True (war aktiv, HTTP fehlgeschlagen)
         for key in ("shelly", "ahoy", "trucki", "victron"):
             d = live.get(key) or {}

@@ -1,0 +1,30 @@
+{
+  "summary": "Trucki-MQTT-Fix (Groß-/Kleinschreibung) und SmartShunt-Start-Fehlalarm (Startup-Grace) geprüft. Komplette Backend-Suite 400/400 grün; zusätzlich 5 eigene Unit-Tests (tests/test_trucki_grace_iter56.py) grün. ECHTER Ende-zu-Ende-Test mit lokalem Broker: amqtt 0.12.2 in separatem venv (/tmp/brokerenv, Backend-Umgebung unverändert) auf 127.0.0.1:18830; mqtt_client._mqtt_setup() in eigenem Python-Prozess verbunden, Trucki-Simulator (paho) publizierte trucki/VBAT 51.7, ACDISPLAY 80.1, ACSETPOINT 80, STATE ON, ZEPC '(ENABLED) 1', TEMPERATURE 29, DAYENERGY 1.3, TOTALENERGY 6553.4 -> fetch_trucki_from_mqtt(): online True, battery_voltage 51.7, battery_power -80.1 (ACDISPLAY), zepc True, temperature 29, prefix 'trucki'. truckix/VBAT und xtrucki/VBAT ignoriert. App-Client publizierte trucki/ACSETPOINTOVR '70' retain False -> vom Simulator empfangen; Echo des eigenen OVR verfälscht Live-Werte nicht (ac_setpoint_w bleibt 80). Danach TRUCKI/VBAT -> prefix wechselt auf 'TRUCKI'. Startup-Grace: mqtt_starting() True direkt nach Verbindung, False nach 60 s; build_smartshunt_state(starting=True) -> 'Start: warte auf SmartShunt-Daten (Geräteidentität ...)' ohne data_unavailable; evaluate_alarms(starting=True) unterdrückt unreachable/mqtt-down/inverter-no-data, soc-low und Spannungsalarm bleiben; starting=False -> alle Verbindungsalarme wieder da. Preview-Regression (Demo): /api/live liefert Trucki-Mock, /api/alarms leer, POST /api/control/trucki -> demo:true 'Simuliert'. UI: /integrationen (Überblick aufgeklappt) nennt 'trucki/# (in jeder Schreibweise: trucki, Trucki, TRUCKI)'; /steuerung nennt trucki/ACSETPOINTOVR, ZEPCOVR, REBOOTOVR, TARGETOVR, MIN/MAXPOWEROVR und 'Wirkt nur, wenn im Trucki unter MQTT Readonly ausgeschaltet ist'. Keine Page-Errors. Kundenanlage (192.168.0.201) nicht erreichbar – nur nachgestellt.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "mqtt_client.fetch_trucki_from_mqtt", "issue": "Kein Staleness-Check: einmal empfangene Trucki-Werte bleiben nach Trucki-/Broker-Ausfall dauerhaft online:True (vorbestehend, nicht Teil dieses Fixes). Damit greift der Alarm 'Trucki nicht erreichbar' nach dem ersten Empfang nie wieder."},
+      {"endpoint": "mqtt_client.on_connect / _start_grace", "issue": "Grace wird bei jeder Neuverbindung neu gestartet – bei einem Broker, der häufiger als alle 60 s neu verbindet, werden Verbindungsalarme (mqtt-down/unreachable) dauerhaft unterdrückt. Edge-Case, ggf. nur beim ersten Connect oder mit Obergrenze."},
+      {"endpoint": "mqtt_client._mqtt_setup", "issue": "paho 2.1 mqtt.Client(client_id=...) nutzt implizit CallbackAPIVersion.VERSION1 (deprecated). Funktioniert, sollte aber explizit gesetzt werden."}
+    ]
+  },
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": ["/app/backend/tests/test_trucki_grace_iter56.py", "/app/backend/tests/e2e_trucki_broker_iter56.py", "/app/test_reports/pytest/pytest_iter56.xml"],
+  "action_items": [
+    "Optional: Staleness-Check für Trucki-MQTT-Daten (z. B. _ts älter als N s -> None, damit HTTP-Fallback/Alarm greift)",
+    "Optional: Startup-Grace bei Reconnect-Flapping begrenzen",
+    "Optional: paho Client mit explizitem CallbackAPIVersion erstellen"
+  ],
+  "critical_code_review_comments": [
+    "Dispatch-Logik sauber: topic.partition('/') + lower(); '/trucki/VBAT', 'trucki', 'trucki/' werden korrekt ignoriert",
+    "OVR-Echo (App abonniert trucki/# und erhält eigene OVR-Publishes) setzt prefix auf eigene Schreibweise – unkritisch, da gleiche Schreibweise; Werte werden per 'OVR'-Filter ausgeschlossen",
+    "Wenn Trucki in mehreren Schreibweisen gleichzeitig sendet, gewinnt die zuletzt empfangene – akzeptabel"
+  ],
+  "updated_files": ["/app/backend/tests/test_trucki_grace_iter56.py", "/app/backend/tests/e2e_trucki_broker_iter56.py"],
+  "success_rate": {"backend": "100% (400/400 Suite + 5/5 neu + E2E-Broker PASS)", "frontend": "100%"},
+  "seed_data_creation": "Keine. Preview-Konfiguration (demo_mode True, mqtt enabled True) unverändert. Lokaler Test-Broker beendet.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "E2E-Broker-Test: /tmp/brokerenv/bin/pip install amqtt; amqtt-Broker auf 127.0.0.1:18830 starten (Skript /tmp/broker.py, ggf. neu anlegen), dann 'cd /app/backend && MONGO_URL=mongodb://localhost DB_NAME=test PYTHONPATH=. python tests/e2e_trucki_broker_iter56.py' (Dateiname ohne test_-Präfix, damit pytest es nicht einsammelt). Hilfetexte stehen im zugeklappten 'Überblick'-Panel (Details klicken).",
+  "rca of the issue": "1) App abonnierte nur 'TRUCKI/#', Trucki sendet 'trucki/…' (MQTT case-sensitive) -> keine Daten -> HTTP-Fallback scheitert -> 'Trucki-Speicher nicht erreichbar'. Fix verifiziert mit echtem Broker. 2) SmartShunt-Identitätstopics kommen erst Sekunden nach Connect -> Startzustand 'Geräteidentität stimmt nicht vollständig überein' -> Alarm. Fix: 60-s-Startup-Grace, verifiziert per Unit-Tests."
+}

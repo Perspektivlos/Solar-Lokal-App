@@ -1,5 +1,5 @@
 """Verlauf-Vorschau: verfügbare Kalendertage und Tagesdaten (Kurven + Bilanz) je Ortstag."""
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from typing import Any, Dict, Optional, Tuple
 
 from fastapi import APIRouter, HTTPException
@@ -19,27 +19,42 @@ async def _day_pv_kwh(day: date, samples: int, today: date) -> Optional[float]:
     cached = _pv_day_cache.get(key)
     if day < today and cached and cached[0] == samples:
         return cached[1]
-    balance = _summarize_energy_rows(await load_day_rows(db, day))
+    # pv_kwh und measurement_available hängen nur von ts und pv_power ab
+    balance = _summarize_energy_rows(await load_day_rows(db, day, fields=("ts", "pv_power")))
     value = balance["pv_kwh"] if balance.get("measurement_available") else None
     _pv_day_cache[key] = (samples, value)
     return value
+
+
+async def _samples_per_day(first: date, last: date) -> Dict[date, int]:
+    """Messpunkte je Ortstag mit einer Abfrage: Gruppen je UTC-Stunde, Berlin-Versatz ist immer ganzstündig."""
+    start, _ = local_day_bounds(first)
+    _, end = local_day_bounds(last)
+    pipeline = [
+        {"$match": {"ts": {"$gte": start.isoformat(), "$lt": end.isoformat()}}},
+        {"$group": {"_id": {"$substrBytes": ["$ts", 0, 13]}, "n": {"$sum": 1}}},
+    ]
+    counts: Dict[date, int] = {}
+    async for group in db.snapshots.aggregate(pipeline):
+        day = datetime.fromisoformat(f"{group['_id']}:00:00+00:00").astimezone(LOCAL_TZ).date()
+        counts[day] = counts.get(day, 0) + group["n"]
+    return counts
 
 
 @router.get("/days")
 async def verlauf_days(days: int = 0) -> Dict[str, Any]:
     cfg = await get_config()
     retention = cfg.get("retention") or {}
-    span = int(days) if days > 0 else int(retention.get("days", 30) or 30)
+    span = int(days) if days > 0 else int(retention.get("days", 21) or 21)
     span = max(1, min(span, 400))
     today = local_today()
+    counts = await _samples_per_day(today - timedelta(days=span), today)
     available = []
-    for offset in range(span + 1):
+    for offset in range(span, -1, -1):
         day = today - timedelta(days=offset)
-        start, end = local_day_bounds(day)
-        count = await db.snapshots.count_documents({"ts": {"$gte": start.isoformat(), "$lt": end.isoformat()}})
+        count = counts.get(day, 0)
         if count:
             available.append({"date": day.isoformat(), "samples": count, "pv_kwh": await _day_pv_kwh(day, count, today)})
-    available.reverse()
     return {
         "tz": str(LOCAL_TZ), "today": today.isoformat(),
         "oldest_checked": (today - timedelta(days=span)).isoformat(),

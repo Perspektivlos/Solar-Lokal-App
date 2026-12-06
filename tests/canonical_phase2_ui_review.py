@@ -1,8 +1,6 @@
 """Canonical phase2 read-only UI checks; adverse states browser-only MOCKED."""
 import copy
 import json
-from pathlib import Path
-from playwright.async_api import expect
 
 async def run(page):
     base = page.url.split('/smartshunt-phase2')[0].rstrip('/')
@@ -52,7 +50,6 @@ async def run(page):
         if width==390:
             await page.get_by_test_id('nav-dashboard').click(force=True)
             await page.get_by_test_id('dashboard').wait_for()
-            await page.screenshot(path='/app/test_reports/canonical-mobile-46.jpeg',quality=40,full_page=False)
     async def hardware_link():
         await page.goto(base+'/geraete')
         await page.get_by_test_id('phase2-device-open-diagnostics').click(force=True)
@@ -111,5 +108,4 @@ async def run(page):
     await check('no browser runtime exceptions',runtime)
     error_text=await page.evaluate('''() => {const errorElements = Array.from(document.querySelectorAll('.error, [class*="error"], [id*="error"]'));return errorElements.map(el => el.textContent).join(", ");}''')
     print(f'Found error message: {error_text}' if error_text else 'No error messages found on the page')
-    Path('/app/test_reports/ui_canonical_results_46.json').write_text(json.dumps(results,indent=2))
     return results

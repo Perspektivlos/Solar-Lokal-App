@@ -59,10 +59,8 @@ async def run(page):
             check(await page.evaluate('document.documentElement.scrollWidth<=window.innerWidth'), f'{size["width"]} no document overflow')
             await page.get_by_test_id('card-ahoy').scroll_into_view_if_needed()
             await page.wait_for_timeout(900)
-            await page.screenshot(path=f'/app/test_reports/screenshots-yield-38/ahoy-{size["width"]}.jpeg',quality=40,full_page=False)
             await page.get_by_test_id('card-trucki').scroll_into_view_if_needed()
             await page.wait_for_timeout(900)
-            await page.screenshot(path=f'/app/test_reports/screenshots-yield-38/trucki-{size["width"]}.jpeg',quality=40,full_page=False)
         check(not runtime, f'No runtime errors: {runtime}')
         error_text = await page.evaluate("""() => {
 const errorElements = Array.from(document.querySelectorAll('.error, [class*="error"], [id*="error"]'));

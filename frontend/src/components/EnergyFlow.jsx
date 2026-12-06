@@ -367,7 +367,8 @@ export default function EnergyFlow({ summary, trucki, devices, shelly, ahoy, vic
   const pvAcActive = pvAc > 5;
   const chargeActive = charge > 20;
   const dischargeActive = discharge > 20;
-  const inverterAcMetric = phase2 ? summary?.inverter_ac_power_w : discharge;
+  // SUN offline: kein AC-Wert, auch wenn eine 0 mitgeliefert wird.
+  const inverterAcMetric = phase2 ? (truckiAcOnline ? summary?.inverter_ac_power_w : null) : discharge;
   const inverterAc = known(inverterAcMetric) ? Number(inverterAcMetric) : 0;
   const inverterActive = inverterAc > 20;
   const houseActive = house > 5;

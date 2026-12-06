@@ -1,7 +1,5 @@
 """Canonical bug-fix acceptance; browser-only MOCKED failure/offline states, no config/DB changes."""
 import copy
-import json
-from pathlib import Path
 from playwright.async_api import expect
 
 
@@ -22,6 +20,8 @@ async def run(page):
     async def mock_live(route): await route.fulfill(json=offline)
     await page.route('**/api/live', mock_live)
     for width,height in [(1920,800),(390,844)]:
+        offline['trucki'].update(online=False, ac_display_w=None, battery_power=None, target_w=None, max_power_w=None, zepc=None, ac_output=None)
+        for summary in [offline['summary'], offline['phase2']['summary']]: summary['inverter_ac_power_w'] = None
         await page.set_viewport_size({'width':width,'height':height})
         async def offline_readouts():
             await page.goto(base+'/')
@@ -55,6 +55,7 @@ async def run(page):
         await check(f'{width} offline inspector no fabricated AC zero', offline_inspector)
         async def missing_and_zero():
             for state in ['missing','zero']:
+                offline['trucki']['online'] = state == 'zero'  # echte 0 nur bei erreichbarem SUN
                 for key in ['target_w','ac_display_w','max_power_w','zepc','ac_output']:
                     if state == 'missing': offline['trucki'].pop(key,None)
                     else: offline['trucki'][key] = False if key in ['zepc','ac_output'] else 0
@@ -114,7 +115,6 @@ async def run(page):
     await check('Diagnose intro documents11 checks/5 devices including retention',intro)
     error_text = await page.evaluate('''() => {const errorElements = Array.from(document.querySelectorAll('.error, [class*="error"], [id*="error"]'));return errorElements.map(el => el.textContent).join(", ");}''')
     print(f'Found error message: {error_text}' if error_text else 'No error messages found on the page')
-    Path('/app/test_reports/ui_fix_results_48.json').write_text(json.dumps(results,indent=2))
     return results
 
 
@@ -141,8 +141,8 @@ async def run_day_balance(page):
             for _ in range(30):
                 if captured: break
                 await page.wait_for_timeout(100)
-            await page.wait_for_timeout(200)
             assert captured, 'today response not captured'
+            await expect(page.get_by_test_id('vp-bal-pv-value')).not_to_have_text('–')  # erst nach dem Rendern der Tagesdaten vergleichen
             for tid,key in fields.items():
                 text=await page.get_by_test_id(tid).inner_text()
                 actual=float(text.replace(' kWh','').replace('.','').replace(',','.'))
@@ -174,6 +174,5 @@ async def run_day_balance(page):
     await check('DayBalance retry recovery',recovery)
     error_text = await page.evaluate('''() => {const errorElements = Array.from(document.querySelectorAll('.error, [class*="error"], [id*="error"]'));return errorElements.map(el => el.textContent).join(", ");}''')
     print(f'Found error message: {error_text}' if error_text else 'No error messages found on the page')
-    Path('/app/test_reports/ui_daybalance_results_48.json').write_text(json.dumps(results,indent=2))
     page.remove_listener('response',capture)
     return results

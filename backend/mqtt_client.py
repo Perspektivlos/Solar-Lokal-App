@@ -22,8 +22,12 @@ except Exception:  # pragma: no cover
 
 logger = logging.getLogger("solar.mqtt")
 
-# T2SG-Gerätename "trucki" -> Topics laut Handbuch immer groß; MQTT ist case-sensitive.
-TRUCKI_TOPIC_PREFIX = "TRUCKI"
+# T2SG sendet je nach Firmware „trucki/…" (Anlage 12/2026), „Trucki/…" oder „TRUCKI/…"; MQTT ist
+# case-sensitive → alle Varianten abonnieren, Präfix ohne Groß-/Kleinschreibung erkennen.
+TRUCKI_TOPIC_PREFIX = "trucki"
+TRUCKI_TOPIC_VARIANTS = ("trucki", "Trucki", "TRUCKI")
+# Nach (Neu-)Verbindung kurz warten, bis alle Geräte ihre Werte gesendet haben (keine Start-Fehlalarme)
+STARTUP_GRACE_S = 60
 
 
 # ---------- Live data store ----------
@@ -138,10 +142,25 @@ def _handle_ahoy_topic(topic: str, payload: bytes, now_iso: str) -> None:
     _mqtt_data["ahoy"]["_ts"] = now_iso
 
 
-def _handle_trucki_topic(topic: str, payload: bytes, now_iso: str) -> None:
-    sub = topic[len(TRUCKI_TOPIC_PREFIX) + 1:]
+def _handle_trucki_topic(prefix: str, sub: str, payload: bytes, now_iso: str) -> None:
     _mqtt_data["trucki"]["raw"][sub] = _parse_mqtt_payload(payload)
+    _mqtt_data["trucki"]["prefix"] = prefix
     _mqtt_data["trucki"]["_ts"] = now_iso
+
+
+def trucki_prefix() -> str:
+    """Präfix in der Schreibweise, in der der Trucki sendet (für OVR-Steuertopics)."""
+    return _mqtt_data["trucki"].get("prefix") or TRUCKI_TOPIC_PREFIX
+
+
+def _start_grace() -> None:
+    _mqtt_state["grace_from"] = datetime.now(timezone.utc)
+
+
+def mqtt_starting() -> bool:
+    """True in den ersten STARTUP_GRACE_S Sekunden nach Start oder Neuverbindung des MQTT-Clients."""
+    since = _mqtt_state.get("grace_from")
+    return bool(since) and (datetime.now(timezone.utc) - since).total_seconds() < STARTUP_GRACE_S
 
 
 def _dispatch_mqtt_message(topic: str, payload: bytes) -> None:
@@ -155,8 +174,10 @@ def _dispatch_mqtt_message(topic: str, payload: bytes) -> None:
         _handle_shelly_topic(topic, payload, now_iso)
     elif topic.startswith("venus/pv/ahoydtu/"):
         _handle_ahoy_topic(topic, payload, now_iso)
-    elif topic.startswith(f"{TRUCKI_TOPIC_PREFIX}/"):
-        _handle_trucki_topic(topic, payload, now_iso)
+    else:
+        head, _, sub = topic.partition("/")
+        if head.lower() == TRUCKI_TOPIC_PREFIX and sub:
+            _handle_trucki_topic(head, sub, payload, now_iso)
 
 
 # ---------- Live accessors (consumed by the aggregator) ----------
@@ -167,6 +188,7 @@ def fetch_shelly_from_mqtt() -> Optional[Dict[str, Any]]:
         return None
     return {
         "online": s.get("online", True),
+        "_ts": s.get("_ts"),
         "total_power": round(s["total_power"], 1),
         "phases": [
             {"phase": p["phase"],
@@ -218,6 +240,7 @@ def fetch_ahoy_from_mqtt() -> Optional[Dict[str, Any]]:
         })
     return {
         "online": available > 0,
+        "_ts": _mqtt_data["ahoy"].get("_ts"),
         "total_power": round(p_ac, 1),
         "max_power_w": round(max_power_w, 1) if max_power_w > 0 else None,
         "limit_percent": round(float(limit or 100)),
@@ -353,6 +376,7 @@ def fetch_victron_from_mqtt(cfg_victron: Dict[str, Any]) -> Optional[Dict[str, A
             "battery_voltage": round(float(st.get("Dc/0/Voltage", 0) or 0), 2),
             "yield_today": round(float(st.get("History/Daily/0/Yield", 0) or 0), 3),
             "state": state_name,
+            "_ts": st.get("_ts"),
         })
     if not any_data:
         return None
@@ -371,6 +395,7 @@ def fetch_smartshunt_from_mqtt(instance: int = SMARTSHUNT_INSTANCE) -> Dict[str,
         raw,
         instance=int(instance),
         mqtt_connected=bool(_mqtt_state.get("connected")),
+        starting=mqtt_starting(),
     )
 
 
@@ -392,6 +417,7 @@ def _mqtt_setup(cfg_mqtt: Dict[str, Any], cfg_victron: Dict[str, Any]) -> None:
     _mqtt_disconnect()
     if mqtt is None or not cfg_mqtt.get("enabled"):
         return
+    _start_grace()
     cl = mqtt.Client(client_id="solar-dashboard")
     if cfg_mqtt.get("username"):
         cl.username_pw_set(cfg_mqtt["username"], cfg_mqtt.get("password", ""))
@@ -410,7 +436,9 @@ def _mqtt_setup(cfg_mqtt: Dict[str, Any], cfg_victron: Dict[str, Any]) -> None:
             # Device topics seen in user's network
             client_.subscribe("venus/pv/ahoydtu/#")
             client_.subscribe("venus/grid/shellypro/#")
-            client_.subscribe(f"{TRUCKI_TOPIC_PREFIX}/#")
+            for variant in TRUCKI_TOPIC_VARIANTS:
+                client_.subscribe(f"{variant}/#")
+            _start_grace()
             if victron_enabled:
                 client_.subscribe(f"N/{vrm_id}/#")
                 client_.subscribe(f"N/{vrm_id}/battery/{SMARTSHUNT_INSTANCE}/#")

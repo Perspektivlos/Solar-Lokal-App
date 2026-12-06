@@ -1,0 +1,30 @@
+{
+  "summary": "Handy-Feinschliff /verlauf + Druckansicht + Seiten-Check getestet (nur Frontend). Neues Playwright-Skript tests/mobile_polish_ui_regression.py: 87/87 grün (nach einem Fix in VerlaufDruck.jsx). Getestet mit 390x844 (is_mobile+has_touch, also echtes Handy-Viewport-Verhalten) und 1920x800. Bulk-Runner run_ui_regressions.py: alle 16 Skripte / 20 Einstiegspunkte PASS (in 4 Teilläufen ausgeführt, weil der Bash-Aufruf nach 120-300 s abbricht). Playwright und Chromium habe ich zum Testen in /root/.venv installiert.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "VerlaufDruck useFitZoom", "issue": "BEHOBEN: Die Breite kam aus window.innerWidth. In echter Handy-Emulation (is_mobile, meta viewport) wächst der Layout-Viewport mit dem überbreiten A4-Blatt (innerWidth=778 bei 390 px). Ergebnis war data-zoom 0.98 statt 0.47: Das Blatt war 778 px breit und der Browser hat die ganze Seite verkleinert. Jetzt wird document.documentElement.clientWidth verwendet → data-zoom 0.47, Blatt 374 px, Desktop weiter 1.00/794 px.", "selector": "[data-testid=vd-print-sheet]", "priority": "MEDIUM (fixed)"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "/verlauf 4 Kanäle mobil", "issues": ["Kosmetisch: Die Y-Ticks im Netz-Kanal haben krumme Schritte (550, 0, -550, -1,1k, -1,7k). Recharts rechnet das automatisch; optional mit tickCount bzw. 'nice'-Domain glätten."]}
+    ]
+  },
+  "test_report_links": ["/app/tests/mobile_polish_ui_regression.py", "/app/tests/run_ui_regressions.py"],
+  "action_items": [
+    "Fix in VerlaufDruck.jsx (clientWidth statt innerWidth) prüfen und übernehmen",
+    "Optional: mobile_polish_ui_regression in die SUITES von run_ui_regressions.py aufnehmen (eigenständiges Skript mit main(); braucht eigene Kontexte für is_mobile/has_touch)"
+  ],
+  "critical_code_review_comments": [
+    "VerlaufDruck.useFitZoom: Mit innerWidth hing die Breite vom eigenen Inhalt ab (Rückkopplung). Mit clientWidth ist das behoben.",
+    "useIsMobile ist mit (max-width: 639px) konsistent zu Tailwind sm. Der Initialwert kommt aus matchMedia, dadurch gibt es kein Flackern.",
+    "DayTitleBar: Das sm:contents-Wrapper-Muster mit order-first für Grafana funktioniert. Auf Desktop ist die Reihenfolge Grafana < Ansicht < Zeitfenster bestätigt."
+  ],
+  "updated_files": ["/app/frontend/src/pages/VerlaufDruck.jsx", "/app/tests/mobile_polish_ui_regression.py"],
+  "success_rate": {"backend": "n/a (übersprungen)", "frontend": "100% (87/87 Mobil/Desktop-Checks nach Fix, 20/20 Regression-Einstiegspunkte)"},
+  "seed_data_creation": "Keine",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Playwright ist jetzt in /root/.venv installiert (pip install playwright + playwright install chromium). Den Bulk-Runner in Teilen mit Skriptnamen als Argumenten starten, weil Hintergrundprozesse beim Tool-Timeout beendet werden. In Recharts 3 liegen die Achsenbeschriftungen in '.recharts-xAxis-tick-labels text' bzw. '.recharts-yAxis-tick-labels text', nicht unter '.recharts-xAxis'. Grafana-Text ist per CSS uppercase ('GRAFANA'). Tooltip mobil: erst scroll_into_view, dann touchscreen.tap. Werte am 28.11. gegen 27.11.: PV a=4,14, b=0,00, Δ +4,14; Autarkie Δ '+6,6 %-Pkt.'; Eigenverbrauch b und Δ '–'; Wandlungsdifferenz Δ −0,54 ohne %.",
+  "rca of the issue": "Druckansicht mobil: Mobile Browser vergrößern den Layout-Viewport auf die Inhaltsbreite, wenn Inhalt übersteht. Das Blatt ist beim ersten Render 210 mm breit (zoom 1), daher meldete window.innerWidth etwa 778 → zoom = (778-16)/794 = 0.98 → die Seite bleibt überbreit. Mit dem Desktop-Viewport von Playwright ohne is_mobile nicht reproduzierbar (dort 0.47), deshalb ist es im Vorab-Check nicht aufgefallen. Lösung: document.documentElement.clientWidth, das ist die Breite des Initial Containing Block = Gerätebreite."
+}

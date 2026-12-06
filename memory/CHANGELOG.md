@@ -527,3 +527,48 @@
 - `/verlauf-tageswahl` leitet samt `?tag`/`?vergleich` auf `/verlauf` weiter (`ToHistory` in App.js); `pages/VerlaufTageswahl.jsx` und `components/verlauf/TitleBar.jsx` gelöscht; Druck-Zurück-Link → `/verlauf`.
 - Roadmap `verlauf-tageswahl` = done (DB + Defaults), APP_LAST_UPDATED 2026-11-29, Doku/README/PROJEKT angepasst; `tests/verlauf_preview_ui_regression.py`: sun-timeline jetzt „nicht vorhanden“.
 - Testagent iteration_51: 68/69 eigene Prüfungen (1 Rundungsfehler im Test), keine Seitenfehler. Offen: zwei ältere Regressionsskripte prüfen bereits früher entfernte Elemente (vp-battery-chart, vp-bal-battery-row-ladung-kumuliert-value); BatteryHistory.jsx ungenutzt; Bilanz-Beschriftungen auf 390 px mehrzeilig.
+
+## Aufräumen, Prüfskripte und Handy-Feinschliff (30.11.2026)
+- **Prüfskripte**: neuer Sammel-Runner `tests/run_ui_regressions.py` (alle `async run(page)`-Skripte, Startseite je Skript, PASS/FAIL). Veraltete Erwartungen an den aktuellen, abgenommenen Stand angepasst: SUN-Knoten = Trucki/SUN AC + Auslastung, Batteriekarte = SmartShunt-SoC, Tagesbilanz-Batterie = SmartShunt DC + SUN AC, Batteriequelle „SmartShunt-SoC", YDay-Hilfetext, Legende „PV lokal genutzt", kein separater Batterie-Chart, kein Sonnen-Tagesverlauf; tageszeitunabhängig (nachts PV 0), Dashboard-Mocks setzen `phase2.summary`, robuste Response-Erfassung nach Reload, Startpfad-Fehler (`//smartshunt-phase2`) behoben. `phase2_edge_canonical_review.py` in `phase2_ui_acceptance.py` aufgegangen. Skripte schreiben keine Screenshots/JSON mehr.
+- **Echte App-Fehler aus den Skripten behoben**: doppelte Test-IDs in der Alarm-Historie (`alarm-event-<art>-<id>`); Energiefluss zeigt bei offline SUN nie einen AC-Wert, auch wenn 0 geliefert wird.
+- **Gelöscht (ungenutzt, alle Fundstellen geprüft)**: AlarmBadge, EnergyBalance, KpiStrip, RoadmapDialog, RoundTripCard, SunTimeline, verlauf/BatteryHistory; `weekday`, `SYSTEM_PV_PEAK_W`, ungenutzte Exporte intern gemacht; CSS `kpi-cell`, `neon-green`, `neon-red`, `neon-text-orange`; Dashboard-Trail `pv`; Backend-Live-Felder `civil_*`, `astro_*`, `golden_*` (nur vom Sonnen-Tagesverlauf genutzt); Texte (Dashboard-Intro, Animations-Hinweis, motion-Kommentar); Testartefakte in `test_reports/` (13 MB → 0,4 MB, `iteration_*.json` + `archive/` bleiben), `.screenshots/`, `frontend/README.md` (CRA-Vorlage), Wurzel-`yarn.lock`, `.ruff_cache`, ungenutzte `backend/.venv` (583 MB). Bewusst behalten: shadcn-Bausteine `components/ui/` + `hooks/use-toast.js` (Werkzeugkasten), `round_trip_pct` (API-Vertrag).
+- **Handy**: Tagesbilanz-Tabelle mit schmaleren Zahlenspalten < 640 px und kurzen Datumsköpfen („Sa., 28.11.") – Beschriftungen einzeilig.
+- Arbeitsregeln in `LEARNINGS.md` festgehalten (Müll löschen, 390-px-Check nach UI-Änderungen, Runner laufen lassen).
+
+## Handy-Feinschliff Verlauf (30.11.2026)
+- Nutzerwahl: Kopfzeile/Umschalter + Diagramme, Tagesbilanz im Vergleich als Karten, alle Seiten kurz prüfen.
+- Neu `hooks/use-mobile.js` (`useIsMobile`, < 640 px) und `compactW` (shared.js, „3,5k").
+- Kopfzeile (`DayTitleBar`): Handy-Titel „Energie-Analyse" + Badge in einer Zeile; Ansicht-Umschalter über volle Breite + Grafana als Icon-Knopf; Zeitfenster 1h–24h als 5er-Raster. Desktop unverändert (Grafana, Ansicht, Zeitfenster in einer Reihe).
+- Diagramme: Tageskurven Handy 280 px (4 Kanäle 180 px), X-Achse 6-h-Ticks, Y-Achse kompakt; Legende ohne Zusatz-Tags; Live-Multilinie Legende 2×2, kompakte Y-Achse, „Tippe"-Hinweis.
+- Tagesbilanz (`DayBalanceTable`): Handy + Vergleich → eine Karte je Kennzahl (Δ oben rechts, Tag/Vergleich darunter), `data-layout="cards"`; sonst Tabelle, gleiche Test-IDs.
+- Druckansicht: A4-Blatt auf Handy per `zoom` auf Bildschirmbreite (clientWidth, Fix vom Testagenten), beim Drucken `zoom: 1`.
+- Alle Hauptseiten 390 px geprüft: kein Überlauf. Testagent iteration_52: 87/87 Mobil/Desktop-Prüfungen, Runner 16/16 Skripte grün; neues Skript `tests/mobile_polish_ui_regression.py` (eigenständig, noch nicht im Runner).
+
+## Deployment-Readiness (30.11.2026)
+- `/api/verlauf/days`: eine Aggregation (je UTC-Stunde → Ortstag) statt einer Zählabfrage pro Tag; PV je Tag lädt nur `ts`+`pv_power` (Ergebnis identisch, days=400 ≈ 0,13 s).
+- Aufbewahrung bleibt automatisch (Nutzerwahl), Standard 30 → 21 Tage; gespeicherter Altwert 30 wird beim Start einmalig auf 21 gesetzt (Marker `retention.default_v`, auch in DEFAULT_CONFIG, damit bewusst gesetzte Werte erhalten bleiben).
+- MQTT-Vorgabezugang bleibt (Nutzerwahl). `.gitignore` ignoriert `.env` nicht mehr. Selbsttest-Verlauf `to_list(1000)`.
+- Deployment-Prüfung meldet weiterhin das automatische Löschen (retention_loop, TTL SmartShunt) als Blocker – bewusst akzeptiert.
+- Testagent iteration_53: Backend 338/338 grün.
+
+## v1.6.1 – Kopf-/Fußleiste und dauerhafte Tageswerte (30.11.2026)
+- Kopfzeile: Demo/Live-Badge (`components/ModeBadge.jsx`, testid `header-mode`) links neben dem Statuslicht (`header-status`), auf dem Handy oben rechts in der Markenzeile. Fußleiste ohne Modus-Badge: `v1.6.1 · Stand · | · Hoymiles HM-1500 • Victron 2x MPPT 1x Shunt • 48V LiFePO4 • Shelly Pro 3EM` (System ab lg, Copyright ab xl).
+- Dashboard: Uhr ganz rechts neben dem Demo-Banner (`dashboard-header-right`); Banner auf dem Handy gekürzt („Demo-Modus aktiv").
+- Neu `backend/energy_days.py` + Mongo-Sammlung `energy_days` (_id = UTC-Tag, measured): abgeschlossene Tage werden einmalig gespeichert und bleiben nach dem Löschen der Messpunkte erhalten; `/api/energy/balance` liest gespeicherte Tage + berechnet nur heute live; Monat = Summe der Tage. `retention_loop` sichert vor dem Löschen. Bereits angeschnittene Tage werden nicht nachgetragen (`safe_first_day`). Monatswerte nur in Grafana (Nutzerwahl).
+- Roadmap `energy-days` (done). Tests: test_energy_days.py, test_energy_days_api.py, tests/header_footer_v161_ui_regression.py; Testagent iteration_54: Backend 347/347, UI 109/109 + 87/87 + Runner 19/19.
+- Offen (minor): ein einmal als „ohne Messdauer" gespeicherter Tag wird nicht neu berechnet; test_smartshunt_probe_review unter Parallel-Last wackelig.
+
+## Grafana Phase 2 – Geräte-Dashboards (30.11.2026)
+- Nutzerwahl: alle 5 Geräte erweitern, oben Zeitleiste online/offline + Geräteauswahl; Grafana kann Abschnitte nicht per Variable ausblenden → „Eigenes Dashboard je Gerät".
+- `generate_dashboards.py`: Abschnitte je Gerät (sec_shelly/hoymiles/victron/smartshunt/trucki), Status-Zeitleiste (`q_status`), Auslastung (`q_util` = power_w/peak_w). Ausgabe jetzt 7 JSONs: Übersicht (unverändert), Geräte-Detail (alle), `solar-device-<gerät>-dashboard.json` (uid `solar-geraet-<gerät>`). Menü „Gerät wählen" (Dashboard-Link-Dropdown, Tag `solar-geraet`).
+- Neu `import_dashboards.py` (Grafana-HTTP-API, alle 7 auf einmal, Datenquelle automatisch). Anleitung Schritt 4 angepasst.
+- Online-Flag `online` (1/0) neu in Influx `grid` (total), `pv_ac`, `pv_dc`: 0 bei Offline-Meldung oder MQTT-Stand älter als 120 s (`influx_points._online`, `_ts` aus mqtt_client-Accessors).
+- Roadmap: `grafana-geraete` done, `influx-grafana-alignment` done (vom Nutzer an der Anlage bestätigt).
+- Tests: 395/395 grün (test_influx_points erweitert, test_grafana_device_dashboards_iter55 vom Testagenten). Flux nur statisch + lokal mit influxd geprüft; echte Anzeige in Nutzer-Grafana offen.
+
+## Fix Trucki-MQTT-Präfix & SmartShunt-Start-Fehlalarm (06.12.2026)
+- Befund an der Anlage (Screenshots): Trucki sendet `trucki/…` (klein). App abonnierte nur `TRUCKI/#` → keine Werte → HTTP-Fallback → Alarm „Trucki-Speicher nicht erreichbar".
+- Fix `mqtt_client.py`: Subscribe `trucki/#`, `Trucki/#`, `TRUCKI/#`; Dispatch ohne Groß-/Kleinschreibung; empfangene Schreibweise gemerkt, `trucki_prefix()` für OVR-Steuertopics (`routes.control_trucki`). Hilfetexte Integrationen/Steuerung angepasst (Readonly-Hinweis), Invariante in `.github/solar-lokal-energy-invariants.md` aktualisiert.
+- SmartShunt-Alarm „Geräteidentität stimmt nicht vollständig überein" trat nur beim Start auf (Identitäts-Topics kommen verzögert). Fix: 60-s-Schonfrist nach MQTT-Setup/(Neu-)Verbindung (`mqtt_starting()`): SmartShunt zeigt „Start: warte auf SmartShunt-Daten", Verbindungsalarme (unreachable, mqtt-down, inverter-no-data) werden unterdrückt; Schwellwert-Alarme bleiben aktiv.
+- Tests: 400/400 + test_startup_grace.py + test_trucki_grace_iter56.py; E2E mit lokalem amqtt-Broker (tests/e2e_trucki_broker_iter56.py) PASS.
+- Offen (minor): Trucki-MQTT ohne Staleness-Check; Schonfrist startet bei jedem Reconnect neu; paho CallbackAPIVersion implizit.

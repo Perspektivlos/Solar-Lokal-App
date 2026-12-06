@@ -24,13 +24,14 @@ from server import (
     _cleanup_snapshots_once,
 )
 from collectors import collect_live
-from mqtt_client import TRUCKI_TOPIC_PREFIX
+from mqtt_client import mqtt_starting, trucki_prefix
 from alarms import evaluate_alarms, summarize_alarms, merge_thresholds
 from discovery import discover_device, DEVICE_LABELS, annotate_changes
 from smartshunt import SMARTSHUNT_INSTANCE, build_smartshunt_state
 from smartshunt_routes import router as smartshunt_router
 from phase2_routes import router as phase2_router
 from energy_balance import _summarize_energy_rows
+from energy_days import ensure_days, load_days, safe_first_day, summarize_day, to_buckets, utc_today
 from verlauf import map_battery_fields
 from verlauf_routes import router as verlauf_router
 
@@ -59,7 +60,7 @@ def _eval_alarms(cfg: Dict[str, Any], data: Dict[str, Any]):
         return []
     mqtt_enabled, mqtt_connected = _alarm_state(cfg)
     thresholds = merge_thresholds(ac)
-    return evaluate_alarms(data, mqtt_connected=mqtt_connected, mqtt_enabled=mqtt_enabled, thresholds=thresholds)
+    return evaluate_alarms(data, mqtt_connected=mqtt_connected, mqtt_enabled=mqtt_enabled, thresholds=thresholds, starting=mqtt_starting())
 
 
 # ---------- Energiebilanz (kWh je Tag/Monat aus Snapshots) ----------
@@ -69,38 +70,16 @@ def _eval_alarms(cfg: Dict[str, Any], data: Dict[str, Any]):
 async def energy_balance(period: str = "day", limit: int = 14) -> Dict[str, Any]:
     period = "month" if period == "month" else "day"
     limit = max(1, min(int(limit), 60))
-    if period == "day":
-        start = (datetime.now(timezone.utc) - timedelta(days=limit)).isoformat()
-    else:
-        start = (datetime.now(timezone.utc) - timedelta(days=limit * 31)).isoformat()
-    projection = {"_id": 0, "ts": 1, "pv_power": 1, "house_power": 1, "grid_power": 1,
-                  "battery_power": 1, "battery_charge_w": 1, "battery_discharge_w": 1,
-                  "phase2_source": 1, "pv_ac_power_w": 1, "pv_dc_power_w": 1,
-                  "trucki_ac_output_w": 1, "smartshunt_dc_power_w": 1,
-                  "smartshunt_status": 1, "smartshunt_received_at": 1,
-                  "house_ac_power_w": 1}
-    max_rows = min(1000000, max(20000, limit * (6000 if period == "day" else 180000)))
-    cursor = db.snapshots.find({"ts": {"$gte": start}}, projection).sort("ts", -1).limit(max_rows)
-    rows = (await cursor.to_list(max_rows))[::-1]
-    grouped: Dict[str, List[Dict[str, Any]]] = {}
-    length = 10 if period == "day" else 7
-    for row in rows:
-        key = str(row.get("ts") or "")[:length]
-        if key:
-            grouped.setdefault(key, []).append(row)
-    buckets = []
-    for key, period_rows in grouped.items():
-        summary = _summarize_energy_rows(period_rows)
-        if summary["measurement_available"]:
-            buckets.append({
-                "period": key,
-                "pv_kwh": round(summary["pv_kwh"], 2),
-                "import_kwh": round(summary["grid_import_kwh"], 2),
-                "export_kwh": round(summary["grid_export_kwh"], 2),
-                "self_kwh": round(summary["self_consumption_kwh"], 2),
-            })
-    buckets = buckets[-limit:]
-    return {"period": period, "buckets": buckets}
+    today = utc_today()
+    yesterday = today - timedelta(days=1)
+    first = today - timedelta(days=limit if period == "day" else limit * 31)
+    # abgeschlossene Tage kommen aus `energy_days`, nur der laufende Tag aus den Messpunkten
+    await ensure_days(db, safe_first_day(await get_config(), first), yesterday)
+    days = await load_days(db, first, yesterday)
+    current = await summarize_day(db, today)
+    if current:
+        days.append(current)
+    return {"period": period, "buckets": to_buckets(days, period)[-limit:]}
 
 
 @api_router.get("/live")
@@ -189,7 +168,9 @@ DEFAULT_ROADMAP = [
     {"id": "synoptic-svg", "status": "planned", "date": "Phase 3", "title": "Eigenes Synoptik-SVG final ins Grafana-Panel einhängen"},
     {"id": "manufacturer-manuals", "status": "planned", "date": "Zukunft", "title": "Hersteller-Handbücher für alle Geräte in der App hinterlegen"},
     {"id": "verlauf-tageswahl", "status": "done", "date": "2026-11-29", "title": "Verlauf: Tageswahl, Tagesvergleich, Spitzentag und A4-Druckansicht"},
-    {"id": "influx-grafana-alignment", "status": "wip", "date": "2026-11", "title": "InfluxDB-Messstruktur nach Bereich, Tagesbilanz und zwei Grafana-Dashboards (Test an der Anlage offen)"},
+    {"id": "energy-days", "status": "done", "date": "2026-11-30", "title": "Tageswerte dauerhaft gespeichert (bleiben nach dem Löschen der Messpunkte)"},
+    {"id": "grafana-geraete", "status": "done", "date": "2026-11-30", "title": "Grafana Phase 2: Geräte-Detail je Gerät mit Online-Zeitleiste und Menü „Gerät wählen“"},
+    {"id": "influx-grafana-alignment", "status": "done", "date": "2026-11-30", "title": "InfluxDB-Messstruktur nach Bereich, Tagesbilanz und Grafana-Dashboards (an der Anlage bestätigt)"},
     {"id": "potential-improvements", "status": "planned", "date": "Fortlaufend", "title": "Bestätigte potenzielle Verbesserungen priorisiert abarbeiten"},
 ]
 
@@ -353,7 +334,7 @@ async def control_trucki(cmd: TruckiControl) -> Dict[str, Any]:
         return {"ok": True, "demo": True, "response": {"action": cmd.action, "value": cmd.value, "result": "Simuliert"}}
 
     # Neue Trucki-Firmware: Steuerung via MQTT-OVR-Topics statt HTTP
-    p = TRUCKI_TOPIC_PREFIX
+    p = trucki_prefix()
     topic_map = {
         "limit":    (f"{p}/ACSETPOINTOVR", str(int(cmd.value or 0))),
         "zepc_on":  (f"{p}/ZEPCOVR",       "1"),
@@ -571,7 +552,7 @@ async def diagnostics_run() -> Dict[str, Any]:
     }
     # Verlauf: nur manuelle Läufe, die letzten SELFTEST_KEEP behalten
     await db.selftest_runs.insert_one(dict(run))
-    old = await db.selftest_runs.find({}, {"_id": 1}).sort("timestamp", -1).skip(SELFTEST_KEEP).to_list(None)
+    old = await db.selftest_runs.find({}, {"_id": 1}).sort("timestamp", -1).skip(SELFTEST_KEEP).to_list(1000)
     if old:
         await db.selftest_runs.delete_many({"_id": {"$in": [o["_id"] for o in old]}})
     return run

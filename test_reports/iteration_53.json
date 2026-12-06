@@ -1,0 +1,24 @@
+{
+  "summary": "Backend-Test Deployment-Readiness (Iteration 53). /api/verlauf/days (ohne Param, 3, 10, 400): Tage aufsteigend, eindeutig, samples>0, date>=oldest_checked, ohne Param oldest_checked = heute-21 (2026-11-09). samples je Ortstag stimmen für ALLE Tage exakt mit count_documents je local_day_bounds in test_database überein (heute Toleranz 10). pv_kwh aller abgeschlossenen Tage == balance.pv_kwh aus /verlauf/day (2026-11-28 = 4,141; 2026-11-29 = 12,364), sample_count identisch. best_by_month korrekt (2026-11 -> 29.11., 12,364). Antwortzeit days=400 ~0,13 s. GET /api/config retention = {enabled:true, days:21, default_v:21}. PUT retention.days=14 -> Marker bleibt, /verlauf/days nutzt 14; PUT 30 + Backend-Neustart -> 30 bleibt erhalten (nicht überschrieben), danach auf 21 zurückgesetzt (verifiziert). POST /api/diagnostics/run: summary.total=11, 'DB-Retention' vorhanden; /api/diagnostics/history liefert runs. Komplette Suite: 338 passed (328 alt + 10 neu), 0 failed. .gitignore: .env-Regeln entfernt bestätigt. Frontend laut Anweisung übersprungen.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "server.py lifespan (Retention-Umstellung)", "issue": "Bei einer Neuinstallation legt get_config() DEFAULT_CONFIG OHNE retention.default_v an. Setzt der Nutzer dort bewusst days=30, wird das beim nächsten Neustart auf 21 überschrieben (Filter: days==30 und default_v fehlt). Abhilfe: DEFAULT_CONFIG.retention um 'default_v': 21 ergänzen (oder Marker beim Insert setzen)."},
+      {"endpoint": "GET /api/verlauf/days?days=-5", "issue": "Negative/0-Werte fallen still auf retention.days zurück (200) – ok, aber undokumentiert; nur Hinweis."}
+    ]
+  },
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": ["/app/backend/tests/test_verlauf_days_iter53.py", "/app/test_reports/pytest/pytest_results_iter53.xml"],
+  "action_items": ["Optional: 'default_v': 21 in DEFAULT_CONFIG['retention'] aufnehmen, damit die Einmal-Umstellung 30->21 auf Neuinstallationen keinen bewusst gesetzten 30-Tage-Wert überschreibt."],
+  "critical_code_review_comments": [
+    "_samples_per_day gruppiert per $substrBytes(ts,0,13) – korrekt, solange alle ts als UTC-ISO mit '+00:00' gespeichert werden (geprüft: 0 Abweichler in 8975 Snapshots). Berlin-Versatz ganzstündig -> Stundenzuordnung zum Ortstag korrekt, auch an DST-Tagen.",
+    "_pv_day_cache ist ein unbegrenztes Modul-Dict (max. ~400 Einträge durch Clamp) – unkritisch.",
+    "Neuer Test nutzt die Live-DB test_database fest codiert (lesend), weil die Suite mit DB_NAME=test läuft, das Backend aber test_database nutzt."
+  ],
+  "updated_files": ["/app/backend/tests/test_verlauf_days_iter53.py"],
+  "success_rate": {"backend": "100%", "frontend": "nicht getestet (skip)"},
+  "seed_data_creation": "Keine. retention.days temporär auf 14 bzw. 30 gesetzt und wieder auf 21 zurückgesetzt (verifiziert: {enabled:true, days:21, default_v:21}). Ein zusätzlicher Selbsttest-Lauf wurde erzeugt (Teil des Features).",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Suite: cd /app/backend && REACT_APP_BACKEND_URL=<frontend/.env> MONGO_URL=mongodb://localhost DB_NAME=test PYTHONPATH=. python -m pytest tests/ -q -> 338 grün. Diagnose-Antwort: {tests:[...], summary:{total:11}}, history: {runs, checks, keep}."
+}

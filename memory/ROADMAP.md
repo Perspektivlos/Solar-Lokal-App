@@ -2,7 +2,9 @@
 
 ## Aktuell (P0)
 - ~~Abnahme Verlauf · Tageswahl~~ erledigt 29.11.2026, fest in `/verlauf`
-- Veraltete UI-Regressionsskripte (`tests/verlauf_preview_ui_regression.py`, `tests/day_balance_ui_regression.py`) an aktuelle Oberfläche anpassen
+- ~~Veraltete UI-Regressionsskripte anpassen~~ erledigt 30.11.2026
+- ~~Handy-Feinschliff Verlauf (Kopfzeile, Diagramme, Bilanz-Karten, Druck)~~ erledigt 30.11.2026
+- Offen (optional): Handy-Feinschliff Kalender/Tageswahl-Leiste; glattere Y-Achsenschritte im Netz-Kanal; `mobile_polish_ui_regression.py` in den Runner aufnehmen
 - Grafana-Dashboards an echter Grafana (192.168.0.202) importieren und mit Anlagendaten prüfen
 
 ## P1

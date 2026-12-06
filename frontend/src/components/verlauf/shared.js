@@ -14,6 +14,9 @@ export const CARD = "rounded-2xl border border-white/[0.08] bg-[#0b0f17]";
 export const TICK = { fontSize: 10, fontFamily: "JetBrains Mono", fill: "#64748b" };
 export const GRID_STROKE = "rgba(255,255,255,0.06)";
 
+// Kurze Achsenbeschriftung fürs Handy: 3450 → „3,5k"
+export const compactW = (v) => (Math.abs(v) >= 1000 ? `${(v / 1000).toLocaleString("de-DE", { maximumFractionDigits: 1 })}k` : String(Math.round(v)));
+
 export const hhmm = (t) => new Date(t).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
 export const tzLabel = () => {
   const off = -new Date().getTimezoneOffset() / 60;

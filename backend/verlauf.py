@@ -75,12 +75,13 @@ def day_buckets(rows: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     return out
 
 
-async def load_day_rows(db, day: date, live_only: bool = False) -> List[Dict[str, Any]]:
+async def load_day_rows(db, day: date, live_only: bool = False, fields: Optional[tuple] = None) -> List[Dict[str, Any]]:
     start, end = local_day_bounds(day)
     query: Dict[str, Any] = {"ts": {"$gte": start.isoformat(), "$lt": end.isoformat()}}
     if live_only:
         query["demo"] = False
-    cursor = db.snapshots.find(query, {"_id": 0}).sort("ts", 1).limit(MAX_DAY_ROWS)
+    projection: Dict[str, int] = {"_id": 0, **{f: 1 for f in fields}} if fields else {"_id": 0}
+    cursor = db.snapshots.find(query, projection).sort("ts", 1).limit(MAX_DAY_ROWS)
     return await cursor.to_list(MAX_DAY_ROWS)
 
 

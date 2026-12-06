@@ -11,10 +11,11 @@ MQTT-/HTTP-Parsing, API-Antworten oder Dashboard-Werten.
 - Trucki/SUN = Batterieentladung ins AC-Netz. Shelly Pro 3EM = Netzbezug/-einspeisung.
 - `Hausverbrauch = Hoymiles PV_AC + SUN-Batterieentladung + Shelly-Netzfluss`
 - Trucki-Entladung nutzt `ACDISPLAY`, Fallback `ACSETPOINT` (`backend/mqtt_client.py`).
-- Trucki-MQTT-Präfix ist `TRUCKI/` (T2SG-Device-Name, case-sensitive), zentral als
-  `TRUCKI_TOPIC_PREFIX` in `backend/mqtt_client.py`. Keine hart codierten `Trucki/`-Topics.
-  Subscribe (`TRUCKI/#`), Dispatch und alle OVR-Steuertopics von `/api/control/trucki`
-  (`ACSETPOINTOVR`, `ZEPCOVR`, `REBOOTOVR`, `MAXPOWEROVR`, `MINPOWEROVR`, `TARGETOVR`) nutzen diese Konstante.
+- Trucki-MQTT-Präfix wird ohne Groß-/Kleinschreibung erkannt: die Anlage sendet `trucki/…` (12/2026),
+  ältere Firmware `Trucki/` oder `TRUCKI/`. `backend/mqtt_client.py` abonniert alle drei Varianten
+  (`TRUCKI_TOPIC_VARIANTS`), merkt sich die empfangene Schreibweise, und `trucki_prefix()` liefert sie
+  für alle OVR-Steuertopics von `/api/control/trucki` (`ACSETPOINTOVR`, `ZEPCOVR`, `REBOOTOVR`,
+  `MAXPOWEROVR`, `MINPOWEROVR`, `TARGETOVR`). Keine hart codierten Trucki-Topics.
   `METER` bleibt ein separates Netz-/Zähler-Signal.
 - Wert nie aus einem visuellen Symptom ableiten: MQTT-Topic/HTTP-Antwort -> Parser ->
   `collect_live()`/Summary -> API -> Frontend verfolgen.

@@ -1,10 +1,12 @@
 /* Tageskurven für Kalendertag + Vergleichstag (gestrichelt); x = Uhrzeit 00:00–24:00 Ortszeit. */
 import { LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid, ResponsiveContainer, ReferenceLine } from "recharts";
 import { formatNum } from "../solar-ui";
-import { TICK, GRID_STROKE } from "../verlauf/shared";
+import { TICK, GRID_STROKE, compactW } from "../verlauf/shared";
 import { SERIES, SOC, TOD_TICKS, todLabel } from "./dayutils";
+import { useIsMobile } from "../../hooks/use-mobile";
 
 const ALL = [...SERIES, SOC];
+const MOBILE_TICKS = [0, 360, 720, 1080, 1440];
 const labelOf = (dataKey) => {
   const base = ALL.find((s) => dataKey.startsWith(s.key));
   return `${base?.label || dataKey}${dataKey.endsWith("_cmp") ? " · Vgl." : ""}`;
@@ -35,18 +37,20 @@ export function DayEmpty({ loading, height = 320 }) {
 }
 
 export default function DayChart({ rows, series, compare, height = 320, soc = false, testid }) {
+  const mobile = useIsMobile();
   return (
     <div style={{ height }} data-testid={testid}>
       <ResponsiveContainer width="100%" height="100%">
-        <LineChart data={rows} margin={{ top: 8, right: soc ? 4 : 12, left: 0, bottom: 0 }}>
+        <LineChart data={rows} margin={{ top: 8, right: soc || mobile ? 4 : 12, left: 0, bottom: 0 }}>
           <CartesianGrid stroke={GRID_STROKE} vertical={false} />
-          <XAxis type="number" dataKey="tod" domain={[0, 1440]} ticks={TOD_TICKS} tickFormatter={todLabel} tick={TICK} axisLine={false} tickLine={false} />
-          <YAxis yAxisId="w" tick={TICK} axisLine={false} tickLine={false} width={64} tickFormatter={(v) => `${formatNum(v, 0)}\u00a0W`} />
-          {soc && <YAxis yAxisId="soc" orientation="right" domain={[0, 100]} tick={TICK} axisLine={false} tickLine={false} width={44} tickFormatter={(v) => `${v}\u00a0%`} />}
+          <XAxis type="number" dataKey="tod" domain={[0, 1440]} ticks={mobile ? MOBILE_TICKS : TOD_TICKS} tickFormatter={todLabel} tick={TICK} axisLine={false} tickLine={false} />
+          <YAxis yAxisId="w" tick={TICK} axisLine={false} tickLine={false} width={mobile ? 36 : 64}
+            tickFormatter={(v) => (mobile ? compactW(v) : `${formatNum(v, 0)}\u00a0W`)} />
+          {soc && <YAxis yAxisId="soc" orientation="right" domain={[0, 100]} tick={TICK} axisLine={false} tickLine={false} width={mobile ? 32 : 44} tickFormatter={(v) => `${v}${mobile ? "" : "\u00a0"}%`} />}
           <ReferenceLine yAxisId="w" y={0} stroke="rgba(255,255,255,0.18)" />
-          <Tooltip content={<DayTooltip />} />
+          <Tooltip content={<DayTooltip />} cursor={{ stroke: "rgba(255,255,255,0.25)" }} wrapperStyle={{ zIndex: 20, outline: "none" }} />
           {series.map((s) => [
-            <Line key={s.key} yAxisId="w" type="monotone" dataKey={s.key} stroke={s.color} strokeWidth={1.8} dot={false} isAnimationActive={false} />,
+            <Line key={s.key} yAxisId="w" type="monotone" dataKey={s.key} stroke={s.color} strokeWidth={mobile ? 1.5 : 1.8} dot={false} isAnimationActive={false} />,
             compare && <Line key={`${s.key}_cmp`} yAxisId="w" type="monotone" dataKey={`${s.key}_cmp`} stroke={s.color} strokeOpacity={0.55} strokeDasharray="4 3" strokeWidth={1.4} dot={false} isAnimationActive={false} />,
           ])}
           {soc && <Line yAxisId="soc" type="monotone" dataKey="SoC" stroke={SOC.color} strokeWidth={1.4} dot={false} isAnimationActive={false} />}

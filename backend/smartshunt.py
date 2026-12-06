@@ -101,6 +101,7 @@ def build_smartshunt_state(
     now: Optional[datetime] = None,
     mqtt_connected: bool = True,
     demo: bool = False,
+    starting: bool = False,
 ) -> Dict[str, Any]:
     now = now or datetime.now(timezone.utc)
     product_name = str(raw.get("ProductName") or "")
@@ -135,6 +136,10 @@ def build_smartshunt_state(
         status, reason = "current", "Messwerte aktuell"
 
     visible = status != "unavailable"
+    # Kurz nach dem Start fehlen Identität/Telemetrie oft noch → anzeigen, aber keinen Alarm auslösen
+    waiting = starting and not demo and status == "unavailable"
+    if waiting:
+        reason = f"Start: warte auf SmartShunt-Daten ({reason})"
 
     def metric(path: str, digits: int) -> Optional[float]:
         if not visible:
@@ -175,7 +180,7 @@ def build_smartshunt_state(
             alerts.append({"code": code, "label": label, "severity": severity, "source": "device"})
     if status == "stale":
         alerts.append({"code": "data_stale", "label": reason, "severity": "warning", "source": "data"})
-    if status == "unavailable":
+    if status == "unavailable" and not waiting:
         alerts.append({"code": "data_unavailable", "label": reason, "severity": "critical", "source": "data"})
 
     return {

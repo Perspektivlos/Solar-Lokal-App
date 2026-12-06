@@ -22,7 +22,7 @@ from mqtt_client import (
 from mocks import mock_shelly, mock_ahoy, mock_trucki, mock_victron, mock_smartshunt
 from smartshunt import SMARTSHUNT_INSTANCE, unavailable_smartshunt
 from phase2 import build_phase2_model
-from sun import event_times, sun_times, sun_intensity, DEFAULT_LAT, DEFAULT_LON
+from sun import sun_times, sun_intensity, DEFAULT_LAT, DEFAULT_LON
 
 logger = logging.getLogger("solar")
 
@@ -136,19 +136,10 @@ async def collect_live(cfg: Dict[str, Any]) -> Dict[str, Any]:
     st = sun_times(lat, lon, now_dt)
     sunrise_dt, sunset_dt = st if st else (None, None)
     intensity = sun_intensity(now_dt, sunrise_dt, sunset_dt)
-    civil = event_times(lat, lon, now_dt, -6.0)       # blaue Stunde / bürgerliche Dämmerung
-    astro = event_times(lat, lon, now_dt, -18.0)       # astronomische Dämmerung (Nacht)
-    golden = event_times(lat, lon, now_dt, 6.0)        # goldene Stunde (Sonne bis 6°)
     _iso = lambda d: d.isoformat() if d else None
     sun_payload = {
         "sunrise": _iso(sunrise_dt),
         "sunset": _iso(sunset_dt),
-        "civil_dawn": _iso(civil[0]) if civil else None,
-        "civil_dusk": _iso(civil[1]) if civil else None,
-        "astro_dawn": _iso(astro[0]) if astro else None,
-        "astro_dusk": _iso(astro[1]) if astro else None,
-        "golden_morning_end": _iso(golden[0]) if golden else None,
-        "golden_evening_start": _iso(golden[1]) if golden else None,
     }
 
     async def get_dev(mqtt_fn, http_factory, mock_fn, enabled):

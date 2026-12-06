@@ -66,7 +66,7 @@ def test_demo_mode_writes_nothing() -> None:
 def test_units_and_sources() -> None:
     pts = server._build_influx_points(_sample_payload())
     total = next(p for p in _by_name(pts, "grid") if p._tags["phase"] == "total")
-    assert total._fields == {"power_w": -500.0, "import_w": 0.0, "export_w": 500.0}
+    assert total._fields == {"online": 1.0, "power_w": -500.0, "import_w": 0.0, "export_w": 500.0}
     mppt = _by_name(pts, "pv_dc")
     assert [p._tags["mppt"] for p in mppt] == ["mppt1", "mppt2"]
     assert mppt[0]._fields["peak_w"] == 1700.0 and mppt[0]._fields["state"] == "Bulk"
@@ -121,10 +121,19 @@ def test_energy_day_point_time_is_local_midnight_and_skips_missing_domains() -> 
     assert ip.build_energy_day_point(date(2026, 7, 1), {"measurement_available": False}, True) is None
 
 
+DASHBOARD_FILES = ["solar-device-hoymiles-dashboard.json", "solar-device-shelly-dashboard.json", "solar-device-smartshunt-dashboard.json",
+                   "solar-device-trucki-dashboard.json", "solar-device-victron-dashboard.json",
+                   "solar-devices-dashboard.json", "solar-influxdb-dashboard.json"]
+
+
+def _load(name):
+    return json.loads((GRAFANA / name).read_text(encoding="utf-8"))
+
+
 def _dashboard_refs():
     refs = []
-    for name in ("solar-influxdb-dashboard.json", "solar-devices-dashboard.json"):
-        dash = json.loads((GRAFANA / name).read_text(encoding="utf-8"))
+    for name in DASHBOARD_FILES:
+        dash = _load(name)
         for panel in dash["panels"]:
             for target in panel.get("targets", []):
                 query = target["query"]
@@ -137,7 +146,38 @@ def _dashboard_refs():
 def test_grafana_folder_is_single_source() -> None:
     root = GRAFANA.parents[1]
     assert not (root / "grafana").exists()
-    assert sorted(p.name for p in GRAFANA.glob("*.json")) == ["solar-devices-dashboard.json", "solar-influxdb-dashboard.json"]
+    assert sorted(p.name for p in GRAFANA.glob("*.json")) == DASHBOARD_FILES
+
+
+def test_dashboards_have_no_overlaps_and_unique_uids() -> None:
+    uids = set()
+    for name in DASHBOARD_FILES:
+        dash = _load(name)
+        assert dash["uid"] not in uids, name
+        uids.add(dash["uid"])
+        cells = set()
+        for panel in dash["panels"]:
+            g = panel["gridPos"]
+            assert g["x"] + g["w"] <= 24, (name, panel["title"])
+            for cell in ((x, y) for x in range(g["x"], g["x"] + g["w"]) for y in range(g["y"], g["y"] + g["h"])):
+                assert cell not in cells, (name, panel["title"], cell)
+                cells.add(cell)
+        assert len({p["id"] for p in dash["panels"]}) == len(dash["panels"]), name
+
+
+def test_device_dashboards_share_selection_menu() -> None:
+    combined = _load("solar-devices-dashboard.json")
+    combined_titles = {p["title"] for p in combined["panels"] if p["type"] == "row"}
+    for name in DASHBOARD_FILES[:5] + ["solar-devices-dashboard.json"]:
+        dash = _load(name)
+        assert "solar-geraet" in dash["tags"] and "detail" in dash["tags"], name
+        menu = [link for link in dash["links"] if link["title"] == "Gerät wählen"]
+        assert menu and menu[0]["asDropdown"] and menu[0]["tags"] == ["solar-geraet"], name
+        rows = [p["title"] for p in dash["panels"] if p["type"] == "row"]
+        assert rows[0] == "Status · online / offline", name
+        assert set(rows) <= combined_titles, name
+    assert any(p["type"] == "state-timeline" and len(p["targets"]) == 5 for p in combined["panels"])
+    assert _load("solar-device-victron-dashboard.json")["uid"] == "solar-geraet-victron"
 
 
 def test_dashboards_only_query_schema_fields() -> None:
@@ -158,3 +198,21 @@ def test_builder_output_matches_schema() -> None:
         assert set(point._tags) <= set(schema["tags"]), point._name
         if not schema.get("optional_fields"):
             assert set(point._fields) <= set(schema["fields"]), point._name
+
+
+def test_online_flag_marks_offline_and_stale_devices() -> None:
+    from datetime import datetime, timedelta, timezone
+    fresh = datetime.now(timezone.utc).isoformat()
+    stale = (datetime.now(timezone.utc) - timedelta(seconds=ip.STALE_AFTER_S + 30)).isoformat()
+    assert ip._online({"online": True, "_ts": fresh}) == 1
+    assert ip._online({"online": True, "_ts": stale}) == 0
+    assert ip._online({"online": False}) == 0
+    assert ip._online({"online": True}) == 1
+    payload = _sample_payload()
+    payload["ahoy"]["online"] = False
+    payload["shelly"]["_ts"] = stale
+    pts = server._build_influx_points(payload)
+    assert _by_name(pts, "pv_ac")[0]._fields["online"] == 0.0
+    total = [p for p in _by_name(pts, "grid") if p._tags.get("phase") == "total"][0]
+    assert total._fields["online"] == 0.0
+    assert all(p._fields["online"] == 1.0 for p in _by_name(pts, "pv_dc"))

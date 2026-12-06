@@ -3,6 +3,11 @@
 Gesammelte Erkenntnisse für künftige Sessions (vom Nutzer ausdrücklich gewünscht: „Speichere dein Wissen für dich …").
 
 ## Nutzer & Zusammenarbeit
+- **Arbeitsregeln (30.11.2026, Nutzer):**
+  - Ungenutzte Reste (Dateien, Komponenten, Exporte, CSS-Klassen, Texte, Testartefakte) sind Müll und werden gelöscht. Vor dem Löschen alle Fundstellen prüfen (Imports, Texte in Doku/Intro-Karten, Tests, Backend-Felder, die nur dafür berechnet werden).
+  - Nach jeder Änderung an der Oberfläche: Handy-Ansicht (390 px) nachschleifen – kein horizontales Scrollen, keine abgeschnittenen Einheiten, möglichst einzeilige Beschriftungen.
+  - Nach UI-Änderungen `python tests/run_ui_regressions.py` laufen lassen (Playwright + Chromium in eigener venv, z. B. /root/pwenv; Browser via `PLAYWRIGHT_BROWSERS_PATH`); veraltete Erwartungen im Skript anpassen, echte Fehler in der App beheben. Skripte schreiben keine Artefakte.
+  - Prüfskripte müssen tageszeitunabhängig sein (nachts PV = 0).
 - Sprache: ausschließlich Deutsch, kurz und klar; Nutzer arbeitet viel mit visuellen Edits (Kommentar an einem Element).
 - Visuelle Edits oft mehrdeutig („verschiebe es …", „fehl platziert") → kurz per Rückfrage klären (2–3 Optionen), dann direkt umsetzen.
 - Nutzer mag ausgewogene, symmetrische Layouts: gleiche Randabstände, nichts „in die Ecke gepresst", gleiche Abstände zwischen Reihen.
@@ -12,7 +17,7 @@ Gesammelte Erkenntnisse für künftige Sessions (vom Nutzer ausdrücklich gewün
 
 ## Seitenaufbau (Stand 30.10.2026)
 - Dashboard: Geräte-Karten → Energiefluss → Kennzahlen. (Tagesverlauf NICHT mehr hier.)
-- Verlauf: Charts → Energiebilanz → Tagesverlauf (SunTimeline, lädt eigenes `getLive()` alle 60 s). Alarm-Historie hier entfernt.
+- Verlauf (Stand 30.11.2026): Live-Zeitfenster oder Kalendertag (Tageswahl, Vergleich, Spitzentag, Druck `/verlauf-druck`). Sonnen-Tagesverlauf auf Nutzerwunsch entfernt (Komponente gelöscht).
 - Diagnose: Überblick → StatusBanner → Titel + Selbst-Test-Knopf → Geräte-Details-Leiste → Selbst-Test-Kachel → Rohdaten → Alarm-Historie.
 - Doku (`/doku`): Roadmap (editierbar) + Anleitung + Link „Projektbericht".
 - Bericht (`/bericht`, `/report-preview`): „Hinzugefügt" + Zeitachse automatisch aus Roadmap; Druck/PDF hell & dunkel.
@@ -52,3 +57,7 @@ Gesammelte Erkenntnisse für künftige Sessions (vom Nutzer ausdrücklich gewün
 - Zukunft P1: InfluxDB-Datenmodell und Grafana-Dashboards mit realen Feldern/Einheiten neu abstimmen und vollständig funktionsfertig testen.
 - Zukunft P2: Hersteller-Handbücher passend zu den Gerätebereichen hinzufügen.
 - Fortlaufend: bestätigte potenzielle Verbesserungen priorisiert und einzeln per Preview abarbeiten.
+
+## Trucki-MQTT-Präfix (06.12.2026)
+- Die echte Anlage sendet `trucki/…` in Kleinschreibung. Die frühere Annahme „laut Handbuch immer `TRUCKI/`" war falsch. Präfix daher nie fest auf eine Schreibweise festlegen: alle Varianten abonnieren und ohne Groß-/Kleinschreibung erkennen (`TRUCKI_TOPIC_VARIANTS`, `trucki_prefix()`).
+- Trucki „Readonly" an → OVR-Steuerbefehle der App wirken nicht.

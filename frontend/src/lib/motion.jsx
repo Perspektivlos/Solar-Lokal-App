@@ -1,7 +1,7 @@
 /* Zentrale Bewegungs-/Animations-Steuerung.
  * pref: "auto" (folgt System prefers-reduced-motion) · "off" (Animationen immer an)
  *       · "on" (Animationen reduziert). In localStorage persistiert.
- * reduced: effektiver Zustand, den Komponenten (EnergyFlow, SunTimeline) auswerten,
+ * reduced: effektiver Zustand, den Komponenten (z. B. EnergyFlow) auswerten,
  *          um SVG-SMIL-Animationen zu überspringen (CSS allein erreicht SMIL nicht). */
 import { createContext, useContext, useEffect, useState, useCallback } from "react";
 
