@@ -1,0 +1,28 @@
+{
+  "summary": "Iteration 58: Full backend suite (420 tests) green + 15 new public-URL API tests green. UI verified: /geraete Auslastung je Gerät (Tag/Monat, nav, first_day/today boundaries, Recharts month chart, hints), /diagnose age chips (via mocked /api/diagnostics/raw: aktuell/veraltet, data-stale, ticking 12s->16s; demo shows 'keine MQTT-Daten' with no chip), /vorschau index (6 links all navigate and load), /doku docs-preview-link -> /vorschau, footer v1.7.0, alarm restart closing (inserted TEST raised events in alarm_events + smartshunt_alarm_events, restarted backend -> resolved reason=restart, tag 'beim Neustart' rendered). Mobile 390px: no horizontal overflow on /geraete, /diagnose, /vorschau, /, /verlauf. No page errors.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "/geraete Monat-Diagramm", "issues": ["X-axis is categorical over measured days only: gaps (e.g. 18 -> 25 Nov) are not visible, days look contiguous. Consider a full-month axis or note."]},
+      {"screen": "/geraete Tag ohne Messwerte (z.B. 02.12.2026)", "issues": ["All cards 'Keine Messwerte' but hints show 'Keine Auffälligkeiten.' – a 'Keine Messwerte an diesem Tag' text would be clearer."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_iter58_utilization_api.py", "/app/test_reports/pytest/iter58_util.xml"],
+  "action_items": [
+    "Optional: month chart axis gaps for days without data",
+    "Optional: day hint text when day has no measurements"
+  ],
+  "critical_code_review_comments": [
+    "stored_days persists measured=False docs for every past day in the requested month range (within retention) forever; if snapshots for a past day arrive late (e.g. import/backfill) the day will never be recomputed. Acceptable for now, but consider not persisting measured=False for yesterday or adding a recompute path.",
+    "AgeChip relies on fetchedAt reset each 5 s poll; fine. Ages <120 s formatted as 'vor 1 min' (floor) – ok.",
+    "paho-mqtt 2.1.0 with CallbackAPIVersion.VERSION2: on_connect/on_disconnect signatures match; rc==0 comparison works with ReasonCode."
+  ],
+  "updated_files": ["/app/backend/tests/test_iter58_utilization_api.py"],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "seed_data_creation": "Inserted 1 raised event each in alarm_events (code TEST_iter58) and smartshunt_alarm_events (code TEST_iter58_shunt); after restart test both raised + generated resolved events were deleted (by code). Backend restart closed only these 2 events. device_days cache docs may have been created by API queries (app behaviour).",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Preview DB: first_day=2026-11-18; Nov 2026 has 7 measured days (PV on 2, SUN on 7); Dec has 12-01, 12-06, 12-07. Demo mode -> no MQTT ages; use page.route mock of /api/diagnostics/raw to test AgeChip. Export REACT_APP_BACKEND_URL before pytest."
+}

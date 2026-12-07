@@ -8,14 +8,15 @@
 - ~~Grafana Übersicht + Geräte-Detail an echter Grafana importieren~~ vom Nutzer bestätigt 30.11.2026
 - ~~Grafana Phase 2 importieren~~ alle 7 in Grafana 192.168.0.202 vorhanden, Trucki-Dashboard mit Daten (06.12.2026); übrige Geräte-Dashboards einzeln ansehen
 - ~~Trucki-Fix an der Anlage~~ bestätigt 06.12.2026 (Lesen); Steuerung offen, Readonly im Trucki aktiv
-- Alarm-Historie: offene „raised“-Ereignisse nach Neustart als „resolved“ abschließen
+- ~~Alarm-Historie: offene „raised“-Ereignisse nach Neustart als „resolved“ abschließen~~ erledigt 07.12.2026
 
 ## P1
 - ~~`/api/verlauf/days` als eine Aggregation statt Zählung je Tag~~ erledigt 30.11.2026
 - ~~Grafana Phase 2: Geräte-Dashboards~~ erledigt 30.11.2026 (7 Dashboards, `import_dashboards.py`)
-- Veraltete Werte in der App als offline zeigen (> 2 min ohne frische Werte), auch für Trucki-MQTT
-- Schonfrist nicht bei jedem schnellen Reconnect neu starten; paho `CallbackAPIVersion` explizit setzen
-- SmartShunt-Restlaufzeit beim Laden als „leer“ statt letztem Wert; Grafana-Link je Gerätekarte
+- ~~Veraltete Werte als offline zeigen~~ erledigt 06.12.2026; ~~Schonfrist-Cooldown + CallbackAPIVersion 2~~ erledigt 07.12.2026
+- ~~SmartShunt-Restlaufzeit beim Laden leer~~ erledigt 07.12.2026; offen: Grafana-Link je Gerätekarte
+- ~~Auslastung je Gerät Tag/Monat mit Hinweisen~~ erledigt 07.12.2026 (optional offen: Monatsdiagramm mit Lücken, Text „Keine Messwerte“, device_days-Neuberechnung)
+- Abgelehnt 07.12.2026: Energiekosten (€/kWh); Push vorerst nicht
 - Aus Phase 2 offen (nur nach Freigabe): SmartShunt-Protokoll-Export, Handbücher, Akku-Rechner
 
 ## Backlog / Roadmap (evolutionär, kein Rewrite)
