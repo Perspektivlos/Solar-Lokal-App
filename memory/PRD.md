@@ -74,6 +74,16 @@ Lokaler Mosquitto MQTT Broker & InfluxDB Daten-Integration.
 - Nutzerentscheidung 07.12.2026: KEINE Energiekosten, vorerst KEINE Handy-Benachrichtigung.
 - Nächste Phasen nur nach Freigabe; aus Phase 2 noch offen: SmartShunt-Protokoll-Export, Handbücher.
 
+## Nächster Einstieg (Pause 07.12.2026, Nutzer: „morgen weiter“)
+- Letzter Stand: v1.7.0 komplett, testing_agent iteration_58 = Backend 100 %, Frontend 100 % (Demo-Modus, echte Anlage noch nicht mit v1.7.0 geprüft).
+- Ordnerstruktur 07.12.: `components/phase2` → `components/dcac`; Vorschauseiten in `pages/preview/`; alte Testberichte in `test_reports/archive/` (aktiv: iteration_56 + 58).
+- Offene, vom Nutzer noch NICHT entschiedene Kleinigkeiten (zuerst fragen):
+  1. Monatsdiagramm Auslastung zeigt nur Messtage (Lücken unsichtbar) → ganzer Monat als Achse.
+  2. Tag ohne Messwerte: Hinweis „Keine Auffälligkeiten“ → „Keine Messwerte an diesem Tag“.
+  3. `device_days` speichert measured=False dauerhaft → bei späterem Datenimport kein Neuberechnen.
+- Vorgeschlagene nächste Schritte: Grafana-Link je Gerätekarte; Auslastung je Gerät auch nach InfluxDB/Grafana.
+- Echte Anlage beobachten: Hoymiles nachts > 2 min ohne MQTT → evtl. Nacht-Alarm; Trucki MAXPOWER-Einheit (gemeldet 50–80) → SUN-Auslastung ggf. „nicht bewertbar“.
+
 ## Weitere Dokumente
 - `CHANGELOG.md`: umgesetzte Arbeit mit Datum (fortlaufend)
 - `ROADMAP.md`: priorisierter Backlog P0/P1/P2
