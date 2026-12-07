@@ -69,13 +69,13 @@ def probe_smartshunt(cfg_mqtt: Dict[str, Any], vrm_id: str, timeout_seconds: flo
                 {"id": "read-only", "label": "Keine W/-Steuerbefehle", "ok": True, "detail": "Keine Gerätebefehle gesendet"},
             ])
 
-        client = mqtt.Client(client_id=f"solar-smartshunt-probe-{uuid.uuid4().hex[:8]}")
+        client = mqtt.Client(callback_api_version=mqtt.CallbackAPIVersion.VERSION2, client_id=f"solar-smartshunt-probe-{uuid.uuid4().hex[:8]}")
         if cfg_mqtt.get("username"):
             client.username_pw_set(cfg_mqtt["username"], cfg_mqtt.get("password", ""))
 
-        def on_connect(client_, userdata, flags, rc):
+        def on_connect(client_, userdata, flags, rc, properties=None):
             nonlocal connected, error
-            if int(rc) != 0:
+            if rc != 0:
                 error = f"MQTT-Anmeldung abgelehnt (rc={rc})"
                 complete.set()
                 return
@@ -96,7 +96,7 @@ def probe_smartshunt(cfg_mqtt: Dict[str, Any], vrm_id: str, timeout_seconds: flo
             if all(path_name in raw for path_name in required) and history_present:
                 complete.set()
 
-        def on_disconnect(client_, userdata, rc):
+        def on_disconnect(client_, userdata, flags=None, rc=None, properties=None):
             nonlocal connected
             connected = False
 

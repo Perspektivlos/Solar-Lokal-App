@@ -15,7 +15,7 @@ class DummySocket:
 class FakeClient:
     instances = []
 
-    def __init__(self, client_id):
+    def __init__(self, client_id, callback_api_version=None):
         self.client_id = client_id
         self.on_connect = None
         self.on_message = None

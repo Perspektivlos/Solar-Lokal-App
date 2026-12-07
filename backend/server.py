@@ -92,6 +92,12 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         await db.smartshunt_alarm_events.create_index("expire_at", expireAfterSeconds=0)
     except Exception as e:
         logger.warning("smartshunt index create failed: %s", e)
+    try:
+        closed = await _close_open_alarm_events()
+        if closed:
+            logger.info("alarm history: %d offene Alarme beim Neustart abgeschlossen", closed)
+    except Exception as e:
+        logger.warning("alarm history close on restart failed: %s", e)
     global _poll_task, _keepalive_task, _retention_task
     _poll_task = asyncio.create_task(poller_loop())
     _keepalive_task = asyncio.create_task(victron_keepalive_loop())
@@ -276,6 +282,27 @@ async def _log_alarm_transitions(active_list: list, demo: bool) -> None:
             logger.warning("alarm_events insert failed: %s", e)
 
 
+_LAST_EVENT_PIPELINE = [{"$sort": {"ts": -1}}, {"$group": {"_id": {"device": "$device", "code": "$code"}, "last": {"$first": "$$ROOT"}}}, {"$match": {"last.event": "raised"}}]
+
+
+async def _close_open_alarm_events() -> int:
+    """Nach Neustart: zuletzt noch offene Alarme als „resolved" (reason=restart) abschließen; sind sie weiter aktiv, werden sie neu ausgelöst."""
+    now = datetime.now(timezone.utc).isoformat()
+    events = [{
+        "id": str(uuid.uuid4()), "ts": now, "event": "resolved", "reason": "restart",
+        **{k: g["last"].get(k) for k in ("code", "device", "device_label", "severity", "message", "mode")},
+    } async for g in db.alarm_events.aggregate(_LAST_EVENT_PIPELINE)]
+    if events:
+        await db.alarm_events.insert_many(events)
+    shunt = [{
+        "ts": now, "event": "resolved", "reason": "restart",
+        **{k: v for k, v in g["last"].items() if k not in ("_id", "ts", "event")},
+    } async for g in db.smartshunt_alarm_events.aggregate(_LAST_EVENT_PIPELINE)]
+    if shunt:
+        await db.smartshunt_alarm_events.insert_many(shunt)
+    return len(events) + len(shunt)
+
+
 async def _persist_smartshunt(state: Dict[str, Any], retention_days: Optional[int]) -> None:
     """Persistiert nur SmartShunt-Werte; Trucki/SUN und Haupt-Snapshots bleiben getrennt."""
     global _smartshunt_active_alerts, _smartshunt_last_snapshot_ts
@@ -412,6 +439,7 @@ async def poller_loop() -> None:
                 "smartshunt_soc_pct": battery_dc.get("soc_pct") if new_dc_measurement else None,
                 "trucki_ac_output_w": inverter_ac.get("output_w"),
                 "trucki_ac_setpoint_w": inverter_ac.get("setpoint_w"),
+                "trucki_max_w": inverter_ac.get("max_power_w"),
                 "pv_ac_power_w": phase2_summary.get("pv_ac_power"),
                 "pv_dc_power_w": phase2_summary.get("pv_dc_power"),
                 "house_ac_power_w": phase2_summary.get("house_power"),

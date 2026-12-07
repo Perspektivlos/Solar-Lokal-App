@@ -8,6 +8,7 @@ import { useMotion } from "../lib/motion";
 import { ScanLine, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Phase2Devices } from "../components/dcac/Phase2Devices";
+import { DeviceUtilization } from "../components/utilization/DeviceUtilization";
 
 // cards = Texte der Dashboard-Karten, die zu diesem Gerät gehören
 const DEVICES = [
@@ -235,6 +236,8 @@ export default function Devices() {
       {phase2Error && <div role="alert" className="glass border-l-[3px] border-l-red-400 p-4 flex flex-wrap items-center justify-between gap-3" data-testid="devices-phase2-error"><span className="text-sm text-red-200">{phase2Error}</span><button type="button" onClick={loadPhase2} data-testid="devices-phase2-retry" className="btn-neo px-3 py-2 font-mono text-[10px] uppercase">Erneut laden</button></div>}
       {phase2Loading && !phase2Live && <div className="glass p-5 font-mono text-xs text-white/40" data-testid="devices-phase2-loading">SmartShunt-Livedaten werden geladen…</div>}
       {phase2Live && <Phase2Devices live={phase2Live} diagnosticsPath="/diagnose" />}
+
+      <DeviceUtilization />
 
       {/* Demo Mode */}
       <div className="glass p-4 flex items-center justify-between" style={{ borderLeft: "3px solid #FACC15" }} data-testid="demo-toggle-row">

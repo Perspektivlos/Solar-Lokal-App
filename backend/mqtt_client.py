@@ -28,6 +28,8 @@ TRUCKI_TOPIC_PREFIX = "trucki"
 TRUCKI_TOPIC_VARIANTS = ("trucki", "Trucki", "TRUCKI")
 # Nach (Neu-)Verbindung kurz warten, bis alle Geräte ihre Werte gesendet haben (keine Start-Fehlalarme)
 STARTUP_GRACE_S = 60
+# Neuverbindungen starten die Schonfrist höchstens alle 10 min neu (instabiler Broker → Alarme kommen durch)
+RECONNECT_GRACE_COOLDOWN_S = 600
 # Ältere MQTT-Werte gelten als veraltet → Live-Abfrage fällt auf HTTP zurück, sonst offline + Alarm
 MQTT_STALE_S = 120
 
@@ -155,8 +157,12 @@ def trucki_prefix() -> str:
     return _mqtt_data["trucki"].get("prefix") or TRUCKI_TOPIC_PREFIX
 
 
-def _start_grace() -> None:
-    _mqtt_state["grace_from"] = datetime.now(timezone.utc)
+def _start_grace(reconnect: bool = False) -> None:
+    now = datetime.now(timezone.utc)
+    since = _mqtt_state.get("grace_from")
+    if reconnect and since and (now - since).total_seconds() < RECONNECT_GRACE_COOLDOWN_S:
+        return
+    _mqtt_state["grace_from"] = now
 
 
 def mqtt_starting() -> bool:
@@ -174,6 +180,14 @@ def _is_stale(ts_iso: Optional[str]) -> bool:
     except ValueError:
         return False
     return age > MQTT_STALE_S
+
+
+def mqtt_age_s(ts_iso: Optional[str]) -> Optional[float]:
+    """Alter des letzten MQTT-Werts in Sekunden (None ohne Zeitstempel)."""
+    try:
+        return round((datetime.now(timezone.utc) - datetime.fromisoformat(str(ts_iso))).total_seconds(), 1) if ts_iso else None
+    except ValueError:
+        return None
 
 
 def _dispatch_mqtt_message(topic: str, payload: bytes) -> None:
@@ -431,14 +445,14 @@ def _mqtt_setup(cfg_mqtt: Dict[str, Any], cfg_victron: Dict[str, Any]) -> None:
     if mqtt is None or not cfg_mqtt.get("enabled"):
         return
     _start_grace()
-    cl = mqtt.Client(client_id="solar-dashboard")
+    cl = mqtt.Client(callback_api_version=mqtt.CallbackAPIVersion.VERSION2, client_id="solar-dashboard")
     if cfg_mqtt.get("username"):
         cl.username_pw_set(cfg_mqtt["username"], cfg_mqtt.get("password", ""))
 
     vrm_id = (cfg_victron or {}).get("vrm_id") or ""
     victron_enabled = bool((cfg_victron or {}).get("enabled") and vrm_id)
 
-    def on_connect(client_, userdata, flags, rc):
+    def on_connect(client_, userdata, flags, rc, properties=None):
         if rc == 0:
             _mqtt_state["connected"] = True
             _mqtt_state["last_error"] = None
@@ -451,7 +465,7 @@ def _mqtt_setup(cfg_mqtt: Dict[str, Any], cfg_victron: Dict[str, Any]) -> None:
             client_.subscribe("venus/grid/shellypro/#")
             for variant in TRUCKI_TOPIC_VARIANTS:
                 client_.subscribe(f"{variant}/#")
-            _start_grace()
+            _start_grace(reconnect=True)
             if victron_enabled:
                 client_.subscribe(f"N/{vrm_id}/#")
                 client_.subscribe(f"N/{vrm_id}/battery/{SMARTSHUNT_INSTANCE}/#")
@@ -470,7 +484,7 @@ def _mqtt_setup(cfg_mqtt: Dict[str, Any], cfg_victron: Dict[str, Any]) -> None:
         except Exception as e:
             logger.debug(f"dispatch error topic={msg.topic}: {e}")
 
-    def on_disconnect(client_, userdata, rc):
+    def on_disconnect(client_, userdata, flags=None, rc=None, properties=None):
         _mqtt_state["connected"] = False
 
     cl.on_connect = on_connect

@@ -58,6 +58,9 @@ export default function AlarmHistory({ limit = 50, compact = false }) {
                     {!compact && (
                       <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-white/45">{e.device_label}</span>
                     )}
+                    {e.reason === "restart" && (
+                      <span className="font-mono text-[9px] uppercase tracking-[0.12em] text-white/45 px-1.5 py-0.5 rounded bg-white/[0.06]" data-testid={`alarm-event-restart-${e.id}`}>beim Neustart</span>
+                    )}
                     <span className={`text-[13px] leading-snug ${resolved ? "text-white/55" : crit ? "text-red-200/90" : "text-orange-200/90"} truncate`}>
                       {e.message}
                     </span>

@@ -63,6 +63,10 @@ def ingest_smartshunt_value(raw: Dict[str, Any], path: str, value: Any, now_iso:
         raw[path] = value
         raw.setdefault("_field_ts", {})[path] = now_iso
         raw["_telemetry_ts"] = now_iso
+    elif path == "TimeToGo":
+        # Venus OS sendet beim Laden/Ruhen leeres TimeToGo → alten Entlade-Wert verwerfen
+        raw.pop(path, None)
+        raw.setdefault("_field_ts", {}).pop(path, None)
     elif path not in TELEMETRY_PATHS:
         raw[path] = value
 
@@ -198,7 +202,7 @@ def build_smartshunt_state(
         "current_a": current,
         "power_w": power,
         "soc_pct": metric("Soc", 1),
-        "time_to_go_s": metric("TimeToGo", 0),
+        "time_to_go_s": metric("TimeToGo", 0) if direction == "discharging" else None,
         "consumed_ah": metric("ConsumedAmphours", 2),
         "identity": {
             "valid": identity_valid,

@@ -24,7 +24,7 @@ from server import (
     _cleanup_snapshots_once,
 )
 from collectors import collect_live
-from mqtt_client import mqtt_starting, trucki_prefix
+from mqtt_client import MQTT_STALE_S, mqtt_age_s, mqtt_starting, trucki_prefix
 from alarms import evaluate_alarms, summarize_alarms, merge_thresholds
 from discovery import discover_device, DEVICE_LABELS, annotate_changes
 from smartshunt import SMARTSHUNT_INSTANCE, build_smartshunt_state
@@ -34,11 +34,13 @@ from energy_balance import _summarize_energy_rows
 from energy_days import ensure_days, load_days, safe_first_day, summarize_day, to_buckets, utc_today
 from verlauf import map_battery_fields
 from verlauf_routes import router as verlauf_router
+from utilization_routes import router as utilization_router
 
 api_router = APIRouter(prefix="/api")
 api_router.include_router(smartshunt_router)
 api_router.include_router(phase2_router)
 api_router.include_router(verlauf_router)
+api_router.include_router(utilization_router)
 
 
 # ---------- Endpoints ----------
@@ -173,8 +175,13 @@ DEFAULT_ROADMAP = [
     {"id": "influx-grafana-alignment", "status": "done", "date": "2026-11-30", "title": "InfluxDB-Messstruktur nach Bereich, Tagesbilanz und Grafana-Dashboards (an der Anlage bestätigt)"},
     {"id": "trucki-mqtt-casing", "status": "done", "date": "2026-12-06", "title": "Trucki per MQTT in jeder Schreibweise (trucki/Trucki/TRUCKI), Typenschild aus MQTT, 60-s-Startschonfrist gegen Fehlalarme"},
     {"id": "stale-detection", "status": "done", "date": "2026-12-06", "title": "Geräteausfall erkennen: MQTT-Werte älter als 2 min → HTTP-Prüfung, sonst offline + Alarm"},
-    {"id": "mqtt-grace-reconnect", "status": "planned", "date": "Verbesserung", "title": "MQTT-Schonfrist begrenzen: bei häufigen Neuverbindungen (öfter als 1×/Minute) dürfen Verbindungsalarme nicht dauerhaft ausbleiben"},
-    {"id": "mqtt-callback-api", "status": "planned", "date": "Verbesserung", "title": "MQTT-Bibliothek: veraltete Einstellung beim Verbindungsaufbau (CallbackAPIVersion) ausdrücklich setzen"},
+    {"id": "mqtt-grace-reconnect", "status": "done", "date": "2026-12-07", "title": "MQTT-Schonfrist begrenzt: Neuverbindungen starten sie höchstens alle 10 min neu – Verbindungsalarme bleiben nicht dauerhaft aus"},
+    {"id": "mqtt-callback-api", "status": "done", "date": "2026-12-07", "title": "MQTT-Bibliothek: Verbindungs-Callbacks ausdrücklich auf CallbackAPIVersion 2 umgestellt"},
+    {"id": "alarm-restart-close", "status": "done", "date": "2026-12-07", "title": "Alarm-Historie: beim Neustart offene Alarme werden als „behoben (Neustart)“ abgeschlossen"},
+    {"id": "smartshunt-ttg-charging", "status": "done", "date": "2026-12-07", "title": "SmartShunt-Restlaufzeit nur beim Entladen, beim Laden leer statt alter Wert"},
+    {"id": "diagnose-mqtt-age", "status": "done", "date": "2026-12-07", "title": "Diagnose: Alter der letzten MQTT-Werte je Gerät (aktuell/veraltet)"},
+    {"id": "device-utilization", "status": "done", "date": "2026-12-07", "title": "Auslastung je Gerät pro Tag/Monat mit Hinweisen zu Abregelung, Unter- und Nullertrag"},
+    {"id": "preview-index", "status": "done", "date": "2026-12-07", "title": "Übersichtsseite aller Vorschauseiten (/vorschau)"},
     {"id": "potential-improvements", "status": "planned", "date": "Fortlaufend", "title": "Bestätigte potenzielle Verbesserungen priorisiert abarbeiten"},
 ]
 
@@ -591,25 +598,30 @@ async def diagnostics_history() -> Dict[str, Any]:
 
 @api_router.get("/diagnostics/raw")
 async def diagnostics_raw() -> Dict[str, Any]:
-    """Returns all raw MQTT-collected state for the deep-inspection view."""
+    """Returns all raw MQTT-collected state for the deep-inspection view (inkl. Alter je Gerät)."""
+    age = mqtt_age_s
     return {
-        "ahoy": {"_ts": _mqtt_data["ahoy"]["_ts"], "raw": _mqtt_data["ahoy"]["raw"]},
+        "stale_after_s": MQTT_STALE_S,
+        "ahoy": {"_ts": _mqtt_data["ahoy"]["_ts"], "_age_s": age(_mqtt_data["ahoy"]["_ts"]), "raw": _mqtt_data["ahoy"]["raw"]},
         "shelly": {
             "_ts": _mqtt_data["shelly"]["_ts"],
+            "_age_s": age(_mqtt_data["shelly"]["_ts"]),
             "online": _mqtt_data["shelly"]["online"],
             "total_power": _mqtt_data["shelly"]["total_power"],
             "phases": _mqtt_data["shelly"]["phases"],
         },
         "trucki": {
             "_ts": _mqtt_data["trucki"]["_ts"],
+            "_age_s": age(_mqtt_data["trucki"]["_ts"]),
             "raw": {k: v for k, v in _mqtt_data["trucki"]["raw"].items() if "OVR" not in k},
             "settings": {k: v for k, v in _mqtt_data["trucki"]["raw"].items() if "OVR" in k},
         },
         "victron": {
             "_ts": _mqtt_data["victron"]["_ts"],
+            "_age_s": age(_mqtt_data["victron"]["_ts"]),
             "system": _mqtt_data["victron"]["system"],
             "grid": _mqtt_data["victron"]["grid"],
-            "instances": {str(k): v for k, v in _mqtt_data["victron"]["instances"].items()},
+            "instances": {str(k): {**v, "_age_s": age(v.get("_ts"))} for k, v in _mqtt_data["victron"]["instances"].items()},
             "batteries": {str(k): v for k, v in (_mqtt_data["victron"].get("batteries") or {}).items()},
         },
     }

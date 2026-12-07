@@ -16,6 +16,7 @@ import Report from "./pages/Report";
 import SmartShuntPreview from "./pages/preview/SmartShuntPreview";
 import SmartShuntPhase2 from "./pages/preview/SmartShuntPhase2";
 import VerlaufDruck from "./pages/VerlaufDruck";
+import PreviewIndex from "./pages/preview/PreviewIndex";
 
 // Frühere Vorschau-Adresse: auf /verlauf weiterleiten, ?tag/?vergleich bleiben erhalten.
 function ToHistory() {
@@ -39,6 +40,7 @@ function App() {
             <Route path="diagnose" element={<Diagnose />} />
             <Route path="integrationen" element={<Integrations />} />
             <Route path="doku" element={<Docs />} />
+            <Route path="vorschau" element={<PreviewIndex />} />
           </Route>
           <Route path="/kpi-preview" element={<KpiPreview />} />
           <Route path="/scadavis-preview" element={<ScadavisPreview />} />

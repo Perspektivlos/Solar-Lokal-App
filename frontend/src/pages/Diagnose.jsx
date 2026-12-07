@@ -6,6 +6,7 @@ import AlarmHistory from "../components/AlarmHistory";
 import SelftestHistory from "../components/SelftestHistory";
 import { Check, X, Minus, PlayCircle, RefreshCw, ChevronRight } from "lucide-react";
 import { Phase2Diagnose } from "../components/dcac/Phase2Diagnose";
+import { AgeChip } from "../components/AgeChip";
 
 const runTests = () => api.post("/diagnostics/run", {}).then((r) => r.data);
 const getRaw = () => api.get("/diagnostics/raw").then((r) => r.data);
@@ -92,13 +93,14 @@ function FieldTable({ obj, testid }) {
   );
 }
 
-function DeviceBlock({ title, accent, ts, children }) {
+function DeviceBlock({ title, accent, ts, age, staleAfter, fetchedAt, testid, children }) {
   return (
-    <div className="glass" style={{ borderLeft: `3px solid ${accent}`, boxShadow: `0 0 24px -16px ${accent}aa` }}>
-      <div className="border-b border-white/10 px-4 py-2 flex items-center justify-between">
+    <div className="glass" style={{ borderLeft: `3px solid ${accent}`, boxShadow: `0 0 24px -16px ${accent}aa` }} data-testid={`raw-block-${testid}`}>
+      <div className="border-b border-white/10 px-4 py-2 flex items-center justify-between gap-3 flex-wrap">
         <div className="font-mono text-[10px] uppercase tracking-[0.22em] text-white/65">{title}</div>
-        <div className="font-mono text-[10px] text-white/40">
-          {ts ? `MQTT · ${new Date(ts).toLocaleTimeString("de-DE")}` : "keine MQTT-Daten"}
+        <div className="flex items-center gap-2 font-mono text-[10px] text-white/40">
+          <span data-testid={`raw-ts-${testid}`}>{ts ? `MQTT · ${new Date(ts).toLocaleTimeString("de-DE")}` : "keine MQTT-Daten"}</span>
+          <AgeChip age={age} staleAfter={staleAfter} fetchedAt={fetchedAt} testid={`raw-age-${testid}`} />
         </div>
       </div>
       <div className="p-3">{children}</div>
@@ -117,7 +119,7 @@ export default function Diagnose() {
   const [phase2Error, setPhase2Error] = useState("");
   const [phase1Error, setPhase1Error] = useState("");
 
-  const reloadRaw = useCallback(() => { getRaw().then(setRaw).catch(() => {}); }, []);
+  const reloadRaw = useCallback(() => { getRaw().then((r) => setRaw({ ...r, _fetchedAt: Date.now() })).catch(() => {}); }, []);
   const reloadAlarms = useCallback(() => { getAlarms().then((a) => setAlarms(a.alarms || [])).catch(() => {}); }, []);
   const reloadHistory = useCallback(() => { getHistory().then(setHistory).catch(() => {}); }, []);
   const reloadSmartShunt = useCallback(() => {
@@ -137,6 +139,8 @@ export default function Diagnose() {
     const id = setInterval(() => { reloadRaw(); reloadAlarms(); reloadSmartShunt(); }, 5000);
     return () => clearInterval(id);
   }, [reloadRaw, reloadAlarms, reloadHistory, reloadSmartShunt]);
+
+  const ageProps = { staleAfter: raw?.stale_after_s ?? 120, fetchedAt: raw?._fetchedAt };
 
   const run = async () => {
     setRunning(true);
@@ -173,7 +177,7 @@ export default function Diagnose() {
 
       <div className="pb-2 border-b border-white/10">
         <h2 className="text-lg font-semibold tracking-tight text-white">Geräte-Details (MQTT-Rohdaten)</h2>
-        <div className="font-mono text-xs text-white/55 mt-0.5">Live-Werte direkt aus dem MQTT-Stream · Auto-Refresh 5 s</div>
+        <div className="font-mono text-xs text-white/55 mt-0.5">Live-Werte direkt aus dem MQTT-Stream · Auto-Refresh 5 s · Werte älter als {Math.round((raw?.stale_after_s ?? 120) / 60)} min gelten als veraltet (dann HTTP-Prüfung, sonst offline + Alarm)</div>
       </div>
 
       <div className="glass">
@@ -202,7 +206,7 @@ export default function Diagnose() {
       <SelftestHistory history={history} />
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <DeviceBlock title="Shelly Pro 3EM" accent="#F87171" ts={raw?.shelly?._ts}>
+        <DeviceBlock title="Shelly Pro 3EM" accent="#F87171" ts={raw?.shelly?._ts} age={raw?.shelly?._age_s} {...ageProps} testid="shelly">
           <div className="space-y-2">
             <div className="font-mono text-xs text-white/55">
               Total: <span className="text-white">{raw?.shelly?.total_power ?? "–"} W</span> ·
@@ -237,11 +241,11 @@ export default function Diagnose() {
           </div>
         </DeviceBlock>
 
-        <DeviceBlock title="Ahoy DTU · Hoymiles HM1500" accent="#FACC15" ts={raw?.ahoy?._ts}>
+        <DeviceBlock title="Ahoy DTU · Hoymiles HM1500" accent="#FACC15" ts={raw?.ahoy?._ts} age={raw?.ahoy?._age_s} {...ageProps} testid="ahoy">
           <FieldTable obj={raw?.ahoy?.raw} testid="raw-ahoy" />
         </DeviceBlock>
 
-        <DeviceBlock title="Trucki2Shelly Gateway" accent="#06B6D4" ts={raw?.trucki?._ts}>
+        <DeviceBlock title="Trucki2Shelly Gateway" accent="#06B6D4" ts={raw?.trucki?._ts} age={raw?.trucki?._age_s} {...ageProps} testid="trucki">
           <FieldTable obj={raw?.trucki?.raw} testid="raw-trucki" />
           {raw?.trucki?.settings && Object.keys(raw.trucki.settings).length > 0 && (
             <>
@@ -253,7 +257,7 @@ export default function Diagnose() {
           )}
         </DeviceBlock>
 
-        <DeviceBlock title="Victron VenusOS · System" accent="#34D399" ts={raw?.victron?._ts}>
+        <DeviceBlock title="Victron VenusOS · System" accent="#34D399" ts={raw?.victron?._ts} age={raw?.victron?._age_s} {...ageProps} testid="victron">
           <FieldTable obj={raw?.victron?.system} testid="raw-victron-system" />
           {raw?.victron?.grid && Object.keys(raw.victron.grid).length > 0 && (
             <>
@@ -266,7 +270,7 @@ export default function Diagnose() {
         </DeviceBlock>
 
         {raw?.victron?.instances && Object.entries(raw.victron.instances).map(([inst, fields]) => (
-          <DeviceBlock key={inst} title={`Victron MPPT · Instance ${inst}`} accent="#34D399" ts={fields._ts}>
+          <DeviceBlock key={inst} title={`Victron MPPT · Instance ${inst}`} accent="#34D399" ts={fields._ts} age={fields._age_s} {...ageProps} testid={`victron-${inst}`}>
             <FieldTable obj={fields} testid={`raw-victron-${inst}`} />
           </DeviceBlock>
         ))}
