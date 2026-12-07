@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { Activity, Cpu, Gauge, Stethoscope } from "lucide-react";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "../components/ui/tabs";
-import { getSmartShuntPreview } from "../lib/api";
-import { PreviewHeader } from "../components/smartshunt/PreviewHeader";
-import { OverviewPanel } from "../components/smartshunt/OverviewPanel";
-import { DevicePanel } from "../components/smartshunt/DevicePanel";
-import { DiagnosticsPanel } from "../components/smartshunt/DiagnosticsPanel";
-import { HistoryPanel } from "../components/smartshunt/HistoryPanel";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "../../components/ui/tabs";
+import { getSmartShuntPreview } from "../../lib/api";
+import { PreviewHeader } from "../../components/smartshunt/PreviewHeader";
+import { OverviewPanel } from "../../components/smartshunt/OverviewPanel";
+import { DevicePanel } from "../../components/smartshunt/DevicePanel";
+import { DiagnosticsPanel } from "../../components/smartshunt/DiagnosticsPanel";
+import { HistoryPanel } from "../../components/smartshunt/HistoryPanel";
 
 const views = [
   ["overview", "Übersicht", Gauge],

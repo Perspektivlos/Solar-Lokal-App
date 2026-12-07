@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
-import { getSmartShuntPhase2Live, getSmartShuntPreview } from "../lib/api";
-import { Phase2Header } from "../components/phase2/Phase2Header";
-import { Phase2Dashboard } from "../components/phase2/Phase2Dashboard";
-import { Phase2Energy } from "../components/phase2/Phase2Energy";
-import { Phase2Devices } from "../components/phase2/Phase2Devices";
-import { Phase2Diagnose } from "../components/phase2/Phase2Diagnose";
-import { Phase2History } from "../components/phase2/Phase2History";
+import { getSmartShuntPhase2Live, getSmartShuntPreview } from "../../lib/api";
+import { Phase2Header } from "../../components/dcac/Phase2Header";
+import { Phase2Dashboard } from "../../components/dcac/Phase2Dashboard";
+import { Phase2Energy } from "../../components/dcac/Phase2Energy";
+import { Phase2Devices } from "../../components/dcac/Phase2Devices";
+import { Phase2Diagnose } from "../../components/dcac/Phase2Diagnose";
+import { Phase2History } from "../../components/dcac/Phase2History";
 
 export default function SmartShuntPhase2(){
   const [live,setLive]=useState(null);const [phase1,setPhase1]=useState(null);const [error,setError]=useState("");const [refreshing,setRefreshing]=useState(false);

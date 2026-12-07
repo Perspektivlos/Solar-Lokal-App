@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft, Sun, Zap, BatteryCharging, Home, Plug, Gauge } from "lucide-react";
-import { COLOR } from "../components/solar-ui";
+import { COLOR } from "../../components/solar-ui";
 
 // Reine Design-Vorschau (keine Live-Daten) der SCADAvis-/Synoptik-Mimik,
 // wie sie als Grafana-Panel (scadavis-synoptic-panel) bzw. im App-Dashboard

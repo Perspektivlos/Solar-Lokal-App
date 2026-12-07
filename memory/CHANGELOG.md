@@ -591,3 +591,8 @@
 - Ausfall erkennen: `mqtt_client.MQTT_STALE_S = 120`, `_is_stale`; Shelly/Ahoy/Trucki/Victron-MQTT-Werte älter als 2 min → HTTP-Fallback, sonst offline + Alarm „nicht erreichbar" (nach 60-s-Startschonfrist). Influx-Online-Flag nutzt dieselbe Grenze.
 - Tests: test_stale_detection.py; Backend 408/408; E2E-Broker (tests/e2e_stale_broker_iter57.py) PASS; day_balance_ui_regression an „gestern ohne Messwerte" angepasst (Preview hatte am 05.12. keine Daten).
 - Offen: Ahoy nachts ohne MQTT-Meldungen → nur HTTP-Prüfung (an Anlage beobachten); Diagnose zeigt Rohwerte ohne Altershinweis; calc-hint kontrastschwach; header_footer_v161-Skript nicht im Runner.
+
+## 2026-12-07 – Ordnerstruktur aufgeräumt
+- `frontend/src/components/phase2/` → `components/dcac/` (SmartShunt-DC / Trucki-AC-Bausteine, von Geräte/Diagnose/Verlauf genutzt).
+- Vorschauseiten nach `frontend/src/pages/preview/` verschoben: KpiPreview, ScadavisPreview, SmartShuntPreview, SmartShuntPhase2 (URLs unverändert).
+- test_reports: iteration_12–55, alte pytest-XML und Screenshots nach `test_reports/archive/` (Screenshots in `archive/screenshots/`); aktiv bleibt iteration_56 + pytest iter56/57.

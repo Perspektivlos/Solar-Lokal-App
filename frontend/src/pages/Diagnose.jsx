@@ -5,7 +5,7 @@ import StatusBanner from "../components/StatusBanner";
 import AlarmHistory from "../components/AlarmHistory";
 import SelftestHistory from "../components/SelftestHistory";
 import { Check, X, Minus, PlayCircle, RefreshCw, ChevronRight } from "lucide-react";
-import { Phase2Diagnose } from "../components/phase2/Phase2Diagnose";
+import { Phase2Diagnose } from "../components/dcac/Phase2Diagnose";
 
 const runTests = () => api.post("/diagnostics/run", {}).then((r) => r.data);
 const getRaw = () => api.get("/diagnostics/raw").then((r) => r.data);

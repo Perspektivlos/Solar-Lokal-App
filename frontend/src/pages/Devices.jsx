@@ -7,7 +7,7 @@ import { Switch } from "../components/ui/switch";
 import { useMotion } from "../lib/motion";
 import { ScanLine, Loader2 } from "lucide-react";
 import { toast } from "sonner";
-import { Phase2Devices } from "../components/phase2/Phase2Devices";
+import { Phase2Devices } from "../components/dcac/Phase2Devices";
 
 // cards = Texte der Dashboard-Karten, die zu diesem Gerät gehören
 const DEVICES = [

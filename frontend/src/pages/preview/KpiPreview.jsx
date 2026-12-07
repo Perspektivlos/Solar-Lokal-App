@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
-import { COLOR, Spark } from "../components/solar-ui";
+import { COLOR, Spark } from "../../components/solar-ui";
 
 // Reine Design-Vorschau (nicht live, keine echten Daten) für den
 // Digital-Readout-Look der KPI-Kacheln + Schrift-Vergleich.

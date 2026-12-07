@@ -7,7 +7,7 @@ import IntroCard from "../components/IntroCard";
 import MultiLine from "../components/verlauf/MultiLine";
 import FourChannels from "../components/verlauf/FourChannels";
 import DayBalance from "../components/verlauf/DayBalance";
-import { Phase2History } from "../components/phase2/Phase2History";
+import { Phase2History } from "../components/dcac/Phase2History";
 import { RANGES, bucketize, hhmm } from "../components/verlauf/shared";
 import DayTitleBar from "../components/verlauf-day/DayTitleBar";
 import DayToolbar from "../components/verlauf-day/DayToolbar";

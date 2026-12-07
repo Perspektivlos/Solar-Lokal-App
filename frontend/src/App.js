@@ -9,12 +9,12 @@ import Control from "./pages/Control";
 import Devices from "./pages/Devices";
 import Diagnose from "./pages/Diagnose";
 import Integrations from "./pages/Integrations";
-import KpiPreview from "./pages/KpiPreview";
-import ScadavisPreview from "./pages/ScadavisPreview";
+import KpiPreview from "./pages/preview/KpiPreview";
+import ScadavisPreview from "./pages/preview/ScadavisPreview";
 import Docs from "./pages/Docs";
 import Report from "./pages/Report";
-import SmartShuntPreview from "./pages/SmartShuntPreview";
-import SmartShuntPhase2 from "./pages/SmartShuntPhase2";
+import SmartShuntPreview from "./pages/preview/SmartShuntPreview";
+import SmartShuntPhase2 from "./pages/preview/SmartShuntPhase2";
 import VerlaufDruck from "./pages/VerlaufDruck";
 
 // Frühere Vorschau-Adresse: auf /verlauf weiterleiten, ?tag/?vergleich bleiben erhalten.
