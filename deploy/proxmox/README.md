@@ -1,6 +1,6 @@
 # Solar-Lokal-App · Proxmox LXC Deployment
 
-> Repository: [Perspektivlos/Solar-Lokal-App](https://github.com/Perspektivlos/Solar-Lokal-App). Produktivinstanz: CT 225 · `192.168.0.210`. Die Beispiele unten nutzen die Skript-Standardwerte (CT 220).
+> Repository: [Perspektivlos/Solar-Lokal-App](https://github.com/Perspektivlos/Solar-Lokal-App). Produktivinstanz: CT 220 · `192.168.0.210` (Dienst `solar-backend`, Code in `/opt/solar-dashboard`). Die Beispiele unten entsprechen dieser Instanz.
 
 Drei Schritte:
 
@@ -72,7 +72,7 @@ nutzt du als bestehende Instanz (LXC 102, `http://192.168.0.202:3000`).
 ➡️ Komplette Anleitung: **[`grafana/INFLUXDB-GRAFANA-SETUP.md`](grafana/INFLUXDB-GRAFANA-SETUP.md)**
 
 Enthaltene Dateien:
-- `pve-create-influxdb-lxc.sh` – installiert InfluxDB 2.7 als LXC (Org `home`, Bucket `solar`, Auto-Token)
+- `pve-create-influxdb-lxc.sh` – installiert InfluxDB 2.7 als LXC (Bucket `solar`, Auto-Token; Org der Anlage ist `Solar Lokal`, dafür vor dem Start `export INFLUX_ORG="Solar Lokal"` setzen, der Skript-Standard ist `home`)
 - `grafana/solar-influxdb-dashboard.json` – Übersicht & Langzeit
 - `grafana/solar-devices-dashboard.json` – Geräte-Detail (alle Geräte, Online-Zeitleiste)
 - `grafana/solar-device-{shelly,hoymiles,victron,smartshunt,trucki}-dashboard.json` – je ein Dashboard pro Gerät
