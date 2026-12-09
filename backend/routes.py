@@ -160,21 +160,35 @@ DEFAULT_ROADMAP = [
     {"id": "report-page", "status": "done", "date": "2026-10-29", "title": "Projektbericht mit Zeitachse & Vorher/Nachher-Vorschau"},
     {"id": "changelog-auto", "status": "done", "date": "2026-10-29", "title": "Bericht-Änderungsliste automatisch aus der Roadmap"},
     {"id": "report-print", "status": "done", "date": "2026-10-29", "title": "Projektbericht drucken / als PDF (hell & dunkel)"},
+    {"id": "flow-scada-dseg7", "status": "done", "date": "2026-10-30", "title": "Energiefluss im SCADA-Stil: DSEG7-Leistungswerte, Lichtbalken und runde Photonen"},
+    {"id": "day-balance", "status": "done", "date": "2026-11-01", "title": "Tagesbilanz fachlich geprüft: PV, Batterie, Netz und Haus per Trapez-Integration"},
+    {"id": "device-yields", "status": "done", "date": "2026-11-02", "title": "Stabile und korrekte Tageserträge je PV-Gerät"},
+    {"id": "smartshunt-phase1", "status": "done", "date": "2026-11-05", "title": "SmartShunt IP65 300A Phase 1: Vorschau und lokaler Hardwareprüflauf freigegeben"},
+    {"id": "smartshunt-phase2", "status": "done", "date": "2026-11-06", "title": "SmartShunt Phase 2 kanonisch übernommen (DC-Batteriequelle, Trucki/SUN nur AC)"},
+    {"id": "smartshunt-influx", "status": "done", "date": "2026-11-06", "title": "SmartShunt Live-Felder in InfluxDB verifiziert"},
     {"id": "smartshunt-offline-contract", "status": "done", "date": "2026-11-28", "title": "Trucki/SUN offline ohne Batterie-Fallback oder Restfluss"},
     {"id": "sparklines", "status": "planned", "date": "Phase 2", "title": "Mini-Sparklines (15-Min-Trend) in den Geräte-Karten"},
     {"id": "roadmap-extra", "status": "planned", "date": "Phase 2", "title": "Roadmap: Notizen, Links, Tags & Filter je Punkt"},
     {"id": "threshold-alarms", "status": "planned", "date": "Phase 3", "title": "Schwellwert-Farbalarme je Karte / Kachel"},
-    {"id": "alarm-push", "status": "planned", "date": "Phase 3", "title": "Push-Benachrichtigung bei kritischen Alarmen"},
+    {"id": "alarm-push", "status": "planned", "date": "Zukunft", "title": "Push-Benachrichtigung bei kritischen Alarmen (vorerst zurückgestellt)"},
     {"id": "docs-pdf", "status": "planned", "date": "Phase 3", "title": "Anleitung / Roadmap als Druck- / PDF-Ansicht exportieren"},
     {"id": "more-device-texts", "status": "planned", "date": "Phase 3", "title": "Weitere Gerätetexte in den Einstellungen editierbar"},
     {"id": "synoptic-svg", "status": "planned", "date": "Phase 3", "title": "Eigenes Synoptik-SVG final ins Grafana-Panel einhängen"},
     {"id": "manufacturer-manuals", "status": "planned", "date": "Zukunft", "title": "Hersteller-Handbücher für alle Geräte in der App hinterlegen"},
+    {"id": "smartshunt-protocol-export", "status": "planned", "date": "Zukunft", "title": "SmartShunt-Hardwareprotokoll direkt als PDF und JSON exportieren"},
+    {"id": "grafana-device-link", "status": "planned", "date": "Zukunft", "title": "Knopf je Gerätekarte, der das passende Grafana-Dashboard öffnet"},
+    {"id": "grafana-utilization", "status": "planned", "date": "Zukunft", "title": "Tagesauslastung je Gerät nach InfluxDB schreiben und in Grafana über Monate zeigen"},
+    {"id": "util-recompute", "status": "planned", "date": "Verbesserung", "title": "Gespeicherte Auslastungstage neu berechnen, wenn Messwerte nachträglich eingespielt werden"},
     {"id": "verlauf-tageswahl", "status": "done", "date": "2026-11-29", "title": "Verlauf: Tageswahl, Tagesvergleich, Spitzentag und A4-Druckansicht"},
+    {"id": "verlauf-mobile", "status": "done", "date": "2026-11-30", "title": "Verlauf fürs Handy: Kopfzeile, Diagramme, Bilanz als Kennzahlen-Karten, skalierte Druckansicht"},
+    {"id": "retention-21", "status": "done", "date": "2026-11-30", "title": "Automatische Aufbewahrung auf 21 Tage verkürzt (Messwerte, Alarme, SmartShunt-Daten)"},
+    {"id": "header-footer-161", "status": "done", "date": "2026-11-30", "title": "v1.6.1: Demo-Hinweis in der Kopfzeile, Uhr rechts im Dashboard, Fußleiste neu angeordnet"},
     {"id": "energy-days", "status": "done", "date": "2026-11-30", "title": "Tageswerte dauerhaft gespeichert (bleiben nach dem Löschen der Messpunkte)"},
     {"id": "grafana-geraete", "status": "done", "date": "2026-11-30", "title": "Grafana Phase 2: Geräte-Detail je Gerät mit Online-Zeitleiste und Menü „Gerät wählen“"},
     {"id": "influx-grafana-alignment", "status": "done", "date": "2026-11-30", "title": "InfluxDB-Messstruktur nach Bereich, Tagesbilanz und Grafana-Dashboards (an der Anlage bestätigt)"},
     {"id": "trucki-mqtt-casing", "status": "done", "date": "2026-12-06", "title": "Trucki per MQTT in jeder Schreibweise (trucki/Trucki/TRUCKI), Typenschild aus MQTT, 60-s-Startschonfrist gegen Fehlalarme"},
     {"id": "stale-detection", "status": "done", "date": "2026-12-06", "title": "Geräteausfall erkennen: MQTT-Werte älter als 2 min → HTTP-Prüfung, sonst offline + Alarm"},
+    {"id": "battery-calc-2s3p", "status": "done", "date": "2026-12-06", "title": "Akku-Rechner mit Modulspannung je Modul (z. B. 6× 25,6 V → 2S3P); Stand in der Fußleiste = Build-Datum"},
     {"id": "mqtt-grace-reconnect", "status": "done", "date": "2026-12-07", "title": "MQTT-Schonfrist begrenzt: Neuverbindungen starten sie höchstens alle 10 min neu – Verbindungsalarme bleiben nicht dauerhaft aus"},
     {"id": "mqtt-callback-api", "status": "done", "date": "2026-12-07", "title": "MQTT-Bibliothek: Verbindungs-Callbacks ausdrücklich auf CallbackAPIVersion 2 umgestellt"},
     {"id": "alarm-restart-close", "status": "done", "date": "2026-12-07", "title": "Alarm-Historie: beim Neustart offene Alarme werden als „behoben (Neustart)“ abgeschlossen"},
@@ -183,6 +197,10 @@ DEFAULT_ROADMAP = [
     {"id": "device-utilization", "status": "done", "date": "2026-12-07", "title": "Auslastung je Gerät pro Tag/Monat mit Hinweisen zu Abregelung, Unter- und Nullertrag"},
     {"id": "util-hint-timeline", "status": "done", "date": "2026-12-09", "title": "Hinweis-Verlauf je Gerät im Monat: Tage mit Abregelung/schwachem Ertrag, Klick öffnet den Tag"},
     {"id": "preview-index", "status": "done", "date": "2026-12-07", "title": "Übersichtsseite aller Vorschauseiten (/vorschau)"},
+    {"id": "folder-cleanup", "status": "done", "date": "2026-12-07", "title": "Aufgeräumt: Bausteine in components/dcac, Vorschauseiten gebündelt, alte Testberichte archiviert"},
+    {"id": "util-month-axis", "status": "done", "date": "2026-12-09", "title": "Auslastung: Monatsdiagramm mit allen Tagen, „Keine Messwerte an diesem Tag“"},
+    {"id": "roadmap-sync", "status": "done", "date": "2026-12-09", "title": "Roadmap ergänzt sich bei Updates automatisch; eigene Änderungen und Löschungen bleiben erhalten"},
+    {"id": "docs-refresh-1209", "status": "done", "date": "2026-12-09", "title": "Anleitung und Projektbericht auf den Stand v1.7.0 gebracht"},
     {"id": "potential-improvements", "status": "planned", "date": "Fortlaufend", "title": "Bestätigte potenzielle Verbesserungen priorisiert abarbeiten"},
 ]
 
@@ -191,13 +209,50 @@ class RoadmapUpdate(BaseModel):
     items: List[Dict[str, Any]]
 
 
+# Frühere Fassungen geänderter Punkte: im Altbestand (ohne `shipped`) gelten sie als unverändert übernommen.
+LEGACY_DEFAULTS = {
+    "mqtt-grace-reconnect": {"id": "mqtt-grace-reconnect", "status": "planned", "date": "Verbesserung", "title": "MQTT-Schonfrist begrenzen: bei häufigen Neuverbindungen (öfter als 1×/Minute) dürfen Verbindungsalarme nicht dauerhaft ausbleiben"},
+    "mqtt-callback-api": {"id": "mqtt-callback-api", "status": "planned", "date": "Verbesserung", "title": "MQTT-Bibliothek: veraltete Einstellung beim Verbindungsaufbau (CallbackAPIVersion) ausdrücklich setzen"},
+    "alarm-push": {"id": "alarm-push", "status": "planned", "date": "Phase 3", "title": "Push-Benachrichtigung bei kritischen Alarmen"},
+    "smartshunt-phase2": {"id": "smartshunt-phase2", "status": "done", "date": "2026-11", "title": "SmartShunt Phase 2 kanonisch übernehmen"},
+    "smartshunt-influx": {"id": "smartshunt-influx", "status": "done", "date": "2026-11", "title": "SmartShunt Live-Felder in InfluxDB verifizieren"},
+    "smartshunt-protocol-export": {"id": "smartshunt-protocol-export", "status": "planned", "date": "2026-11", "title": "SmartShunt-Hardwareprotokoll direkt als PDF und JSON exportieren"},
+}
+
+
+def merge_roadmap(items: List[Dict[str, Any]], shipped: Optional[Dict[str, Dict[str, Any]]]) -> List[Dict[str, Any]]:
+    """Standard-Einträge eines Updates einpflegen: neue ergänzen, unveränderte nachziehen;
+    vom Nutzer bearbeitete oder gelöschte Einträge bleiben. Ohne `shipped` (Altbestand):
+    fehlende ergänzen, frühere Standardfassungen und Statusfortschritte auf „erledigt“ übernehmen."""
+    merged = [dict(i) for i in items]
+    index = {i.get("id"): n for n, i in enumerate(merged)}
+    for default in DEFAULT_ROADMAP:
+        n = index.get(default["id"])
+        if n is None:
+            if shipped is None or default["id"] not in shipped:
+                merged.append(dict(default))
+            continue
+        current = merged[n]
+        if current == default:
+            continue
+        if shipped is not None and current == shipped.get(default["id"]):
+            merged[n] = dict(default)
+        elif shipped is None and (current == LEGACY_DEFAULTS.get(default["id"]) or (default["status"] == "done" and current.get("status") != "done")):
+            merged[n] = dict(default)
+    return merged
+
+
 @api_router.get("/roadmap")
 async def roadmap_get() -> Dict[str, Any]:
     doc = await db.roadmap.find_one({"_id": "main"})
+    shipped_now = {d["id"]: d for d in DEFAULT_ROADMAP}
     if not doc or not doc.get("items"):
-        await db.roadmap.update_one({"_id": "main"}, {"$set": {"items": DEFAULT_ROADMAP}}, upsert=True)
+        await db.roadmap.update_one({"_id": "main"}, {"$set": {"items": DEFAULT_ROADMAP, "shipped": shipped_now}}, upsert=True)
         return {"items": DEFAULT_ROADMAP}
-    return {"items": doc["items"]}
+    items = merge_roadmap(doc["items"], doc.get("shipped"))
+    if items != doc["items"] or doc.get("shipped") != shipped_now:
+        await db.roadmap.update_one({"_id": "main"}, {"$set": {"items": items, "shipped": shipped_now}})
+    return {"items": items}
 
 
 @api_router.put("/roadmap")

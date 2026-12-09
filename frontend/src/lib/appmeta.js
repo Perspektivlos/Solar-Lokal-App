@@ -3,7 +3,7 @@
  * Status je Punkt: "done" (Erledigt) · "wip" (In Arbeit) · "planned" (Geplant). */
 export const APP_NAME = "HauckLab · Solar'Projekt";
 export const APP_SYSTEM = ["Hoymiles HM-1500", "Victron 2x MPPT 1x Shunt", "48V LiFePO4", "Shelly Pro 3EM"];
-export const APP_VERSION = "1.7.0";
+export const APP_VERSION = "1.7.1";
 // Stand = Build-Datum: craco.config.js setzt REACT_APP_BUILD_DATE bei jedem Build/Deploy (Fallback: letzter Pflegestand)
 export const APP_LAST_UPDATED = process.env.REACT_APP_BUILD_DATE || "2026-12-06";
 

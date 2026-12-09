@@ -4,7 +4,7 @@
  * Anleitung spiegelt aktuelle Werte (Kapazität, Labels, Modus, erkannte Geräte). */
 import { useEffect, useRef, useState } from "react";
 import { Link, useOutletContext } from "react-router-dom";
-import { ArrowLeft, Map, BookOpen, ChevronDown, Monitor, Cpu, Workflow, Server, CircleCheck, Clock, CircleDashed, Plus, Trash2, GripVertical, Pencil, Sparkles, FileText, FlaskConical } from "lucide-react";
+import { ArrowLeft, Map, BookOpen, ChevronDown, Monitor, Cpu, Workflow, Server, CircleCheck, Clock, CircleDashed, Plus, Trash2, GripVertical, Pencil, Sparkles, FileText, FlaskConical, Bell, Database, Gauge } from "lucide-react";
 import { getConfig, getDeviceInfo, getRoadmap, putRoadmap } from "../lib/api";
 import { APP_NAME, APP_VERSION, APP_LAST_UPDATED, ROADMAP as FALLBACK_ROADMAP, ROADMAP_GROUPS } from "../lib/appmeta";
 import { PrintButton } from "../components/ReportPrint";
@@ -162,7 +162,11 @@ function GuideView({ config, devInfo, allOpen }) {
         <p><b className="text-white/90">Energiefluss:</b> Ansicht <span className="text-cyan-300">Auto / Kompakt / Detail</span> (Kompakt = 5 Knoten, Detail = 6), <span className="text-cyan-300">Fluss an/aus</span> schaltet die Partikelanimation, <span className="text-cyan-300">Tempo 1× / 1.5× / 2×</span> regelt die Geschwindigkeit. Knoten anklicken zeigt Details.</p>
         <p><b className="text-white/90">Favoriten:</b> Geräte, MPPT-Strings oder Phasen über den Stern anpinnen – sie erscheinen oben und lassen sich per Ziehen sortieren.</p>
         <p><b className="text-white/90">Einstellungen (Geräte):</b> Demo/Live, IP-Adressen, Standort, nutzbare Akkukapazität und die Karten-Beschriftungen.</p>
-        <p><b className="text-white/90">Steuerung:</b> Hoymiles-Begrenzung & Trucki/SUN. <b className="text-white/90">Diagnose:</b> 11 Checks inklusive SmartShunt-Hardwaretest. <b className="text-white/90">Verlauf:</b> getrennte DC-/AC-Kurven und Energiebilanz.</p>
+        <p><b className="text-white/90">Steuerung:</b> Hoymiles-Begrenzung & Trucki/SUN.</p>
+        <p><b className="text-white/90">Verlauf:</b> Kalendertag wählen, mit Vortag, Vorwoche oder freiem Tag vergleichen, Spitzentag des Monats ist markiert, A4-Druckansicht. Getrennte DC-/AC-Kurven und Tagesbilanz; auf dem Handy als Kennzahlen-Karten.</p>
+        <p><b className="text-white/90">Diagnose:</b> Geräte-Selbsttest inklusive SmartShunt-Hardwaretest. Die MQTT-Rohdaten zeigen je Gerät das Alter des letzten Werts – grün „aktuell“, gelb „veraltet“ ab 2 Minuten.</p>
+        <p><b className="text-white/90">Geräte:</b> Typenschilder aller Geräte (Trucki auch per MQTT), Akku-Rechner mit der Spannung <i>eines</i> Moduls (z. B. 6× 25,6 V → 2S3P · 51,2 V).</p>
+        <p><b className="text-white/90">Vorschauseiten:</b> aufbewahrte Entwürfe ohne Menüeintrag – Übersicht über den Knopf „Vorschauseiten“ oben auf dieser Seite (<span className="text-cyan-300">/vorschau</span>).</p>
       </Section>
 
       <Section testid="guide-devices" icon={Cpu} title="Anlage & Geräte" accent="#34D399" open={isOpen("devices")} onToggle={() => toggle("devices")}>
@@ -188,7 +192,7 @@ function GuideView({ config, devInfo, allOpen }) {
         </div>
         <div className="rounded-lg border border-white/8 p-3">
           <div className="font-mono text-[11px] uppercase tracking-[0.14em] text-cyan-300/80">Trucki2Shelly · Lumentree SUN</div>
-          <p className="mt-1">RS485-Nulleinspeiser: entlädt die Batterie geregelt auf die AC-Seite und minimiert den Netzbezug.</p>
+          <p className="mt-1">RS485-Nulleinspeiser: entlädt die Batterie geregelt auf die AC-Seite und minimiert den Netzbezug. MQTT-Topics werden in jeder Schreibweise erkannt (trucki/Trucki/TRUCKI); Typenschild und Grenzwerte kommen per MQTT.</p>
           <Row k="Firmware" v={fw("trucki")} /><Row k="Zuletzt erkannt" v={det("trucki")} />
         </div>
         <div className="rounded-lg border border-white/8 p-3">
@@ -208,8 +212,27 @@ function GuideView({ config, devInfo, allOpen }) {
         <p className="text-white/55 text-[12px]"><b>Offline-Vertrag:</b> Ist Trucki/SUN offline oder fehlt der gemessene AC-Ausgang, zeigt die App `–` und deaktiviert die SUN-Flusslinien. SmartShunt-DC, Trucki-Batteriewerte und AC-Sollwerte werden niemals als Ersatz für einen fehlenden AC-Istwert verwendet.</p>
       </Section>
 
+      <Section testid="guide-utilization" icon={Gauge} title="Auslastung je Gerät" accent="#F59E0B" open={isOpen("utilization")} onToggle={() => toggle("utilization")}>
+        <p>Auf der Seite <b className="text-white/90">Geräte</b> für HM-1500, MPPT 1, MPPT 2 und SUN-2000 – umschaltbar <span className="text-cyan-300">Tag / Monat</span>, mit Pfeilen durch die Tage bzw. Monate.</p>
+        <p><b className="text-white/90">Kennzahlen:</b> Ertrag (kWh), Spitze, Spitzen-Auslastung (Spitze ÷ Nenn- bzw. Modulleistung), Volllaststunden (Ertrag ÷ Nennleistung) und Zeit an der Leistungsgrenze (≥ 97 %). Beim SUN-2000 gilt die im Trucki eingestellte Obergrenze; ist sie unplausibel, steht „–“.</p>
+        <p><b className="text-white/90">Hinweise:</b> Abregelung bzw. Obergrenze ab 15 min an der Grenze, schwacher Ertrag (unter 60 % des besten PV-Geräts je kWp), kein Ertrag. An ertragsschwachen Tagen (unter 1 kWh/kWp) wird nicht verglichen.</p>
+        <p><b className="text-white/90">Monat:</b> Diagramm der Volllaststunden mit allen Tagen (Lücken = keine Messwerte) und Hinweis-Verlauf je Gerät – ein Klick auf einen Tag öffnet die Tagesansicht.</p>
+      </Section>
+
+      <Section testid="guide-alarms" icon={Bell} title="Alarme & Ausfallerkennung" accent="#F87171" open={isOpen("alarms")} onToggle={() => toggle("alarms")}>
+        <p><b className="text-white/90">Ausfall:</b> Kommen von einem Gerät länger als 2 Minuten keine neuen MQTT-Werte, prüft die App es direkt per HTTP. Antwortet es nicht, gilt es als offline und der Alarm „nicht erreichbar“ wird ausgelöst; mit dem nächsten Wert ist es sofort wieder online.</p>
+        <p><b className="text-white/90">Schonfrist:</b> Nach dem Start bzw. einer Neuverbindung zum Broker 60 Sekunden ohne Verbindungsalarme – höchstens alle 10 Minuten neu, damit ein unruhiger Broker Alarme nicht dauerhaft unterdrückt.</p>
+        <p><b className="text-white/90">Neustart:</b> Beim Neustart noch offene Alarme werden in der Historie als „beim Neustart“ abgeschlossen; besteht der Fehler weiter, wird er neu ausgelöst.</p>
+      </Section>
+
+      <Section testid="guide-data" icon={Database} title="Daten & Aufbewahrung" accent="#A78BFA" open={isOpen("data")} onToggle={() => toggle("data")}>
+        <p><b className="text-white/90">21 Tage:</b> Messwerte, Alarme und SmartShunt-Daten werden danach automatisch gelöscht.</p>
+        <p><b className="text-white/90">Dauerhaft:</b> Tageswerte der Energiebilanz und die Auslastung je Gerät bleiben auch nach dem Löschen der Messwerte erhalten. Langzeitauswertungen (Woche, Monat, Jahr) laufen über InfluxDB und Grafana.</p>
+        <p><b className="text-white/90">Roadmap:</b> wird lokal gespeichert. Neue Einträge aus Updates kommen automatisch dazu; eigene Änderungen und Löschungen bleiben erhalten.</p>
+      </Section>
+
       <Section testid="guide-setup" icon={Server} title="Lokales Setup" accent="#8C92AC" open={isOpen("setup")} onToggle={() => toggle("setup")}>
-        <p><b className="text-white/90">Mosquitto MQTT</b> liefert die Live-Werte (Victron/Venus OS, Shelly, AhoyDTU, Trucki). <b className="text-white/90">InfluxDB</b> speichert Zeitreihen, <b className="text-white/90">Grafana</b> visualisiert sie in zwei Dashboards (Übersicht &amp; Langzeit, Geräte-Detail); Woche, Monat und Jahr laufen nur dort. Einzelne Kalendertage mit Vergleich, Spitzentag und Druckansicht zeigt die Seite <b className="text-white/90">Verlauf</b>.</p>
+        <p><b className="text-white/90">Mosquitto MQTT</b> liefert die Live-Werte (Victron/Venus OS, Shelly, AhoyDTU, Trucki). <b className="text-white/90">InfluxDB</b> speichert Zeitreihen, <b className="text-white/90">Grafana</b> visualisiert sie in sieben Dashboards: Übersicht &amp; Langzeit, Geräteübersicht sowie je ein Dashboard für Victron MPPT, SmartShunt/Batterie, Hoymiles HM-1500, Shelly Pro 3EM und Trucki/SUN-2000 – jeweils mit Online/Offline-Zeitleiste. Import per <span className="text-cyan-300">import_dashboards.py</span>; Woche, Monat und Jahr laufen nur dort. Einzelne Kalendertage mit Vergleich, Spitzentag und Druckansicht zeigt die Seite <b className="text-white/90">Verlauf</b>.</p>
         <Row k="Aktueller Modus" v={demo === undefined ? "–" : demo ? "Demo (simuliert)" : "Live (lokales Netz)"} accent={demo ? "#FACC15" : "#34D399"} />
         <p className="text-white/55 text-[12px]">Im <b>Demo-Modus</b> werden realistische Werte simuliert (kein Netzwerkzugriff). Für den Echtbetrieb in den Geräte-Einstellungen auf <b>Live</b> umschalten.</p>
       </Section>

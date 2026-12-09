@@ -8,6 +8,13 @@ Gesammelte Erkenntnisse für künftige Sessions (vom Nutzer ausdrücklich gewün
   - Nach jeder Änderung an der Oberfläche: Handy-Ansicht (390 px) nachschleifen – kein horizontales Scrollen, keine abgeschnittenen Einheiten, möglichst einzeilige Beschriftungen.
   - Nach UI-Änderungen `python tests/run_ui_regressions.py` laufen lassen (Playwright + Chromium in eigener venv, z. B. /root/pwenv; Browser via `PLAYWRIGHT_BROWSERS_PATH`); veraltete Erwartungen im Skript anpassen, echte Fehler in der App beheben. Skripte schreiben keine Artefakte.
   - Prüfskripte müssen tageszeitunabhängig sein (nachts PV = 0).
+- **PFLICHT – Doku-Abschluss nach JEDER Änderung (Nutzer 09.12.2026: „lernen, speichern, anwenden“):** Vor `finish` immer alle fünf Stellen auf den ausgelieferten Stand bringen und prüfen:
+  1. `backend/routes.py` → `DEFAULT_ROADMAP` (einzige Quelle; neue Punkte mit `id`, `status`, ISO-`date`). Geänderte Standardtexte: alte Fassung in `LEGACY_DEFAULTS` nur nötig für Altbestände ohne `shipped`. Nach dem Ändern `GET /api/roadmap` aufrufen und prüfen, dass die Punkte ankommen (Doku zeigt die gespeicherte Kopie!).
+  2. `frontend/src/lib/appmeta.js` → `APP_VERSION` erhöhen (löst „Was ist neu?“ aus).
+  3. Anleitung in `pages/Docs.jsx` (`GuideView`): Bedienung, Geräte, Alarme, Daten, Setup – Zahlen (Dashboards, Fristen, Tage) gegen den Code prüfen.
+  4. Projektbericht `pages/Report.jsx`: `TIMELINE` (Meilenstein + `ids`), `ADDED_INFO`, `REPLACED`/`REMOVED`, `LEARNINGS`, `DEVICES`/`BUILDING_BLOCKS`; neue Vorschau-Grafiken in `components/MiniMock.jsx`.
+  5. `/app/memory`: PRD (Stand + Nächster Einstieg), CHANGELOG, ROADMAP, ggf. LEARNINGS.
+- **Roadmap-Abgleich (09.12.2026):** Die Roadmap wird lokal in `db.roadmap` gespeichert; früher nur beim ersten Start befüllt → Updates kamen nie an. Jetzt `merge_roadmap()` bei jedem `GET /api/roadmap`: neue Standardpunkte ergänzen, unveränderte (= gleich `shipped`) nachziehen, vom Nutzer bearbeitete/gelöschte behalten; `shipped` = zuletzt ausgelieferte Standardfassung.
 - Sprache: ausschließlich Deutsch, kurz und klar; Nutzer arbeitet viel mit visuellen Edits (Kommentar an einem Element).
 - Visuelle Edits oft mehrdeutig („verschiebe es …", „fehl platziert") → kurz per Rückfrage klären (2–3 Optionen), dann direkt umsetzen.
 - Nutzer mag ausgewogene, symmetrische Layouts: gleiche Randabstände, nichts „in die Ecke gepresst", gleiche Abstände zwischen Reihen.

@@ -213,6 +213,73 @@ function scene(variant) {
       );
     }
 
+    case "verlauf-day":
+      return (
+        <>
+          {[0, 1, 2, 3, 4, 5, 6].map((i) => (
+            <rect key={i} x={10 + i * 8} y="17" width="6" height="6" rx="1" fill={i === 4 ? COLOR.pv : C.dim} />
+          ))}
+          <path d="M10 62 Q34 62 46 40 T82 30 T110 62" fill="none" stroke={COLOR.pv} strokeWidth="1.6" />
+          <path d="M10 62 Q36 62 50 46 T86 40 T110 62" fill="none" stroke={COLOR.victron} strokeWidth="1.2" strokeDasharray="2 2" opacity="0.8" />
+          <circle cx="82" cy="30" r="2.2" fill={COLOR.pv} />
+        </>
+      );
+
+    case "grafana-devices":
+      return (
+        <>
+          {[10, 37, 64, 91].map((x, i) => (
+            <rect key={x} x={x} y="16" width="21" height="16" rx="2" fill="#ffffff06" stroke={i === 1 ? `${COLOR.battery}88` : C.line} />
+          ))}
+          {[38, 47, 56].map((y, r) => (
+            <g key={y}>
+              <rect x="10" y={y} width="100" height="5" rx="1" fill="#ffffff08" />
+              <rect x="10" y={y} width={[62, 88, 40][r]} height="5" rx="1" fill={COLOR.grid_exp} opacity="0.6" />
+              <rect x={10 + [62, 88, 40][r]} y={y} width={[10, 4, 22][r]} height="5" fill={COLOR.grid_imp} opacity="0.7" />
+            </g>
+          ))}
+        </>
+      );
+
+    case "alarm-false":
+      return (
+        <>
+          <path d="M60 20 L80 56 L40 56 Z" fill={`${COLOR.grid_imp}22`} stroke={COLOR.grid_imp} strokeWidth="1.6" />
+          <rect x="59" y="32" width="2.4" height="12" rx="1" fill={COLOR.grid_imp} />
+          <circle cx="60.2" cy="49" r="1.5" fill={COLOR.grid_imp} />
+          <rect x="34" y="62" width="52" height="4" rx="2" fill="#ffffff16" />
+        </>
+      );
+
+    case "device-online":
+      return (
+        <>
+          {[18, 31, 44, 57].map((y, i) => (
+            <g key={y}>
+              <rect x="12" y={y} width="96" height="10" rx="2" fill="#ffffff06" stroke={C.line} />
+              <rect x="17" y={y + 3.5} width="40" height="3" rx="1.5" fill="#ffffff1c" />
+              <rect x="80" y={y + 2.5} width="22" height="5" rx="2.5" fill={i === 2 ? "#F59E0B" : COLOR.grid_exp} opacity="0.7" />
+            </g>
+          ))}
+        </>
+      );
+
+    case "util-cards":
+      return (
+        <>
+          {[10, 36, 62, 88].map((x, i) => (
+            <g key={x}>
+              <rect x={x} y="16" width="22" height="22" rx="2" fill="#ffffff06" stroke={C.line} />
+              <rect x={x + 3} y="31" width="16" height="2.5" rx="1" fill="#ffffff12" />
+              <rect x={x + 3} y="31" width={[15, 7, 7, 10][i]} height="2.5" rx="1" fill={i === 0 ? "#F59E0B" : COLOR.grid_exp} />
+            </g>
+          ))}
+          {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((i) => (
+            <rect key={i} x={12 + i * 8} y={66 - [12, 18, 0, 0, 20, 16, 22, 8, 0, 14, 19, 21][i]} width="3" height={[12, 18, 0, 0, 20, 16, 22, 8, 0, 14, 19, 21][i]} fill={COLOR.pv} opacity="0.75" />
+          ))}
+        </>
+      );
+
     case "auto":
       return (
         <>

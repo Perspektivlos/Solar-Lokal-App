@@ -46,6 +46,13 @@ const ADDED_INFO = {
   "smartshunt-phase2": { icon: BatteryCharging, desc: "SmartShunt IP65 300A als maßgebliche DC-Batteriequelle; Trucki/SUN bleibt strikt getrennte AC-Regelquelle." },
   "smartshunt-influx": { icon: Database, desc: "Influx-Measurement battery_dc (SmartShunt) mit Instanz, Status, V/A/W/SoC, Zusatzsensoren und nativen Gerätezählern." },
   "verlauf-tageswahl": { icon: CalendarClock, desc: "Verlauf mit Kalendertag, Vergleich (Vortag, Vorwoche, frei), Spitzentag des Monats und heller A4-Druckansicht." },
+  "grafana-geraete": { icon: LineChart, desc: "Sieben Dashboards: Übersicht, Geräteübersicht und je eines für MPPT, SmartShunt, Hoymiles, Shelly und Trucki/SUN – mit Online/Offline-Zeitleiste." },
+  "energy-days": { icon: Database, desc: "Tageswerte der Energiebilanz bleiben dauerhaft, auch wenn die Messpunkte nach 21 Tagen gelöscht sind." },
+  "trucki-mqtt-casing": { icon: Radio, desc: "Trucki wird unabhängig von der Topic-Schreibweise erkannt; Typenschild und Grenzwerte kommen per MQTT." },
+  "stale-detection": { icon: ShieldCheck, desc: "Mehr als 2 Minuten ohne neue MQTT-Werte → HTTP-Prüfung, sonst offline und Alarm „nicht erreichbar“." },
+  "device-utilization": { icon: Gauge, desc: "Spitzen-Auslastung, Volllaststunden und Zeit an der Grenze je Gerät – mit Hinweisen zu Abregelung und schwachem Ertrag." },
+  "util-hint-timeline": { icon: CalendarClock, desc: "Im Monat je Gerät die auffälligen Tage; ein Klick öffnet die Tagesansicht." },
+  "roadmap-sync": { icon: Workflow, desc: "Neue Roadmap-Punkte aus Updates kommen automatisch in die gespeicherte Roadmap; eigene Änderungen bleiben." },
   "influx-grafana-alignment": { icon: Database, desc: "InfluxDB nach Bereich (PV-AC/DC, Batterie-DC, Wechselrichter-AC, Netz, Haus) plus Tagesbilanz; zwei Grafana-Dashboards für Langzeit und Geräte." },
 };
 
@@ -61,6 +68,8 @@ const REPLACED = [
   { before: "Footer-Roadmap-Dialog (Popup)", after: "Fixe Versions-Fußleiste + eigene Doku-Seite", why: "Dauerhaft sichtbarer Status und ausführliche Doku statt kleinem Overlay." },
   { before: "Statische Roadmap (fest im Code)", after: "Dauerhaft editierbare Roadmap", why: "Punkte lassen sich in der App pflegen und werden installationsweit gespeichert." },
   { before: "Seitlich scrollbares Flussdiagramm (Handy)", after: "Echtes Hochformat-Layout", why: "Auf dem Handy von oben nach unten lesbar, ohne horizontales Scrollen." },
+  { before: "Ein großes Grafana-Dashboard (43 Panels)", after: "Sieben Dashboards je Bereich und Gerät", why: "Jedes Gerät mit eigener Detailansicht und Online/Offline-Zeitleiste statt einer überladenen Seite." },
+  { before: "Trucki-Topic nur in Großschreibung (TRUCKI/)", after: "Trucki-Topics in jeder Schreibweise", why: "Die echte Anlage sendet „trucki/…“ – die feste Annahme führte zu einem falschen „nicht erreichbar“." },
   { before: "Trucki-Spannung und geschätzter SoC als Batteriequelle", after: "SmartShunt DC + Trucki/SUN AC strikt getrennt", why: "Direkte Batterie-Messung ohne stillen Fallback und ohne Vermischung von DC- und AC-Leistung." },
 ];
 
@@ -68,6 +77,7 @@ const REMOVED = [
   { title: "48-Stunden-PV-Prognose", why: "Bewusst nicht umgesetzt – Fokus bleibt auf Echtzeit-Betrieb und Diagnose statt Wettervorhersage." },
   { title: "Watt-Beschriftungen auf den Energiefluss-Linien", why: "Zugunsten einer ruhigen, übersichtlichen Darstellung entfernt; Werte stehen in den Knoten/Karten." },
   { title: "CSV-Datenexport", why: "Nicht gewünscht – Auswertung erfolgt über Grafana/InfluxDB." },
+  { title: "Energiekosten in Euro", why: "Nicht gewünscht (07.12.2026) – die Auslastung je Gerät bewertet die Anlage ohne Strompreise." },
 ];
 
 // Kuratierte Meilensteine; `ids` = abgedeckte Roadmap-Punkte, alle übrigen erledigten Punkte
@@ -89,6 +99,14 @@ const TIMELINE = [
     ids: ["smartshunt-phase2", "smartshunt-influx"] },
   { sort: "2026-11-28", date: "28.11.2026", title: "Offline-SUN ohne Batterie-Fallback", desc: "Lokaler Live-Screenshot geprüft: SmartShunt blieb current, Trucki/SUN war nicht verfügbar. Stille AC-Ersatzwerte, veraltete Rohanzeigen und der fälschlich aktive DC→SUN-Fluss wurden entfernt; Offline-AC bleibt durchgängig als Strich und ohne Fluss sichtbar.", before: { v: "dashboard", label: "Offline mit Restfluss" }, after: { v: "dashboard", label: "Offline sauber getrennt" },
     ids: ["smartshunt-offline-contract"] },
+  { sort: "2026-11-29", date: "29.11.2026", title: "Verlauf mit Tageswahl & Vergleich", desc: "Kalendertag wählen, mit Vortag, Vorwoche oder freiem Tag vergleichen, Spitzentag markiert, A4-Druckansicht; InfluxDB nach Bereichen neu geordnet.", before: { v: "blank", label: "Kein Tagesarchiv" }, after: { v: "verlauf-day", label: "Tageswahl + Vergleich" },
+    ids: ["verlauf-tageswahl", "influx-grafana-alignment"] },
+  { sort: "2026-11-30", date: "30.11.2026", title: "Grafana Phase 2 & dauerhafte Tageswerte (v1.6.1)", desc: "Sieben Grafana-Dashboards mit Online/Offline-Zeitleiste je Gerät, Tageswerte dauerhaft, Aufbewahrung 21 Tage, Verlauf fürs Handy, Demo-Hinweis in der Kopfzeile.", before: { v: "grafana-grid", label: "Ein Dashboard" }, after: { v: "grafana-devices", label: "7 Dashboards" },
+    ids: ["grafana-geraete", "energy-days", "verlauf-mobile", "retention-21", "header-footer-161"] },
+  { sort: "2026-12-06", date: "06.12.2026", title: "Trucki-MQTT & Ausfallerkennung (v1.6.2)", desc: "Trucki-Topics in jeder Schreibweise erkannt, 60-s-Startschonfrist gegen Fehlalarme, Geräte mit über 2 min alten Werten gelten als offline; Akku-Rechner 2S3P.", before: { v: "alarm-false", label: "Fehlalarm" }, after: { v: "device-online", label: "Erkannt + Ausfall" },
+    ids: ["trucki-mqtt-casing", "stale-detection", "battery-calc-2s3p"] },
+  { sort: "2026-12-07", date: "07.12.2026", title: "Phase 3: Zuverlässigkeit & Auslastung (v1.7.0)", desc: "Begrenzte Schonfrist, MQTT-API v2, offene Alarme beim Neustart geschlossen, Datenalter in der Diagnose, Auslastung je Gerät pro Tag/Monat mit Hinweisen und Hinweis-Verlauf.", before: { v: "four-cards", label: "Nur Livewerte" }, after: { v: "util-cards", label: "Auslastung + Hinweise" },
+    ids: ["mqtt-grace-reconnect", "mqtt-callback-api", "alarm-restart-close", "smartshunt-ttg-charging", "diagnose-mqtt-age", "device-utilization", "util-hint-timeline", "util-month-axis"] },
 ];
 const COVERED = new Set(TIMELINE.flatMap((m) => m.ids));
 const sortKey = (d) => (/^\d{4}-\d{2}/.test(d || "") ? d : "9999");
@@ -134,6 +152,10 @@ const LEARNINGS = [
   { title: "Energiefluss auf dem Handy", desc: "Statt seitlich scrollbarem Diagramm ein echtes Hochformat mit gestapelten Spalten – ohne horizontales Scrollen." },
   { title: "Deutsche Zahlenformate", desc: "Werte durchgängig mit Komma als Dezimaltrennzeichen (de-DE) statt Punkt." },
   { title: "Keine erfundenen Werte", desc: "Nur real vorhandene Messwerte zeigen; fehlende Angaben werden weggelassen statt geschätzt." },
+  { title: "Echte Topics statt Annahmen", desc: "Der Trucki sendet in Kleinschreibung – MQTT-Topics werden jetzt unabhängig von der Schreibweise erkannt und abonniert." },
+  { title: "Schonfrist mit Grenze", desc: "60 Sekunden ohne Verbindungsalarme nach dem Start verhindern Fehlalarme; startet die Frist höchstens alle 10 Minuten neu, bleiben echte Störungen sichtbar." },
+  { title: "Modul- statt Anlagenspannung", desc: "Der Akku-Rechner braucht die Spannung eines einzelnen Moduls – mit 51,2 V statt 25,6 V entstand fälschlich 1S6P statt 2S3P." },
+  { title: "Doku wächst mit", desc: "Die Roadmap wurde nur beim ersten Start gespeichert und verpasste spätere Punkte – Updates ergänzen sie jetzt automatisch, eigene Änderungen bleiben." },
   { title: "Offline ist keine Nullmessung", desc: "Fehlt der Trucki/SUN-AC-Istwert, bleiben Karte, Inspector und Flusslinien nicht verfügbar. SmartShunt-DC und Sollwerte dürfen daraus keinen scheinbaren AC-Ausgang erzeugen." },
 ];
 
@@ -141,6 +163,7 @@ const DEVICES = [
   { icon: Gauge, title: "Shelly Pro 3EM", sub: "3-Phasen-Energiezähler (Netz)" },
   { icon: Sun, title: "Hoymiles HM-1500", sub: "AhoyDTU · AC-Wechselrichter" },
   { icon: BatteryCharging, title: "Trucki2Shelly / SUN-2000", sub: "Entlade-Regler / Gateway" },
+  { icon: BatteryCharging, title: "Victron SmartShunt IP65 300A", sub: "DC-Batteriemessung · Instanz 290" },
   { icon: Sun, title: "2× Victron SmartSolar MPPT", sub: "VenusOS Large (DC)" },
   { icon: BatteryCharging, title: "LiFePO4-Speicher", sub: "48-V-Hausbatterie" },
 ];
@@ -148,7 +171,7 @@ const DEVICES = [
 const BUILDING_BLOCKS = [
   { icon: Radio, title: "Mosquitto MQTT-Broker", sub: "Nachrichten-Drehscheibe der Geräte" },
   { icon: Database, title: "InfluxDB (Zeitreihen)", sub: "Langzeit-Messwertspeicher" },
-  { icon: LineChart, title: "Grafana", sub: "43-Panel-Analyse-Dashboard" },
+  { icon: LineChart, title: "Grafana", sub: "7 Dashboards · Übersicht, Geräte, Einzelgeräte" },
   { icon: Server, title: "Lokaler Betrieb", sub: "Läuft vollständig im Heimnetz" },
 ];
 

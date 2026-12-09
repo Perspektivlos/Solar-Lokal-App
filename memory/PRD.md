@@ -74,6 +74,9 @@ Lokaler Mosquitto MQTT Broker & InfluxDB Daten-Integration.
 - Nutzerentscheidung 07.12.2026: KEINE Energiekosten, vorerst KEINE Handy-Benachrichtigung.
 - Nächste Phasen nur nach Freigabe; aus Phase 2 noch offen: SmartShunt-Protokoll-Export, Handbücher.
 
+- v1.7.1 (09.12.2026): Monatsdiagramm alle Tage, „Keine Messwerte an diesem Tag“, Hinweis-Verlauf je Gerät, Roadmap-Abgleich bei Updates (`merge_roadmap`), Anleitung + Projektbericht auf Stand gebracht.
+- **Doku-Pflicht vor jedem Abschluss:** Checkliste in `LEARNINGS.md` („PFLICHT – Doku-Abschluss“) – Roadmap, Version, Anleitung, Projektbericht, Memory.
+
 ## Nächster Einstieg (Pause 07.12.2026, Nutzer: „morgen weiter“)
 - Letzter Stand: v1.7.0 komplett, testing_agent iteration_58 = Backend 100 %, Frontend 100 % (Demo-Modus, echte Anlage noch nicht mit v1.7.0 geprüft).
 - Ordnerstruktur 07.12.: `components/phase2` → `components/dcac`; Vorschauseiten in `pages/preview/`; alte Testberichte in `test_reports/archive/` (aktiv: iteration_56 + 58).

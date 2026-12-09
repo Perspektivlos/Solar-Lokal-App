@@ -611,3 +611,10 @@
 - Zurückgestellt (Nutzer): Grafana-Link je Gerätekarte, Auslastung nach InfluxDB/Grafana.
 - Geprüft per Screenshot: November 30 Achsen-Ticks; 03.–05.12. zeigen „Keine Messwerte an diesem Tag.“
 - Hinweis-Verlauf (`components/utilization/HintTimeline.jsx`, `util-hint-timeline`): in der Monatsansicht je Gerät Tages-Chips (Abregelung/Obergrenze/Leistungsmaximum, schwacher Ertrag, kein Ertrag, Grenze unklar); Klick → Tagesansicht. Geprüft per Screenshot (29.11. → Tag, Hinweis sichtbar, mobil 390 px ohne Overflow).
+
+## 2026-12-09 – v1.7.1: Doku, Roadmap und Projektbericht auf aktuellen Stand
+- Befund: Doku-Roadmap stand auf 06.12. (DB-Kopie, nur beim ersten Start befüllt), Anleitung („zwei Grafana-Dashboards“) und Projektbericht (letzter Meilenstein 28.11.) veraltet.
+- `routes.merge_roadmap()` + `shipped` in `db.roadmap`; Altbestand: fehlende Punkte ergänzen, `LEGACY_DEFAULTS` + Statusfortschritt übernehmen. `DEFAULT_ROADMAP` um 21 Punkte ergänzt (u. a. SmartShunt Phase 1/2, Verlauf-Handy, Retention 21, v1.6.1, 2S3P, Zukunft: Grafana-Link, Grafana-Auslastung, Nachberechnung); Push → „Zukunft (vorerst zurückgestellt)“.
+- Anleitung: neue Abschnitte „Auslastung je Gerät“, „Alarme & Ausfallerkennung“, „Daten & Aufbewahrung“; Bedienung (Verlauf, Diagnose-Datenalter, Geräte/Akku-Rechner, Vorschauseiten), Setup (sieben Grafana-Dashboards), Trucki-Schreibweise.
+- Projektbericht: Meilensteine 29.11., 30.11., 06.12., 07.12. mit neuen MiniMocks (verlauf-day, grafana-devices, alarm-false, device-online, util-cards); ADDED_INFO, REPLACED, REMOVED (Energiekosten), Erkenntnisse, SmartShunt in Geräten, Grafana 7 Dashboards.
+- Tests: test_roadmap_sync.py (5); Preview-DB mit Altbestand wiederhergestellt und Migration über die API geprüft (65 Punkte). Screenshot /doku + /bericht geprüft.
