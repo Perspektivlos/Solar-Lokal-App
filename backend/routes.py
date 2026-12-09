@@ -181,6 +181,7 @@ DEFAULT_ROADMAP = [
     {"id": "smartshunt-ttg-charging", "status": "done", "date": "2026-12-07", "title": "SmartShunt-Restlaufzeit nur beim Entladen, beim Laden leer statt alter Wert"},
     {"id": "diagnose-mqtt-age", "status": "done", "date": "2026-12-07", "title": "Diagnose: Alter der letzten MQTT-Werte je Gerät (aktuell/veraltet)"},
     {"id": "device-utilization", "status": "done", "date": "2026-12-07", "title": "Auslastung je Gerät pro Tag/Monat mit Hinweisen zu Abregelung, Unter- und Nullertrag"},
+    {"id": "util-hint-timeline", "status": "done", "date": "2026-12-09", "title": "Hinweis-Verlauf je Gerät im Monat: Tage mit Abregelung/schwachem Ertrag, Klick öffnet den Tag"},
     {"id": "preview-index", "status": "done", "date": "2026-12-07", "title": "Übersichtsseite aller Vorschauseiten (/vorschau)"},
     {"id": "potential-improvements", "status": "planned", "date": "Fortlaufend", "title": "Bestätigte potenzielle Verbesserungen priorisiert abarbeiten"},
 ]

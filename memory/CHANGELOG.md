@@ -610,3 +610,4 @@
 - UtilizationHints: ohne Messwerte „Keine Messwerte an diesem Tag.“ / „… in diesem Monat.“ (`util-hints-day-no-data`, `util-hints-month-no-data`).
 - Zurückgestellt (Nutzer): Grafana-Link je Gerätekarte, Auslastung nach InfluxDB/Grafana.
 - Geprüft per Screenshot: November 30 Achsen-Ticks; 03.–05.12. zeigen „Keine Messwerte an diesem Tag.“
+- Hinweis-Verlauf (`components/utilization/HintTimeline.jsx`, `util-hint-timeline`): in der Monatsansicht je Gerät Tages-Chips (Abregelung/Obergrenze/Leistungsmaximum, schwacher Ertrag, kein Ertrag, Grenze unklar); Klick → Tagesansicht. Geprüft per Screenshot (29.11. → Tag, Hinweis sichtbar, mobil 390 px ohne Overflow).

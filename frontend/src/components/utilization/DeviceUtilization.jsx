@@ -6,6 +6,7 @@ import { UtilizationNav } from "./UtilizationNav";
 import { UtilizationCard } from "./UtilizationCard";
 import { UtilizationHints } from "./UtilizationHints";
 import { MonthChart } from "./MonthChart";
+import { HintTimeline } from "./HintTimeline";
 
 export const DeviceUtilization = () => {
   const [mode, setMode] = useState("day");
@@ -64,6 +65,7 @@ export const DeviceUtilization = () => {
           <UtilizationHints hints={isDay ? data.day.hints : data.month.hints} testid={`util-hints-${mode}`}
             measured={isDay ? data.day.measured : data.month.days_measured > 0}
             emptyText={isDay ? "Keine Messwerte an diesem Tag." : "Keine Messwerte in diesem Monat."} />
+          {!isDay && <HintTimeline hints={data.month.hints} meta={data.devices} onDay={(d) => { setMode("day"); setSel({ day: d, month: d.slice(0, 7) }); }} />}
         </>
       )}
     </section>
