@@ -604,3 +604,9 @@
 - Auslastung je Gerät (`backend/device_utilization.py`, `utilization_routes.py`, `GET /api/devices/utilization?day&month`): HM-1500, MPPT 1/2, SUN-2000 (Trucki-Obergrenze aus neuem Snapshot-Feld `trucki_max_w`, unplausibel <100 W oder Spitze >105 % → „–“). Kennzahlen kWh, Spitze, Spitzen-%, Volllaststunden, Minuten ≥ 97 %. Hinweise: limit (≥ 15 min), under_yield (< 60 % spez. Ertrag des besten), no_yield, low_light (< 1 kWh/kWp), limit_unknown; Monat gruppiert „an N von M Tagen“. Abgeschlossene Ortstage dauerhaft in `device_days`. UI `components/utilization/*` auf /geraete (Tag/Monat, Navigation, Monatsdiagramm Volllaststunden).
 - Tests: test_device_utilization.py, test_reliability_phase3.py; Backend 420/420; testing_agent iteration_58: Backend 100 %, Frontend 100 %.
 - Offen (optional): Monatsdiagramm zeigt nur Messtage (Lücken nicht sichtbar); Tag ohne Messwerte zeigt „Keine Auffälligkeiten“ statt „Keine Messwerte“; `device_days` speichert measured=False dauerhaft (kein Neuberechnen bei nachträglichem Import).
+
+## 2026-12-09 – Auslastung: Monatsachse + „Keine Messwerte“
+- MonthChart: X-Achse mit allen Tagen des Monats (Lücken sichtbar), Prop `month`.
+- UtilizationHints: ohne Messwerte „Keine Messwerte an diesem Tag.“ / „… in diesem Monat.“ (`util-hints-day-no-data`, `util-hints-month-no-data`).
+- Zurückgestellt (Nutzer): Grafana-Link je Gerätekarte, Auslastung nach InfluxDB/Grafana.
+- Geprüft per Screenshot: November 30 Achsen-Ticks; 03.–05.12. zeigen „Keine Messwerte an diesem Tag.“

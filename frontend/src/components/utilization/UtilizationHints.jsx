@@ -6,10 +6,12 @@ const STYLE = {
   info: ["text-cyan-300", "border-l-cyan-400/70", Info],
 };
 
-export const UtilizationHints = ({ hints, testid }) => (
+export const UtilizationHints = ({ hints, testid, measured, emptyText }) => (
   <div className="space-y-2" data-testid={testid}>
     <div className="font-mono text-[10px] uppercase tracking-[0.22em] text-white/55">Hinweise</div>
-    {hints.length === 0 ? (
+    {!measured ? (
+      <div className="font-mono text-xs text-white/45 italic" data-testid={`${testid}-no-data`}>{emptyText}</div>
+    ) : hints.length === 0 ? (
       <div className="flex items-center gap-2 text-sm text-emerald-300/90" data-testid={`${testid}-none`}>
         <CheckCircle2 size={14} /> Keine Auffälligkeiten.
       </div>

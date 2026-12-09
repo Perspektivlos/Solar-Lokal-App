@@ -14,8 +14,9 @@
 - ~~`/api/verlauf/days` als eine Aggregation statt Zählung je Tag~~ erledigt 30.11.2026
 - ~~Grafana Phase 2: Geräte-Dashboards~~ erledigt 30.11.2026 (7 Dashboards, `import_dashboards.py`)
 - ~~Veraltete Werte als offline zeigen~~ erledigt 06.12.2026; ~~Schonfrist-Cooldown + CallbackAPIVersion 2~~ erledigt 07.12.2026
-- ~~SmartShunt-Restlaufzeit beim Laden leer~~ erledigt 07.12.2026; offen: Grafana-Link je Gerätekarte
-- ~~Auslastung je Gerät Tag/Monat mit Hinweisen~~ erledigt 07.12.2026 (optional offen: Monatsdiagramm mit Lücken, Text „Keine Messwerte“, device_days-Neuberechnung)
+- ~~SmartShunt-Restlaufzeit beim Laden leer~~ erledigt 07.12.2026
+- Zukunft (vom Nutzer 08.12.2026 zurückgestellt): Grafana-Link je Gerätekarte; Tagesauslastung je Gerät nach InfluxDB/Grafana
+- ~~Auslastung je Gerät Tag/Monat mit Hinweisen~~ erledigt 07.12.2026 (08.12.: Monatsdiagramm mit allen Tagen + Text „Keine Messwerte“ erledigt; offen: device_days-Neuberechnung bei Nachimport)
 - Abgelehnt 07.12.2026: Energiekosten (€/kWh); Push vorerst nicht
 - Aus Phase 2 offen (nur nach Freigabe): SmartShunt-Protokoll-Export, Handbücher, Akku-Rechner
 

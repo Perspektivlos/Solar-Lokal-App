@@ -60,8 +60,10 @@ export const DeviceUtilization = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3" data-testid={`util-cards-${mode}`}>
             {data.devices.map((m) => <UtilizationCard key={m.key} meta={m} v={values[m.key] || {}} month={!isDay} />)}
           </div>
-          {!isDay && <MonthChart daily={data.month.daily} meta={data.devices} />}
-          <UtilizationHints hints={isDay ? data.day.hints : data.month.hints} testid={`util-hints-${mode}`} />
+          {!isDay && <MonthChart daily={data.month.daily} meta={data.devices} month={month} />}
+          <UtilizationHints hints={isDay ? data.day.hints : data.month.hints} testid={`util-hints-${mode}`}
+            measured={isDay ? data.day.measured : data.month.days_measured > 0}
+            emptyText={isDay ? "Keine Messwerte an diesem Tag." : "Keine Messwerte in diesem Monat."} />
         </>
       )}
     </section>

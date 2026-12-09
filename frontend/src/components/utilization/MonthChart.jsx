@@ -3,9 +3,16 @@ import { ACCENT, de } from "./format";
 
 const TICK = { fill: "rgba(255,255,255,0.45)", fontSize: 10, fontFamily: "JetBrains Mono, monospace" };
 
-export const MonthChart = ({ daily, meta }) => {
+// Alle Tage des Monats auf der Achse – Tage ohne Messwerte bleiben als Lücke sichtbar.
+export const MonthChart = ({ daily, meta, month }) => {
   if (!daily.length) return null;
-  const rows = daily.map((d) => ({ day: d.date.slice(8), ...Object.fromEntries(meta.map((m) => [m.key, d.devices[m.key]?.full_load_h ?? null])) }));
+  const [y, mo] = month.split("-").map(Number);
+  const byDate = Object.fromEntries(daily.map((d) => [d.date, d.devices]));
+  const rows = Array.from({ length: new Date(y, mo, 0).getDate() }, (_, i) => {
+    const day = String(i + 1).padStart(2, "0");
+    const devices = byDate[`${month}-${day}`] || {};
+    return { day, ...Object.fromEntries(meta.map((m) => [m.key, devices[m.key]?.full_load_h ?? null])) };
+  });
   const label = (key) => meta.find((m) => m.key === key)?.label || key;
   return (
     <div data-testid="util-month-chart">
@@ -23,7 +30,7 @@ export const MonthChart = ({ daily, meta }) => {
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={rows} margin={{ top: 8, right: 4, left: 0, bottom: 0 }}>
             <CartesianGrid stroke="rgba(255,255,255,0.06)" vertical={false} />
-            <XAxis dataKey="day" tick={TICK} tickLine={false} axisLine={{ stroke: "rgba(255,255,255,0.12)" }} />
+            <XAxis dataKey="day" tick={TICK} tickLine={false} axisLine={{ stroke: "rgba(255,255,255,0.12)" }} interval="preserveStartEnd" minTickGap={4} />
             <YAxis tick={TICK} tickLine={false} axisLine={false} width={48} tickFormatter={(v) => `${de(v, 1)} h`} />
             <Tooltip cursor={{ fill: "rgba(255,255,255,0.04)" }} allowEscapeViewBox={{ x: false, y: false }} wrapperStyle={{ pointerEvents: "none" }}
               contentStyle={{ background: "#0b1220", border: "1px solid rgba(255,255,255,0.12)", fontSize: 12 }}
