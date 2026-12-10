@@ -1241,7 +1241,7 @@
             "type": "influxdb",
             "uid": "${DS_INFLUXDB}"
           },
-          "query": "from(bucket: \"solar\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"energy_day\" and (r._field == \"pv_kwh\" or r._field == \"house_kwh\" or r._field == \"grid_import_kwh\" or r._field == \"grid_export_kwh\" or r._field == \"battery_dc_charge_kwh\" or r._field == \"battery_dc_discharge_kwh\" or r._field == \"inverter_ac_output_kwh\"))\n  |> group(columns: [\"_field\"])\n  |> sum()\n  |> group()\n  |> pivot(rowKey: [\"_stop\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n  |> drop(columns: [\"_start\", \"_stop\"])",
+          "query": "from(bucket: \"solar\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"energy_day\" and (r._field == \"pv_kwh\" or r._field == \"house_kwh\" or r._field == \"grid_import_kwh\" or r._field == \"grid_export_kwh\" or r._field == \"battery_dc_charge_kwh\" or r._field == \"battery_dc_discharge_kwh\" or r._field == \"inverter_ac_output_kwh\"))\n  |> group(columns: [\"_field\", \"_stop\"])\n  |> sum()\n  |> group()\n  |> pivot(rowKey: [\"_stop\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n  |> drop(columns: [\"_start\", \"_stop\"])",
           "refId": "A"
         }
       ],

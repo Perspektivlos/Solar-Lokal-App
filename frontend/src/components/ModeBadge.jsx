@@ -1,14 +1,23 @@
 /* Modus-Badge (Demo/Live) im Header, links neben dem System-Statuslicht. */
 import { useEffect, useState } from "react";
-import { getConfig } from "../lib/api";
+import { DEMO_MODE_SAVED, getConfig } from "../lib/api";
 
 export default function ModeBadge() {
   const [demo, setDemo] = useState(null);
 
   useEffect(() => {
     let alive = true;
-    getConfig().then((c) => { if (alive) setDemo(!!c?.demo_mode); }).catch(() => {});
-    return () => { alive = false; };
+    let modeSaved = false;
+    const onModeSaved = ({ detail }) => {
+      modeSaved = true;
+      setDemo(detail);
+    };
+    window.addEventListener(DEMO_MODE_SAVED, onModeSaved);
+    getConfig().then((c) => { if (alive && !modeSaved) setDemo(!!c?.demo_mode); }).catch(() => {});
+    return () => {
+      alive = false;
+      window.removeEventListener(DEMO_MODE_SAVED, onModeSaved);
+    };
   }, []);
 
   if (demo === null) return null;

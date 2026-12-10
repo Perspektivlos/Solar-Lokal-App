@@ -119,7 +119,7 @@ def q_year_compare():
 def q_sums(fields):
     return "\n".join([
         f'from(bucket: "{BUCKET}")', f"  |> {flux_range()}", f"  |> {field_filter('energy_day', fields)}",
-        '  |> group(columns: ["_field"])', "  |> sum()", "  |> group()",
+        '  |> group(columns: ["_field", "_stop"])', "  |> sum()", "  |> group()",
         '  |> pivot(rowKey: ["_stop"], columnKey: ["_field"], valueColumn: "_value")', '  |> drop(columns: ["_start", "_stop"])',
     ])
 

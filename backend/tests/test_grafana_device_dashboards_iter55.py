@@ -100,12 +100,12 @@ def test_tag_resolution_selection_and_overview_links():
     assert sorted(n for n, t in tags.items() if "detail" in t) == sorted(DEVICE_FILES)
 
 
-def test_overview_unchanged_vs_previous_commit():
-    prev = subprocess.run(["git", "show", "463bbe9:deploy/proxmox/grafana/solar-influxdb-dashboard.json"],
-                          cwd=GRAFANA, capture_output=True, text=True)
-    if prev.returncode != 0:
-        pytest.skip("Vorgänger-Commit nicht verfügbar")
-    assert json.loads(prev.stdout) == load("solar-influxdb-dashboard.json")
+def test_overview_keeps_energy_sum_pivot_key():
+    overview = load("solar-influxdb-dashboard.json")
+    panel = next(panel for panel in overview["panels"] if panel["title"].startswith("Summe im Zeitraum"))
+    query = panel["targets"][0]["query"]
+    assert 'group(columns: ["_field", "_stop"])\n  |> sum()' in query
+    assert 'pivot(rowKey: ["_stop"]' in query
 
 
 # ---------- Inhalt ----------

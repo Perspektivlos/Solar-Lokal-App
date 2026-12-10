@@ -4,6 +4,7 @@ from datetime import datetime, timedelta, timezone
 
 import collectors
 import discovery
+import influx_points
 import mqtt_client as mc
 from alarms import evaluate_alarms
 
@@ -45,6 +46,17 @@ def test_stale_trucki_without_http_is_offline_and_alarms(monkeypatch) -> None:
     assert live["trucki"]["online"] is False and live["trucki"]["_fallback"] is True
     alarms = evaluate_alarms(live, mqtt_connected=True, mqtt_enabled=True)
     assert any(a["device"] == "trucki" and a["code"] == "unreachable" for a in alarms)
+
+
+def test_victron_influx_marks_only_the_stale_mppt_offline(monkeypatch) -> None:
+    monkeypatch.setitem(mc._mqtt_data, "victron", {"instances": {
+        288: {"Yield/Power": 300, "_ts": _iso(5)},
+        289: {"Yield/Power": 400, "_ts": _iso(mc.MQTT_STALE_S + 30)},
+    }, "system": {}, "batteries": {}})
+    victron = mc.fetch_victron_from_mqtt({"enabled": True, "instances": [288, 289]})
+    fresh, stale = influx_points._pts_pv_dc(victron)
+    assert fresh._fields["online"] == 1 and fresh._fields["power_w"] == 300
+    assert stale._fields["online"] == 0 and "power_w" not in stale._fields
 
 
 def test_trucki_typenschild_falls_back_to_mqtt(monkeypatch) -> None:

@@ -199,10 +199,12 @@ async def stored_days(db, first: date, last: date, first_safe: date, today: date
     while day <= last and day < today:
         key = day.isoformat()
         if key not in docs:
-            devices = summarize_devices(await load_day_rows(db, day, fields=FIELDS))
-            doc = {"_id": key, "devices": devices, "measured": any(v.get("measured") for v in devices.values()),
-                   "stored_at": datetime.now(timezone.utc).isoformat()}
-            await db.device_days.update_one({"_id": key}, {"$set": doc}, upsert=True)
-            docs[key] = doc
+            rows = await load_day_rows(db, day, fields=FIELDS)
+            if rows:
+                devices = summarize_devices(rows)
+                doc = {"_id": key, "devices": devices, "measured": any(v.get("measured") for v in devices.values()),
+                       "stored_at": datetime.now(timezone.utc).isoformat()}
+                await db.device_days.update_one({"_id": key}, {"$set": doc}, upsert=True)
+                docs[key] = doc
         day += timedelta(days=1)
     return [{"date": k, "devices": v["devices"]} for k, v in sorted(docs.items()) if v.get("measured")]

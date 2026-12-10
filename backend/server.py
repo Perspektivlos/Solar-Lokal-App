@@ -50,6 +50,7 @@ from influx_points import (
 )
 from energy_balance import extended_day_balance
 from energy_days import ensure_days, safe_first_day, utc_today
+from device_utilization import stored_days
 from verlauf import load_day_rows, local_today
 from alarms import evaluate_alarms, merge_thresholds
 
@@ -560,6 +561,11 @@ async def retention_loop() -> None:
                 days = int(ret.get("days", 21))
                 # vor dem Löschen: abgeschlossene Tage dauerhaft als Tageswerte sichern
                 await ensure_days(db, safe_first_day(cfg, utc_today() - timedelta(days=days)), utc_today() - timedelta(days=1))
+                today = local_today()
+                first = today - timedelta(days=max(0, days))
+                if days > 0:
+                    # Der Stichtag kann durch frühere Läufe bereits angeschnitten sein.
+                    await stored_days(db, first, today - timedelta(days=1), first + timedelta(days=1), today)
                 deleted = await _cleanup_snapshots_once(days)
                 deleted_ev = await _cleanup_alarm_events_once(days)
                 _retention_state["last_deleted"] = deleted

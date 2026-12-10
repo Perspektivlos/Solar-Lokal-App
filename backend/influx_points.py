@@ -114,14 +114,15 @@ def _pts_pv_dc(victron: Dict[str, Any]) -> List["Point"]:
     pts = []
     for index, mppt in enumerate(victron.get("mppts") or []):
         name = f"mppt{index + 1}"
-        fields = {
-            "online": _online({**mppt, "online": victron.get("online")}),
-            "power_w": mppt.get("pv_power"), "pv_voltage_v": mppt.get("pv_voltage"),
-            "battery_voltage_v": mppt.get("battery_voltage"), "yield_today_kwh": mppt.get("yield_today"),
-            "peak_w": PV_PEAK_W.get(name),
-        }
-        if mppt.get("state") is not None:
-            fields["state"] = str(mppt.get("state"))
+        online = _online({"online": victron.get("online"), **mppt})
+        fields = {"online": online, "peak_w": PV_PEAK_W.get(name)}
+        if online:
+            fields.update({
+                "power_w": mppt.get("pv_power"), "pv_voltage_v": mppt.get("pv_voltage"),
+                "battery_voltage_v": mppt.get("battery_voltage"), "yield_today_kwh": mppt.get("yield_today"),
+            })
+            if mppt.get("state") is not None:
+                fields["state"] = str(mppt["state"])
         pts.append(_point("pv_dc", "victron", "dc", fields, {"mppt": name, "instance": mppt.get("id", "?")}))
     return pts
 

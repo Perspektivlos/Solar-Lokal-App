@@ -1,6 +1,9 @@
 """Tests for the DB retention (snapshot cleanup) logic."""
 import asyncio
 from datetime import datetime, timedelta, timezone
+from unittest.mock import AsyncMock
+
+import pytest
 
 import server
 
@@ -66,3 +69,31 @@ def test_default_config_has_retention():
     assert ret is not None
     assert ret["enabled"] is True
     assert ret["days"] == 21
+
+
+@pytest.mark.parametrize("archive_fails", [False, True])
+def test_retention_archives_device_days_before_snapshot_cleanup(monkeypatch, archive_fails):
+    today = server.local_today()
+    archive = AsyncMock(side_effect=RuntimeError("archiving failed") if archive_fails else None)
+
+    async def delete(days):
+        assert days == 21
+        archive.assert_awaited_once()
+        return 0
+
+    cleanup = AsyncMock(side_effect=delete)
+    monkeypatch.setattr(server, "get_config", AsyncMock(return_value={"retention": {"days": 21}}))
+    monkeypatch.setattr(server, "local_today", lambda: today)
+    monkeypatch.setattr(server, "_retention_state", {"total_deleted": 0})
+    monkeypatch.setattr(server, "ensure_days", AsyncMock())
+    monkeypatch.setattr(server, "stored_days", archive)
+    monkeypatch.setattr(server, "_cleanup_snapshots_once", cleanup)
+    monkeypatch.setattr(server, "_cleanup_alarm_events_once", AsyncMock(return_value=0))
+    monkeypatch.setattr(server.asyncio, "sleep", AsyncMock(side_effect=[None, asyncio.CancelledError()]))
+
+    with pytest.raises(asyncio.CancelledError):
+        asyncio.run(server.retention_loop())
+
+    archive.assert_awaited_once_with(server.db, today - timedelta(days=21), today - timedelta(days=1),
+                                    today - timedelta(days=20), today)
+    assert cleanup.await_count == int(not archive_fails)

@@ -383,6 +383,7 @@ def fetch_victron_from_mqtt(cfg_victron: Dict[str, Any]) -> Optional[Dict[str, A
         if not st or _is_stale(st.get("_ts")):
             mppts.append({
                 "id": int(inst), "name": f"MPPT 150/35 [{inst}]",
+                "online": False,
                 "pv_power": 0, "pv_voltage": 0, "battery_voltage": 0,
                 "yield_today": 0, "state": "–",
             })
@@ -398,6 +399,7 @@ def fetch_victron_from_mqtt(cfg_victron: Dict[str, Any]) -> Optional[Dict[str, A
         mppts.append({
             "id": int(inst),
             "name": f"MPPT 150/35 [{inst}]",
+            "online": True,
             "pv_power": round(p, 1),
             "pv_voltage": round(float(st.get("Pv/V", 0) or 0), 1),
             "battery_voltage": round(float(st.get("Dc/0/Voltage", 0) or 0), 2),

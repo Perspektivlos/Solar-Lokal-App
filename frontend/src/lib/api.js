@@ -9,7 +9,13 @@ export const getLive = () => api.get("/live").then((r) => r.data);
 export const getHistory = (range) => api.get(`/history?range=${range}`).then((r) => r.data);
 export const getToday = (dayOffset = 0) => api.get("/today", { params: { day_offset: dayOffset } }).then((r) => r.data);
 export const getConfig = () => api.get("/config").then((r) => r.data);
-export const putConfig = (payload) => api.put("/config", payload).then((r) => r.data);
+export const DEMO_MODE_SAVED = "solar:demo-mode-saved";
+export const putConfig = (payload) => api.put("/config", payload).then(({ data }) => {
+  if (typeof payload.demo_mode === "boolean" && typeof data?.demo_mode === "boolean") {
+    window.dispatchEvent(new CustomEvent(DEMO_MODE_SAVED, { detail: data.demo_mode }));
+  }
+  return data;
+});
 export const controlHoymiles = (action, value) => api.post("/control/hoymiles", { action, value }).then((r) => r.data);
 export const controlTrucki = (action, value) => api.post("/control/trucki", { action, value }).then((r) => r.data);
 export const getIntegrationsStatus = () => api.get("/integrations/status").then((r) => r.data);
