@@ -26,8 +26,12 @@ export function useVerlaufDays() {
   const [days, setDays] = useState(null);
   useEffect(() => {
     let alive = true;
-    getVerlaufDays().then((d) => { if (alive) setDays(d); }).catch(() => { if (alive) setDays({ today: null, days: [] }); });
-    return () => { alive = false; };
+    const load = () => getVerlaufDays().then((d) => { if (alive) setDays(d); }).catch(() => {
+      if (alive) setDays((current) => current || { today: null, days: [] });
+    });
+    load();
+    const timer = setInterval(load, 60000);
+    return () => { alive = false; clearInterval(timer); };
   }, []);
   return days;
 }
