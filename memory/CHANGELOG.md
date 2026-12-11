@@ -618,3 +618,11 @@
 - Anleitung: neue Abschnitte „Auslastung je Gerät“, „Alarme & Ausfallerkennung“, „Daten & Aufbewahrung“; Bedienung (Verlauf, Diagnose-Datenalter, Geräte/Akku-Rechner, Vorschauseiten), Setup (sieben Grafana-Dashboards), Trucki-Schreibweise.
 - Projektbericht: Meilensteine 29.11., 30.11., 06.12., 07.12. mit neuen MiniMocks (verlauf-day, grafana-devices, alarm-false, device-online, util-cards); ADDED_INFO, REPLACED, REMOVED (Energiekosten), Erkenntnisse, SmartShunt in Geräten, Grafana 7 Dashboards.
 - Tests: test_roadmap_sync.py (5); Preview-DB mit Altbestand wiederhergestellt und Migration über die API geprüft (65 Punkte). Screenshot /doku + /bericht geprüft.
+
+## Doku-Abgleich v1.7.1 (11.12.2026)
+- README: Ausfallerkennung (120 s), Schonfrist-Cooldown 600 s, Alarm-Abschluss nach Neustart, Auslastung je Gerät, Akku-Rechner, Altersanzeige in der Diagnose, Vorschauseiten `/vorschau`, offene Punkte neu.
+- Betreiberangaben aus PR #88 übernommen (nicht gemergt wegen Konflikt): Produktivinstanz **CT 220** · 192.168.0.210, InfluxDB-Org der Anlage **`Solar Lokal`** (Skript-Standard `home`). Frühere Angaben „CT 225“ und „Org home“ korrigiert.
+- `deploy/proxmox/README.md` war auf einen Stand vor PR #87 zurückgefallen (Grafana .91, Platzhalter-URL, eine Dashboard-Datei) → wiederhergestellt und ergänzt.
+- PROJEKT.md v1.7.1, erledigte Punkte vom 06.12. abgehakt; neu offen: AhoyDTU nachts, Datenlücke 10.12., `device_days`.
+- LOCAL_DEV.md: Repo-Wurzel statt `/app`, Hinweis auf fehlende `backend/.env`. Invarianten: Veraltet-Regel ergänzt.
+- Geprüft: 7 Grafana-JSONs identisch mit `generate_dashboards.py`. Nur Doku.
