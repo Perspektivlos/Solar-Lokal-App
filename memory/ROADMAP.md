@@ -9,6 +9,8 @@
 - ~~Grafana Phase 2 importieren~~ alle 7 in Grafana 192.168.0.202 vorhanden, Trucki-Dashboard mit Daten (06.12.2026); übrige Geräte-Dashboards einzeln ansehen
 - ~~Trucki-Fix an der Anlage~~ bestätigt 06.12.2026 (Lesen); Steuerung offen, Readonly im Trucki aktiv
 - ~~Alarm-Historie: offene „raised“-Ereignisse nach Neustart als „resolved“ abschließen~~ erledigt 07.12.2026
+- AhoyDTU nachts nicht erreichbar → nächtlicher Alarm seit Ausfallerkennung (11.12.2026 beobachtet); Verhalten mit Nutzer klären
+- Datenlücke 10.12.2026 ca. 07:08–17:41 UTC (keine Influx-Schreibvorgänge) per Logs klären
 
 ## P1
 - ~~`/api/verlauf/days` als eine Aggregation statt Zählung je Tag~~ erledigt 30.11.2026

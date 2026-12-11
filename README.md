@@ -41,7 +41,8 @@ $$\text{Hausverbrauch} = \text{PV\_AC (Hoymiles)} + \text{Batterie-Entladung (SU
 
 ## 2. Unterstützte Geräte & Parsing-Logik
 
-Das Backend fragt die Geräte im lokalen Netzwerk via MQTT (über einen zentralen Mosquitto-Broker) und REST-APIs ab:
+Das Backend fragt die Geräte im lokalen Netzwerk via MQTT (über einen zentralen Mosquitto-Broker) und REST-APIs ab.
+**Veraltete Werte:** Kommt von Shelly, AhoyDTU, Trucki oder Victron länger als 120 s keine MQTT-Nachricht (`MQTT_STALE_S` in `backend/mqtt_client.py`), gilt der MQTT-Stand als veraltet. Die App versucht dann HTTP und meldet das Gerät sonst offline mit Alarm „nicht erreichbar“, statt alte Werte weiter anzuzeigen.
 
 *   **Shelly Pro 3EM (Netzzähler)**:
     *   3-Phasen-Energiemessung (L1, L2, L3) für Wirkleistung, Spannung, Stromstärke und Leistungsfaktor (PF).
@@ -70,9 +71,18 @@ Das Backend fragt die Geräte im lokalen Netzwerk via MQTT (über einen zentrale
     *   Das Tagesverhältnis Entladung/Ladung ist ausdrücklich **kein Round-Trip-Wirkungsgrad**, weil Entladung aus Energie vorheriger Tage stammen kann.
 *   **Start-Schonfrist (60 s)**:
     *   Nach dem Start oder einer MQTT-Neuverbindung unterdrückt die App 60 Sekunden lang Verbindungsalarme (`STARTUP_GRACE_S`, `mqtt_starting()`), weil SmartShunt-Identitäts-Topics verzögert eintreffen. Der SmartShunt zeigt in dieser Zeit „Start: warte auf SmartShunt-Daten"; Spannungs- und SoC-Alarme bleiben aktiv.
+    *   Bei häufigen Neuverbindungen beginnt die Schonfrist höchstens alle 10 Minuten neu (`RECONNECT_GRACE_COOLDOWN_S = 600`), damit Verbindungsalarme nicht dauerhaft ausbleiben.
+*   **Alarm-Historie**:
+    *   Auslösen und Beheben werden mit Zeitstempel in MongoDB (`alarm_events`) protokolliert. Beim Start schließt die App noch offene Alarme mit dem Grund `restart` ab; sind sie weiter aktiv, werden sie neu ausgelöst.
+*   **Auslastung je Gerät** (Seite Geräte):
+    *   Tages- und Monatsansicht je Gerät mit Ertrag, Spitze, Spitzen-Auslastung und Volllaststunden, dazu Hinweise (z. B. schwacher Ertrag) und ein Hinweis-Verlauf je Monat. Ein Klick auf einen Tag öffnet die Tagesansicht. API: `GET /api/devices/utilization`. Die Tageswerte bleiben nach dem Löschen der Messpunkte erhalten.
+*   **Akku-Rechner** (Seite Geräte):
+    *   Module (V × Ah × Anzahl) × nutzbarer Anteil ergibt die nutzbare Kapazität, Standard 2S3P mit 6 × 25,6 V / 100 Ah.
 *   **Diagnose-Zentrale (Self-Tests & Raw Data)**:
     *   **Automatisierter Selbsttest**: Prüft auf Knopfdruck die Erreichbarkeit und Integrität des Backends, der MongoDB-Datenbank, des Hintergrund-Pollers, des MQTT-Brokers sowie aller 4 Energiekomponenten.
-    *   **Rohdaten-Tabellen**: Direkte Einsicht in die zuletzt empfangenen JSON-Payloads und MQTT-Rohdaten aller Hardwaregeräte zur schnellen Fehlerdiagnose.
+    *   **Rohdaten-Tabellen**: Direkte Einsicht in die zuletzt empfangenen JSON-Payloads und MQTT-Rohdaten aller Hardwaregeräte zur schnellen Fehlerdiagnose. Jede Tabelle zeigt das Alter der Werte und markiert veraltete Daten.
+*   **Vorschauseiten**:
+    *   Aufbewahrte Entwürfe ohne Menüeintrag sind unter `/vorschau` gesammelt (u. a. `/kpi-preview`, `/scadavis-preview`, `/smartshunt-preview`, `/smartshunt-phase2`); der Code liegt in `frontend/src/pages/preview/`, die DC/AC-Bausteine in `frontend/src/components/dcac/`.
 *   **Integrationen & Konfiguration**:
     *   Einstellungs-UI für MQTT-Broker (Server, Port, User, Passwort), InfluxDB-Verbindung und Victron-MPPT-Instanzen.
     *   **Intelligenter Neustart**: Das Backend startet Integrationsprozesse bei Einstellungsänderungen nur dann neu, wenn verbindungsrelevante Keys geändert wurden (z. B. IP-Adressen). Kleinere UI-Anpassungen unterbrechen den Datenfluss nicht.
@@ -141,10 +151,10 @@ Das Projekt liefert automatisierte Skripte im Verzeichnis `deploy/proxmox/`, um 
     pct exec 220 -- bash -lc 'cd /opt && mkdir -p solar-dashboard && tar xzf solar-dashboard.tar.gz -C solar-dashboard && rm solar-dashboard.tar.gz'
     pct exec 220 -- bash -lc '/opt/solar-dashboard/deploy/proxmox/build-app.sh'
     ```
-    Die App ist nun im lokalen Netzwerk unter der konfigurierten Container-IP erreichbar. Die Skripte verwenden standardmäßig CT 220 mit DHCP (`CT_ID`/`CT_IP` änderbar); die Produktivinstanz ist unter `http://192.168.0.210/` erreichbar (geprüft 06.12.2026).
+    Die App ist nun im lokalen Netzwerk unter der konfigurierten Container-IP erreichbar. Die Skripte verwenden standardmäßig CT 220 mit DHCP (`CT_ID`/`CT_IP` änderbar). Die Produktivinstanz läuft als **CT 220** unter `http://192.168.0.210/` (Dienst `solar-backend`, Code in `/opt/solar-dashboard`).
 
 ### InfluxDB & Grafana Setup
--   Führen Sie das Skript `pve-create-influxdb-lxc.sh` auf dem Proxmox-Host aus, um InfluxDB 2.7 in einem separaten LXC-Container mit der Organisation `home` und dem Bucket `solar` (per `INFLUX_ORG`/`INFLUX_BUCKET` änderbar) zu installieren.
+-   Führen Sie das Skript `pve-create-influxdb-lxc.sh` auf dem Proxmox-Host aus, um InfluxDB 2.7 in einem separaten LXC-Container mit dem Bucket `solar` zu installieren. Die Anlage und die App-Voreinstellung nutzen die Organisation **`Solar Lokal`**; der Skript-Standard ist `home`, deshalb beim Anlegen `INFLUX_ORG="Solar Lokal"` setzen.
 -   Importieren Sie die sieben Dashboards aus `deploy/proxmox/grafana/` in Ihr bestehendes Grafana (von Hand oder per `import_dashboards.py`). Detaillierte Schritte finden Sie im Setup-Guide: **[`INFLUXDB-GRAFANA-SETUP.md`](deploy/proxmox/grafana/INFLUXDB-GRAFANA-SETUP.md)**.
 
 ---
@@ -216,9 +226,11 @@ Das Projekt liefert automatisierte Skripte im Verzeichnis `deploy/proxmox/`, um 
 
 ### Geplante Zukunftsaufgaben
 - Hersteller-Handbücher für Hoymiles/AhoyDTU, Victron SmartSolar/Venus OS/SmartShunt, Shelly Pro 3EM und Trucki/SUN passend zu den Gerätebereichen hinterlegen.
-- Die sieben Grafana-Dashboards in der echten Grafana (192.168.0.202) importieren und mit Anlagendaten prüfen; bestätigt sind bisher Übersicht und Geräte-Detail (30.11.2026).
-- Trucki-Fix vom 06.12.2026 ist an der Anlage bestätigt (Werte unter `trucki/…`); Steuerbefehle sind noch ungetestet, weil im Trucki „Readonly“ aktiv ist.
-- Offene Kleinpunkte: Trucki-MQTT ohne Veraltet-Erkennung, Schonfrist startet bei jedem Reconnect neu, veraltete Werte in der App-Übersicht noch nicht als offline erkannt.
+- Alle sieben Grafana-Dashboards sind importiert (06.12.2026); Shelly-, Hoymiles-, Victron- und SmartShunt-Dashboard noch einzeln ansehen.
+- Trucki-Steuerbefehle testen, sobald im Trucki „Readonly“ bewusst ausgeschaltet ist; Payload für `REBOOTOVR` gegen das Handbuch prüfen.
+- Hoymiles/AhoyDTU nachts: Die DTU ist nachts nicht erreichbar (10./11.12.2026), seit der Ausfallerkennung entsteht deshalb jede Nacht ein Alarm „nicht erreichbar“. Klären, ob das gewollt ist, und ggf. einen Nachtmodus vorsehen.
+- `device_days` speichert Tage ohne Messwerte dauerhaft; bei späterem Datenimport werden sie nicht neu berechnet.
+- Zurückgestellt: Grafana-Link je Gerätekarte, Auslastung je Gerät auch in InfluxDB/Grafana.
 - Bestätigte potenzielle Verbesserungen fortlaufend priorisieren, per Preview umsetzen und nach Freigabe dokumentieren.
 
 ---
