@@ -51,6 +51,7 @@ const ADDED_INFO = {
   "trucki-mqtt-casing": { icon: Radio, desc: "Trucki wird unabhängig von der Topic-Schreibweise erkannt; Typenschild und Grenzwerte kommen per MQTT." },
   "stale-detection": { icon: ShieldCheck, desc: "Mehr als 2 Minuten ohne neue MQTT-Werte → HTTP-Prüfung, sonst offline und Alarm „nicht erreichbar“." },
   "device-utilization": { icon: Gauge, desc: "Spitzen-Auslastung, Volllaststunden und Zeit an der Grenze je Gerät – mit Hinweisen zu Abregelung und schwachem Ertrag." },
+  "docs-sync-v171": { icon: FileText, desc: "README, PROJEKT.md, Proxmox- und Grafana-Anleitung auf Stand v1.7.1; Betreiberangaben CT 220 und Org „Solar Lokal“ übernommen." },
   "util-hint-timeline": { icon: CalendarClock, desc: "Im Monat je Gerät die auffälligen Tage; ein Klick öffnet die Tagesansicht." },
   "roadmap-sync": { icon: Workflow, desc: "Neue Roadmap-Punkte aus Updates kommen automatisch in die gespeicherte Roadmap; eigene Änderungen bleiben." },
   "influx-grafana-alignment": { icon: Database, desc: "InfluxDB nach Bereich (PV-AC/DC, Batterie-DC, Wechselrichter-AC, Netz, Haus) plus Tagesbilanz; zwei Grafana-Dashboards für Langzeit und Geräte." },
