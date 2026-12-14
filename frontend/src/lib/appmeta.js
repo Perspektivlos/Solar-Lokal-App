@@ -57,6 +57,10 @@ export const ROADMAP = [
   { id: "device-utilization", status: "done", date: "2026-12-07", title: "Auslastung je Gerät pro Tag/Monat mit Hinweisen zu Abregelung, Unter- und Nullertrag" },
   { id: "util-hint-timeline", status: "done", date: "2026-12-09", title: "Hinweis-Verlauf je Gerät im Monat: Tage mit Abregelung/schwachem Ertrag, Klick öffnet den Tag" },
   { id: "preview-index", status: "done", date: "2026-12-07", title: "Übersichtsseite aller Vorschauseiten (/vorschau)" },
+  { id: "docs-sync-v171", status: "done", date: "2026-12-14", title: "Doku an v1.7.1 angeglichen: CT 220, InfluxDB-Org „Solar Lokal“, Proxmox-Anleitung wiederhergestellt" },
+  { id: "trucki-control-test", status: "planned", date: "Anlage", title: "Trucki-Steuerbefehle an der Anlage testen (Readonly aus) und REBOOTOVR-Payload prüfen" },
+  { id: "ahoy-night-alarm", status: "planned", date: "Anlage", title: "AhoyDTU nachts nicht erreichbar: nächtlichen Alarm „nicht erreichbar“ klären, ggf. Nachtmodus" },
+  { id: "gap-2026-12-10", status: "planned", date: "Anlage", title: "Datenlücke 10.12.2026 (ca. 08:08–18:41 Uhr, keine Influx-Werte) per Logs klären" },
   { id: "potential-improvements", status: "planned", date: "Fortlaufend", title: "Bestätigte potenzielle Verbesserungen priorisiert abarbeiten" },
 ];
 

@@ -626,3 +626,7 @@
 - PROJEKT.md v1.7.1, erledigte Punkte vom 06.12. abgehakt; neu offen: AhoyDTU nachts, Datenlücke 10.12., `device_days`.
 - LOCAL_DEV.md: Repo-Wurzel statt `/app`, Hinweis auf fehlende `backend/.env`. Invarianten: Veraltet-Regel ergänzt.
 - Geprüft: 7 Grafana-JSONs identisch mit `generate_dashboards.py`. Nur Doku.
+
+## Roadmap-Stand 14.12.2026
+- Neu in `DEFAULT_ROADMAP` und `appmeta.js`: `docs-sync-v171` (erledigt, PR #91) sowie geplant `trucki-control-test`, `ahoy-night-alarm`, `gap-2026-12-10` (Gruppe „Anlage“). `device_days`-Neuberechnung ist bereits durch `util-recompute` abgedeckt.
+- Auf der Anlage erscheinen die Einträge nach dem nächsten Update automatisch (`merge_roadmap`).
