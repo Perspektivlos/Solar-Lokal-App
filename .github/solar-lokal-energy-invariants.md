@@ -10,7 +10,10 @@ MQTT-/HTTP-Parsing, API-Antworten oder Dashboard-Werten.
 - Hoymiles HM-1500 (AhoyDTU) liefert AC-PV ins Haus/Netz.
 - Trucki/SUN = Batterieentladung ins AC-Netz. Shelly Pro 3EM = Netzbezug/-einspeisung.
 - `Hausverbrauch = Hoymiles PV_AC + SUN-Batterieentladung + Shelly-Netzfluss`
-- Trucki-Entladung nutzt `ACDISPLAY`, Fallback `ACSETPOINT` (`backend/mqtt_client.py`).
+- Trucki-Entladung nutzt `ACDISPLAY`, Fallback `ACSETPOINT` (`backend/mqtt_client.py`). Der kanonische AC-Ausgang
+  (`collectors.py`, `phase2.py`) nutzt ausschließlich `ac_display_w`; `ACSETPOINT` ist dort nur Sollwert.
+- MQTT-Stände älter als `MQTT_STALE_S` (120 s) gelten als veraltet: die `fetch_*_from_mqtt`-Accessoren liefern `None`,
+  dann folgt HTTP-Fallback bzw. offline. Keine alten Werte als online ausgeben.
 - Trucki-MQTT-Präfix wird ohne Groß-/Kleinschreibung erkannt: die Anlage sendet `trucki/…` (12/2026),
   ältere Firmware `Trucki/` oder `TRUCKI/`. `backend/mqtt_client.py` abonniert alle drei Varianten
   (`TRUCKI_TOPIC_VARIANTS`), merkt sich die empfangene Schreibweise, und `trucki_prefix()` liefert sie
