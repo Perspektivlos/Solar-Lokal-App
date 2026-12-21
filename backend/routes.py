@@ -558,7 +558,7 @@ async def diagnostics_run() -> Dict[str, Any]:
         except Exception:
             return False
 
-    async def ping_http(label: str, ip: str, paths: List[str], key: str, mqtt_ts: Optional[str], extra: str = ""):
+    async def ping_http(label: str, ip: str, paths: List[str], key: str, mqtt_ts: Optional[str], extra: str = "", data_path: Optional[str] = None):
         if not cfg["devices"][key]["enabled"]:
             add(label, None, "deaktiviert in Config")
             return
@@ -577,7 +577,13 @@ async def diagnostics_run() -> Dict[str, Any]:
                 async with httpx.AsyncClient(timeout=1.5) as c:
                     r = await c.get(url)
                     ms = int((time.time() - t0) * 1000)
-                    if r.status_code < 500:
+                    if data_path and p != data_path:
+                        # Weboberfläche erreichbar ≠ Messwerte vorhanden → nur Datenpfad zählt als „erkannt“
+                        last_err = f"Weboberfläche antwortet (HTTP {r.status_code}), aber {data_path} liefert keine Daten"
+                        if r.status_code >= 500:
+                            last_err = f"HTTP {r.status_code} bei {p}"
+                        continue
+                    if r.status_code < 500 and (not data_path or r.status_code == 200):
                         add(label, True, f"HTTP {r.status_code} · {ip}{p}{extra}", ms)
                         return
                     last_err = f"HTTP {r.status_code} bei {p}"
@@ -596,7 +602,9 @@ async def diagnostics_run() -> Dict[str, Any]:
     await asyncio.gather(
         ping_http("Shelly Pro 3EM", _d("shelly").get("ip", ""), ["/rpc/EM.GetStatus?id=0", "/"], "shelly", _mqtt_data["shelly"]["_ts"]),
         ping_http("Ahoy DTU (Hoymiles)", _d("ahoy").get("ip", ""), ["/api/system", "/"], "ahoy", _mqtt_data["ahoy"]["_ts"]),
-        ping_http("Trucki2Shelly", _d("trucki").get("ip", ""), ["/status", "/"], "trucki", _mqtt_data["trucki"]["_ts"]),
+        ping_http("Trucki2Shelly", _d("trucki").get("ip", ""), ["/jsonlive", "/"], "trucki", _mqtt_data["trucki"]["_ts"],
+                  extra=" · keine frischen MQTT-Messwerte (Gerätename/Präfix prüfen)" if not is_fresh(_mqtt_data["trucki"]["_ts"]) and (cfg.get("mqtt") or {}).get("enabled") else "",
+                  data_path="/jsonlive"),
         ping_http("Victron VenusOS", _d("victron").get("ip", ""), ["/api/v1/system", "/"], "victron", _mqtt_data["victron"]["_ts"]),
     )
     if demo:

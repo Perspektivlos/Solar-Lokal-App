@@ -26,6 +26,17 @@ logger = logging.getLogger("solar.mqtt")
 # case-sensitive → alle Varianten abonnieren, Präfix ohne Groß-/Kleinschreibung erkennen.
 TRUCKI_TOPIC_PREFIX = "trucki"
 TRUCKI_TOPIC_VARIANTS = ("trucki", "Trucki", "TRUCKI")
+# Der Präfix ist der frei einstellbare Gerätename des Sticks (Werkseinstellung z. B. „T2SG“,
+# case-sensitive). Optional per Config `mqtt.trucki_prefix` zusätzlich zu den Varianten abonnieren.
+_trucki_custom_prefix: Optional[str] = None
+
+
+def normalize_trucki_prefix(value: Any) -> Optional[str]:
+    """Gerätename als Topic-Präfix; leer/ungültig (Wildcards, „/“) → None."""
+    name = str(value or "").strip().strip("/")
+    if not name or any(ch in name for ch in "#+/ ") or name.startswith("$"):
+        return None
+    return name
 # Nach (Neu-)Verbindung kurz warten, bis alle Geräte ihre Werte gesendet haben (keine Start-Fehlalarme)
 STARTUP_GRACE_S = 60
 # Neuverbindungen starten die Schonfrist höchstens alle 10 min neu (instabiler Broker → Alarme kommen durch)
@@ -154,7 +165,7 @@ def _handle_trucki_topic(prefix: str, sub: str, payload: bytes, now_iso: str) ->
 
 def trucki_prefix() -> str:
     """Präfix in der Schreibweise, in der der Trucki sendet (für OVR-Steuertopics)."""
-    return _mqtt_data["trucki"].get("prefix") or TRUCKI_TOPIC_PREFIX
+    return _mqtt_data["trucki"].get("prefix") or _trucki_custom_prefix or TRUCKI_TOPIC_PREFIX
 
 
 def _start_grace(reconnect: bool = False) -> None:
@@ -203,7 +214,7 @@ def _dispatch_mqtt_message(topic: str, payload: bytes) -> None:
         _handle_ahoy_topic(topic, payload, now_iso)
     else:
         head, _, sub = topic.partition("/")
-        if head.lower() == TRUCKI_TOPIC_PREFIX and sub:
+        if sub and (head.lower() == TRUCKI_TOPIC_PREFIX or (_trucki_custom_prefix and head == _trucki_custom_prefix)):
             _handle_trucki_topic(head, sub, payload, now_iso)
 
 
@@ -324,10 +335,25 @@ def _trucki_soc_from_voltage(vbat: float, discharge_w: float = 0.0) -> float:
     return 0.0
 
 
+def trucki_raw_from_jsonlive(data: Any) -> Dict[str, Any]:
+    """`/jsonlive` des T2SG (`MQTT_<TOPIC>_VALUE`) in das Topic-Schema der MQTT-Rohdaten übersetzen."""
+    raw: Dict[str, Any] = {}
+    if not isinstance(data, dict):
+        return raw
+    for key, value in data.items():
+        if key.startswith("MQTT_") and key.endswith("_VALUE") and value not in (None, ""):
+            raw[key[len("MQTT_"):-len("_VALUE")]] = value
+    return raw
+
+
 def fetch_trucki_from_mqtt() -> Optional[Dict[str, Any]]:
     raw = _mqtt_data["trucki"]["raw"]
     if not raw or _is_stale(_mqtt_data["trucki"].get("_ts")):
         return None
+    return trucki_from_raw(raw)
+
+
+def trucki_from_raw(raw: Dict[str, Any]) -> Dict[str, Any]:
     # Only consider live values, filter overrides (settings)
     live = {k: v for k, v in raw.items() if "OVR" not in k}
     vbat = float(live.get("VBAT", 0) or 0)
@@ -441,7 +467,9 @@ def _mqtt_disconnect() -> None:
 
 
 def _mqtt_setup(cfg_mqtt: Dict[str, Any], cfg_victron: Dict[str, Any]) -> None:
+    global _trucki_custom_prefix
     _mqtt_disconnect()
+    _trucki_custom_prefix = normalize_trucki_prefix((cfg_mqtt or {}).get("trucki_prefix"))
     if mqtt is None or not cfg_mqtt.get("enabled"):
         return
     _start_grace()
@@ -463,7 +491,7 @@ def _mqtt_setup(cfg_mqtt: Dict[str, Any], cfg_victron: Dict[str, Any]) -> None:
             # Device topics seen in user's network
             client_.subscribe("venus/pv/ahoydtu/#")
             client_.subscribe("venus/grid/shellypro/#")
-            for variant in TRUCKI_TOPIC_VARIANTS:
+            for variant in dict.fromkeys((*TRUCKI_TOPIC_VARIANTS, *([_trucki_custom_prefix] if _trucki_custom_prefix else []))):
                 client_.subscribe(f"{variant}/#")
             _start_grace(reconnect=True)
             if victron_enabled:
