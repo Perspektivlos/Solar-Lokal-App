@@ -16,6 +16,8 @@ from mqtt_client import (
     fetch_shelly_from_mqtt,
     fetch_ahoy_from_mqtt,
     fetch_trucki_from_mqtt,
+    trucki_from_raw,
+    trucki_raw_from_jsonlive,
     fetch_victron_from_mqtt,
     fetch_smartshunt_from_mqtt,
 )
@@ -91,6 +93,17 @@ async def fetch_ahoy(ip: str, inverter_id: int = 0) -> Optional[Dict[str, Any]]:
 
 
 async def fetch_trucki(ip: str) -> Optional[Dict[str, Any]]:
+    """HTTP-Fallback: `/jsonlive` des T2SG (gleiche Felder wie MQTT), sonst Legacy-`/status`."""
+    live = trucki_raw_from_jsonlive(await _http_get(f"http://{ip}/jsonlive"))
+    if live:
+        try:
+            result = trucki_from_raw(live)
+        except (TypeError, ValueError) as e:
+            logger.debug(f"jsonlive parse failed: {e}")
+        else:
+            result.pop("_via_mqtt", None)
+            result["_via_http"] = True
+            return result
     data = await _http_get(f"http://{ip}/status")
     if not data:
         return None

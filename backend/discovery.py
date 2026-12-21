@@ -15,7 +15,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import httpx
 
-from mqtt_client import _mqtt_data, fetch_trucki_from_mqtt, trucki_prefix
+from mqtt_client import _mqtt_data, fetch_trucki_from_mqtt, trucki_prefix, trucki_raw_from_jsonlive
 
 logger = logging.getLogger("solar.discovery")
 
@@ -207,19 +207,21 @@ def _num(value: Any) -> Optional[float]:
         return None
 
 
-def trucki_mqtt_fields() -> Optional[List[Dict[str, str]]]:
-    """Kenndaten aus den frischen MQTT-Werten des Trucki (Firmware ohne HTTP-/status)."""
-    if fetch_trucki_from_mqtt() is None:
-        return None
-    raw = _mqtt_data["trucki"]["raw"]
+def trucki_mqtt_fields(raw: Optional[Dict[str, Any]] = None) -> Optional[List[Dict[str, str]]]:
+    """Kenndaten aus den frischen MQTT-Werten (oder `/jsonlive`-Rohdaten) des Trucki (Firmware ohne HTTP-/status)."""
+    via_http = raw is not None
+    if not via_http:
+        if fetch_trucki_from_mqtt() is None:
+            return None
+        raw = _mqtt_data["trucki"]["raw"]
     minp, maxp, target = _num(raw.get("MINPOWER")), _num(raw.get("MAXPOWER", raw.get("POWERLIMIT"))), _num(raw.get("TARGET"))
     limits = f"{int(minp or 0)} – {int(maxp or 0)} W" if minp is not None or maxp is not None else None
     return [
         _field("Firmware/Version", raw.get("VERSION") or raw.get("FIRMWARE")),
         _field("Leistungsgrenzen", limits),
         _field("Regelziel", f"{int(target)} W" if target is not None else None),
-        _field("MQTT-Präfix", f"{trucki_prefix()}/…"),
-        _field("Datenquelle", "MQTT"),
+        _field("MQTT-Präfix", None if via_http else f"{trucki_prefix()}/…"),
+        _field("Datenquelle", "HTTP /jsonlive" if via_http else "MQTT"),
         _field("SoC-Quelle", "Batteriespannung (16S LiFePO4)"),
     ]
 
@@ -227,7 +229,11 @@ def trucki_mqtt_fields() -> Optional[List[Dict[str, str]]]:
 async def live_discover_trucki(ip: str) -> Optional[List[Dict[str, str]]]:
     data = await _http_get_json(f"http://{ip}/status") if ip else None
     if not isinstance(data, dict):
-        return trucki_mqtt_fields()
+        fields = trucki_mqtt_fields()
+        if fields is None and ip:
+            live = trucki_raw_from_jsonlive(await _http_get_json(f"http://{ip}/jsonlive"))
+            fields = trucki_mqtt_fields(live) if live else None
+        return fields
     fw = data.get("version") or data.get("fw") or data.get("firmware")
     minp = data.get("min_power_w", data.get("MINPOWER"))
     maxp = data.get("max_power_w", data.get("MAXPOWER", data.get("POWERLIMIT")))

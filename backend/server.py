@@ -143,6 +143,7 @@ DEFAULT_CONFIG: Dict[str, Any] = {
         "username": "mqttvenus",
         "password": "mqttpw",
         "topic_prefix": "solar",
+        "trucki_prefix": "",  # Gerätename des T2SG, falls nicht trucki/Trucki/TRUCKI (case-sensitive)
     },
     "victron_mqtt": {
         "enabled": True,
