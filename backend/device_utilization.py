@@ -190,19 +190,48 @@ def month_summary(days: List[Dict[str, Any]]) -> Dict[str, Any]:
     return {"devices": devices, "hints": hints, "days_measured": len(days)}
 
 
+_purge_state = {"done": False}
+
+
+async def purge_empty_days(db) -> int:
+    """Einmalige Migration: früher gespeicherte Tage ohne Messwerte (`measured` ≠ True) aus `device_days` entfernen.
+
+    Tage mit echten Messwerten bleiben unangetastet; leere Tage werden beim nächsten Zugriff neu berechnet,
+    solange ihre Messpunkte noch vorhanden sind (sonst bleiben sie leer, wie zuvor)."""
+    if _purge_state["done"]:
+        return 0
+    result = await db.device_days.delete_many({"measured": {"$ne": True}})
+    _purge_state["done"] = True
+    return result.deleted_count
+
+
 async def stored_days(db, first: date, last: date, first_safe: date, today: date) -> List[Dict[str, Any]]:
-    """Abgeschlossene Ortstage aus `device_days`; fehlende (mit Messpunkten, nicht von der Aufbewahrung angeschnitten) einmalig berechnen."""
+    """Abgeschlossene Ortstage aus `device_days`; fehlende (mit Messpunkten, nicht von der Aufbewahrung angeschnitten) berechnen.
+
+    Dauerhaft gespeichert werden nur Tage mit Messwerten. Tage ohne Messwerte werden nicht abgelegt und bei jedem
+    Zugriff neu berechnet, damit später importierte oder nachgelieferte Messpunkte (z. B. nach einer Datenlücke)
+    berücksichtigt werden. Der laufende Tag (`today`) wird nie gespeichert."""
+    await purge_empty_days(db)
     if first > last:
         return []
-    docs = {doc["_id"]: doc async for doc in db.device_days.find({"_id": {"$gte": first.isoformat(), "$lte": last.isoformat()}})}
+    query = {"_id": {"$gte": first.isoformat(), "$lte": last.isoformat()}}
+    docs: Dict[str, Dict[str, Any]] = {}
+    empty: List[str] = []
+    async for doc in db.device_days.find(query):
+        if doc.get("measured") is True:
+            docs[doc["_id"]] = doc
+        else:
+            empty.append(doc["_id"])
+    if empty:  # Altbestand ohne Messwerte (vor dem Fix gespeichert) verwerfen
+        await db.device_days.delete_many({"_id": {"$in": empty}, "measured": {"$ne": True}})
     day = max(first, first_safe)
     while day <= last and day < today:
         key = day.isoformat()
         if key not in docs:
             devices = summarize_devices(await load_day_rows(db, day, fields=FIELDS))
-            doc = {"_id": key, "devices": devices, "measured": any(v.get("measured") for v in devices.values()),
-                   "stored_at": datetime.now(timezone.utc).isoformat()}
-            await db.device_days.update_one({"_id": key}, {"$set": doc}, upsert=True)
-            docs[key] = doc
+            if any(v.get("measured") for v in devices.values()):
+                doc = {"_id": key, "devices": devices, "measured": True, "stored_at": datetime.now(timezone.utc).isoformat()}
+                await db.device_days.update_one({"_id": key}, {"$set": doc}, upsert=True)
+                docs[key] = doc
         day += timedelta(days=1)
-    return [{"date": k, "devices": v["devices"]} for k, v in sorted(docs.items()) if v.get("measured")]
+    return [{"date": k, "devices": v["devices"]} for k, v in sorted(docs.items())]
