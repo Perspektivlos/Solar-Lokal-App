@@ -73,6 +73,8 @@ def evaluate_alarms(
 
     Verbindungs-Alarme (nicht erreichbar / MQTT weg / kein Datenstrom) werden im
     Demo-Modus und kurz nach dem MQTT-Start (`starting`) unterdrückt, Schwellwert-Alarme immer geprüft.
+    AhoyDTU-Verbindungsalarme entfallen zusätzlich während der Nachtruhe
+    (``live["ahoy_night"]["active"]``, siehe ``night_quiet.py``), weil die DTU nachts nicht antwortet.
     """
     t = thresholds or DEFAULT_THRESHOLDS
     out: List[Dict[str, Any]] = []
@@ -124,14 +126,18 @@ def evaluate_alarms(
 
     # ---------- Verbindung / Datenstrom (nur außerhalb Demo) ----------
     if not demo and not starting:
+        # Nachtruhe: AhoyDTU antwortet nachts nicht → kein Verbindungsalarm für „ahoy“
+        ahoy_night = bool((live.get("ahoy_night") or {}).get("active")) or bool(ahoy.get("night_quiet"))
         # Gerät nicht erreichbar: online False + _fallback True (war aktiv, HTTP fehlgeschlagen)
         for key in ("shelly", "ahoy", "trucki", "victron"):
+            if key == "ahoy" and ahoy_night:
+                continue
             d = live.get(key) or {}
             if d.get("online") is False and d.get("_fallback"):
                 _add(out, key, "critical", "unreachable", f"{DEVICE_LABELS[key]} nicht erreichbar (keine MQTT-/HTTP-Antwort)")
 
-        # AhoyDTU online, aber Wechselrichter sendet keine Daten
-        if ahoy.get("online") is True and not (ahoy.get("channels") or []):
+        # AhoyDTU online, aber Wechselrichter sendet keine Daten (nachts normal → nur tagsüber)
+        if not ahoy_night and ahoy.get("online") is True and not (ahoy.get("channels") or []):
             _add(out, "ahoy", "warning", "inverter-no-data", "Ahoy DTU online, aber Wechselrichter sendet keine Daten")
 
         # MQTT-Broker verbindung

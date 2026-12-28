@@ -25,6 +25,7 @@ from mocks import mock_shelly, mock_ahoy, mock_trucki, mock_victron, mock_smarts
 from smartshunt import SMARTSHUNT_INSTANCE, unavailable_smartshunt
 from phase2 import build_phase2_model
 from sun import sun_times, sun_intensity, DEFAULT_LAT, DEFAULT_LON
+from night_quiet import ahoy_night_state
 
 logger = logging.getLogger("solar")
 
@@ -209,6 +210,11 @@ async def collect_live(cfg: Dict[str, Any]) -> Dict[str, Any]:
         ),
     )
 
+    # Nachtruhe AhoyDTU: nachts antwortet die DTU nicht → offline anzeigen, aber ohne Alarm.
+    ahoy_night = ahoy_night_state(cfg, now_dt)
+    if ahoy_night["active"] and ahoy.get("online") is False:
+        ahoy["night_quiet"] = True
+
     smartshunt_instance = SMARTSHUNT_INSTANCE
     if demo:
         smartshunt = mock_smartshunt(now_dt)
@@ -248,6 +254,7 @@ async def collect_live(cfg: Dict[str, Any]) -> Dict[str, Any]:
         },
         "shelly": shelly,
         "ahoy": ahoy,
+        "ahoy_night": ahoy_night,
         "trucki": trucki,
         "victron": victron,
         "smartshunt": smartshunt,
