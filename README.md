@@ -43,6 +43,12 @@ $$\text{Hausverbrauch} = \text{PV\_AC (Hoymiles)} + \text{Batterie-Entladung (SU
 
 Das Backend fragt die Geräte im lokalen Netzwerk via MQTT (über einen zentralen Mosquitto-Broker) und REST-APIs ab.
 **Veraltete Werte:** Kommt von Shelly, AhoyDTU, Trucki oder Victron länger als 120 s keine MQTT-Nachricht (`MQTT_STALE_S` in `backend/mqtt_client.py`), gilt der MQTT-Stand als veraltet. Die App versucht dann HTTP und meldet das Gerät sonst offline mit Alarm „nicht erreichbar“, statt alte Werte weiter anzuzeigen.
+**Nachtruhe AhoyDTU:** Die DTU der Anlage antwortet nachts nicht. Von 30 min vor Sonnenuntergang bis 60 min nach Sonnenaufgang (Ortszeit Europe/Berlin, Sonnenstand aus dem eingestellten Standort) bleibt sie offline sichtbar (`ahoy.night_quiet: true`), der Alarm „Hoymiles / Ahoy DTU nicht erreichbar“ und der Hinweis „Wechselrichter sendet keine Daten“ entfallen aber. Tagsüber wird weiter alarmiert; alle anderen Geräte und Schwellwert-Alarme sind nicht betroffen. `/api/live` liefert den Zustand unter `ahoy_night` (`active`, `start`, `end`). Einstellung über `PUT /api/config`:
+```json
+{"alarms": {"ahoy_night": {"enabled": true, "mode": "sun", "before_sunset_min": 30, "after_sunrise_min": 60,
+                           "start": "21:00", "end": "07:00", "timezone": "Europe/Berlin"}}}
+```
+`mode: "fixed"` nutzt stattdessen die festen Uhrzeiten `start`–`end` (auch über Mitternacht); `enabled: false` schaltet die Nachtruhe ab. Fehlende Felder bekommen die Standardwerte (`DEFAULT_AHOY_NIGHT` in `backend/night_quiet.py`); ohne Eintrag gilt die Nachtruhe mit diesen Standardwerten.
 
 *   **Shelly Pro 3EM (Netzzähler)**:
     *   3-Phasen-Energiemessung (L1, L2, L3) für Wirkleistung, Spannung, Stromstärke und Leistungsfaktor (PF).
@@ -228,7 +234,7 @@ Das Projekt liefert automatisierte Skripte im Verzeichnis `deploy/proxmox/`, um 
 - Hersteller-Handbücher für Hoymiles/AhoyDTU, Victron SmartSolar/Venus OS/SmartShunt, Shelly Pro 3EM und Trucki/SUN passend zu den Gerätebereichen hinterlegen.
 - Alle sieben Grafana-Dashboards sind importiert (06.12.2026); Shelly-, Hoymiles-, Victron- und SmartShunt-Dashboard noch einzeln ansehen.
 - Trucki-Steuerbefehle testen, sobald im Trucki „Readonly“ bewusst ausgeschaltet ist; Payload für `REBOOTOVR` gegen das Handbuch prüfen.
-- Hoymiles/AhoyDTU nachts: Die DTU ist nachts nicht erreichbar (10./11.12.2026), seit der Ausfallerkennung entsteht deshalb jede Nacht ein Alarm „nicht erreichbar“. Klären, ob das gewollt ist, und ggf. einen Nachtmodus vorsehen.
+- Hoymiles/AhoyDTU nachts: Nachtruhe ohne Alarm umgesetzt (siehe Abschnitt 2, `alarms.ahoy_night`); an der Anlage eine Nacht und einen Morgen beobachten und die Puffer bei Bedarf anpassen.
 - `device_days` speichert Tage ohne Messwerte dauerhaft; bei späterem Datenimport werden sie nicht neu berechnet.
 - Zurückgestellt: Grafana-Link je Gerätekarte, Auslastung je Gerät auch in InfluxDB/Grafana.
 - Bestätigte potenzielle Verbesserungen fortlaufend priorisieren, per Preview umsetzen und nach Freigabe dokumentieren.
