@@ -44,7 +44,7 @@ async def summarize_day(db, day: date) -> Optional[Dict[str, Any]]:
 
 
 async def ensure_days(db, first: date, last: date) -> int:
-    """Abgeschlossene Tage mit Messpunkten, aber ohne gespeicherte Tageswerte, einmalig nachtragen."""
+    """Abgeschlossene Tage mit Messpunkten, aber ohne gespeicherte Tageswerte mit Messdauer, nachtragen."""
     if first > last:
         return 0
     pipeline = [
@@ -54,7 +54,9 @@ async def ensure_days(db, first: date, last: date) -> int:
     with_data = {group["_id"] async for group in db.snapshots.aggregate(pipeline)}
     if not with_data:
         return 0
-    stored = {doc["_id"] async for doc in db.energy_days.find({"_id": {"$in": sorted(with_data)}}, {"_id": 1})}
+    # nur Tage mit echten Messwerten gelten als erledigt; Marker ohne Messdauer (`measured: False`) werden neu
+    # berechnet, sobald für den Tag (wieder) Messpunkte vorliegen, z. B. nach einem späteren Import
+    stored = {doc["_id"] async for doc in db.energy_days.find({"_id": {"$in": sorted(with_data)}, "measured": True}, {"_id": 1})}
     missing = sorted(with_data - stored)
     for key in missing:
         doc = await summarize_day(db, date.fromisoformat(key))

@@ -119,7 +119,7 @@ App-Bereiche: Dashboard · Geräte · Steuerung · Verlauf · Diagnose · Integr
 | Verlauf mit Tageswahl | Kalendertag, Vergleich, Spitzentag, A4-Druck; abgenommen und fest übernommen (29.11.2026) |
 | Influx/Grafana Phase 1 | neue Messstruktur + `energy_day`; Import von Übersicht und Geräte-Detail an der Anlage bestätigt (30.11.2026) |
 | Grafana Phase 2 | alle 7 Dashboards in Grafana 192.168.0.202 importiert, Trucki-Dashboard zeigt Daten, `online`-Feld wird für Shelly, Hoymiles, Victron und Trucki geschrieben (06.12.2026); übrige Geräte-Dashboards noch nicht einzeln angesehen |
-| Tageswerte dauerhaft | Mongo-Sammlung `energy_days`, bleiben nach dem Löschen der Messpunkte erhalten (v1.6.1) |
+| Tageswerte dauerhaft | Mongo-Sammlungen `energy_days`/`device_days`, bleiben nach dem Löschen der Messpunkte erhalten (v1.6.1); Tage ohne Messwerte werden nicht dauerhaft gespeichert, sondern bei späterem Import neu berechnet (Offener Punkt 8) |
 | Ausfallerkennung | MQTT-Stand älter als 120 s → HTTP-Versuch, sonst offline + Alarm (v1.6.2); an der Anlage aktiv (11.12.2026) |
 | Zuverlässigkeit (Phase 3) | Schonfrist-Cooldown 600 s, `CallbackAPIVersion.VERSION2`, offene Alarme nach Neustart als `restart` geschlossen, SmartShunt-Restlaufzeit nur beim Entladen (v1.7.0); Neustart-Abschluss an der Anlage sichtbar (11.12.2026) |
 | Auslastung je Gerät | Tag/Monat mit Hinweisen und Hinweis-Verlauf auf der Geräte-Seite, Akku-Rechner 2S3P (v1.7.0/1.7.1) |
@@ -135,7 +135,7 @@ App-Bereiche: Dashboard · Geräte · Steuerung · Verlauf · Diagnose · Integr
 5. **Trucki-Steuerung:** „Readonly“ ist im Trucki aktiv (06.12.2026); Steuerbefehle erst nach bewusstem Ausschalten testen.
 6. **AhoyDTU nachts nicht erreichbar:** Seit der Ausfallerkennung entsteht jede Nacht der Alarm „Hoymiles / Ahoy DTU nicht erreichbar“; die DTU antwortete am 11.12.2026 um 02:00 Uhr weder per MQTT noch per HTTP. Ursache und gewünschtes Verhalten klären.
 7. **Datenlücke 10.12.2026, ca. 08:08–18:41 Uhr:** keine Influx-Schreibvorgänge, kurz davor „MQTT-Broker nicht verbunden“. Ursache per `journalctl -u solar-backend` und Proxmox-Aufgabenprotokoll klären.
-8. **`device_days`:** Tage ohne Messwerte werden dauerhaft gespeichert und bei späterem Import nicht neu berechnet.
+8. **`device_days`:** ~~Tage ohne Messwerte werden dauerhaft gespeichert und bei späterem Import nicht neu berechnet.~~ Behoben im Code (Branch `fix/device-days-leere-tage`, 28.12.2026): Nur Tage mit Messwerten werden gespeichert, leere Tage bei jedem Zugriff neu berechnet, alte leere Einträge beim ersten Zugriff verworfen; `energy_days`-Marker ohne Messdauer werden bei neuen Messpunkten neu berechnet. Prüfung an der Anlage offen.
 
 Erledigt seit 06.12.2026: Trucki-MQTT mit Veraltet-Erkennung, Schonfrist-Cooldown, `CallbackAPIVersion` explizit, Alarm-Abschluss nach Neustart (v1.6.2/1.7.0).
 
