@@ -2,10 +2,10 @@
 
 ## About
 
-**HauckLab Solar Energie** ist eine selbst aufgebaute, cloudfreie Heim-Energieanlage in Frankfurt am Main.
+Das Projekt ist eine selbst aufgebaute, cloudfreie, Lokal Betriebene App für Energie Management.
 Sie verbindet zwei PV-Pfade, einen 48-V-LiFePO₄-Speicher mit 15,36 kWh und eine Regelung auf Nulleinspeisung.
 Gesteuert und überwacht wird alles von der **Solar-Lokal-App** auf Proxmox VE.
-Das Ziel ist, aus dem Energiemonitoring einen **„SystemBoss“** zu machen, der die Anlage sieht, regelt, auswertet und prüft,
+Das Ziel ist, aus einfachen Energiemonitoring eine **„Energie Zentrale“** zu machen, das die Anlage sieht, regelt, auswertet und prüft,
 ohne Cloud-Anbindung.
 
 > Dieses Dokument beschreibt die **Anlage als Projekt** (Ziel, Aufbau, Datenmodell, Stand, Roadmap).

@@ -9,6 +9,7 @@
 ## Kurzbeschreibung & Vorschau
 
 Die Solar-Lokal-App ist eine cloudfreie Steuerzentrale für PV, Batteriespeicher und Netzbezug im Heimnetz. Sie zeigt den Energiefluss live und steuert Nulleinspeisung und Wechselrichter. Verläufe wertest du mit InfluxDB und Grafana aus. Selbsttest und Geräte-Erkennung helfen bei der Fehlersuche.
+Die App ist für den ressourcensparenden Betrieb auf Mini-PCs (z. B. via Proxmox LXC) optimiert und bietet eine moderne Steuerzentrale – maßgeschneidert für Hoymiles (über AhoyDTU), Victron SmartSolar & Smartshunt (über Venus OS) und Trucki2Shelly mit Lumentree-SUN-Inverter.
 
 <div align="center">
   <img width="720" alt="Dashboard der Solar-Lokal-App im Demo-Modus" src="docs/images/dashboard.png" />
@@ -47,12 +48,14 @@ Die Solar-Lokal-App ist eine cloudfreie Steuerzentrale für PV, Batteriespeicher
 
 - Live-Dashboard mit animiertem, DC-gekoppeltem Energiefluss im Dark-Glassmorphism-Stil
 - Steuerung von Hoymiles-Limit, Trucki-Sollwert und Nulleinspeisung
-- Tagesbilanz, Tagesverlauf mit Vergleich und A4-Druck
+- Messwert Bilanzen, Tagesverlauf mit Vergleich und A4-Druck
 - Auslastung je Gerät und Akku-Rechner
 - Alarme mit Historie
-- Selbsttest, Rohdaten, Geräte-Erkennung und Firmware-Vergleich
+- Diagnose-Zentrale (Self-Tests & Raw Data), Geräte-Erkennung und Firmware-Vergleich
 - Export nach InfluxDB mit sieben Grafana-Dashboards
-- Demo-Modus zum Ausprobieren ohne Hardware
+- Demo-Modus um alle Funktionen Ausprobieren ohne Hardware
+- Akku-Rechner  Module (V × Ah × Anzahl) × nutzbarer Anteil = die nutzbare Kapazität
+
 
 ## Voraussetzungen & Installation
 
@@ -64,26 +67,31 @@ Die Solar-Lokal-App ist eine cloudfreie Steuerzentrale für PV, Batteriespeicher
 
 > **Sicherheit:** Die API hat keine Anmeldung. Nur im vertrauenswürdigen Heimnetz betreiben.
 
-### Proxmox VE
+### Proxmox VE Schnell-Installation (Schritt für Schritt)
 
-Auf dem Proxmox-Host als `root`:
+   App Ordner im Container ist in `/opt/solar-dashboard` (Dienst `solar-backend`)
 
 ```bash
-apt-get install -y git
-git clone https://github.com/Perspektivlos/Solar-Lokal-App.git /root/Solar-Lokal-App
-cd /root/Solar-Lokal-App/deploy/proxmox
+1.  **Repository klonen & Code vorbereiten**:
+    Klonen Sie das Repository auf Ihrem lokalen Rechner und packen Sie die relevanten Verzeichnisse:
 
-# Eigenes Passwort setzen (das Skript zeigt es am Ende an)
-read -rsp "Container-Passwort: " CT_PASSWORD; echo
-export CT_PASSWORD
-CT_ID=220 CT_IP="192.168.0.210/24" CT_GW="192.168.0.1" bash pve-create-lxc.sh
+    tar czf solar-dashboard.tar.gz --exclude='node_modules' --exclude='__pycache__' --exclude='.venv' --exclude='build' --exclude='.git' backend frontend deploy
+    scp solar-dashboard.tar.gz root@<DEIN_PROXMOX_IP>:/root/
 
-# Code in den Container holen und bauen
-pct exec 220 -- git clone https://github.com/Perspektivlos/Solar-Lokal-App.git /opt/solar-dashboard
-pct exec 220 -- bash /opt/solar-dashboard/deploy/proxmox/build-app.sh
+2.  **LXC-Container erstellen (auf dem Proxmox-Host)**:
+    Legen Sie die Skripte `pve-create-lxc.sh` und `install.sh` im Proxmox-Host unter `/tmp` ab und führen Sie sie aus:
+
+    bash pve-create-lxc.sh
+
+    Das Skript erstellt einen Debian-basierten LXC-Container, installiert MongoDB, Python 3, Node.js, Yarn, Nginx und konfiguriert die Systemd-Dienste.
+
+3.  **Code übertragen und App bauen**:
+
+    pct push 220 /root/solar-dashboard.tar.gz /opt/solar-dashboard.tar.gz
+    pct exec 220 -- bash -lc 'cd /opt && mkdir -p solar-dashboard && tar xzf solar-dashboard.tar.gz -C solar-dashboard && rm solar-dashboard.tar.gz'
+    pct exec 220 -- bash -lc '/opt/solar-dashboard/deploy/proxmox/build-app.sh'
 ```
-
-Danach ist die App unter `http://192.168.0.210/` erreichbar. Update und häufige Probleme: [Proxmox-Anleitung](deploy/proxmox/README.md).
+    Die App ist danach im lokalen Netzwerk unter `http://192.168.0.210/` erreichbar. Die Skripte verwenden standardmäßig DHCP. Update und häufige Probleme: [Proxmox-Anleitung](deploy/proxmox/README.md).
 
 ### Lokale Entwicklung
 
