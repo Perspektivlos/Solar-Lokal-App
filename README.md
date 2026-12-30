@@ -11,9 +11,9 @@
 Die Solar-Lokal-App ist eine cloudfreie Steuerzentrale für PV, Batteriespeicher und Netzbezug im Heimnetz. Sie zeigt den Energiefluss live und steuert Nulleinspeisung und Wechselrichter. Verläufe wertest du mit InfluxDB und Grafana aus. Selbsttest und Geräte-Erkennung helfen bei der Fehlersuche.
 
 <div align="center">
-  <img width="428" height="447" alt="Vorschau des Dashboards" src="https://github.com/user-attachments/assets/cb13afc1-8cc3-4a2b-8972-1b870d9c063c" />
+  <img width="720" alt="Dashboard der Solar-Lokal-App im Demo-Modus" src="docs/images/dashboard.png" />
   <br />
-  <sub>Dashboard-Vorschau (ältere Ansicht)</sub>
+  <sub>Dashboard v1.7.1 im Demo-Modus mit simulierten Werten</sub>
 </div>
 
 ## Inhaltsverzeichnis
