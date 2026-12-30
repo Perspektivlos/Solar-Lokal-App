@@ -212,7 +212,7 @@ def test_control_trucki_publishes_ovr_topics_with_prefix(monkeypatch) -> None:
     import mqtt_client
     monkeypatch.setitem(mqtt_client._mqtt_data["trucki"], "prefix", "trucki")
     cases = [("limit", 300, "ACSETPOINTOVR", "300"), ("zepc_on", None, "ZEPCOVR", "1"),
-             ("zepc_off", None, "ZEPCOVR", "0"), ("restart", None, "REBOOTOVR", "1"),
+             ("zepc_off", None, "ZEPCOVR", "0"), ("restart", None, "REBOOTOVR", "REBOOTOVR"),
              ("max", 800, "MAXPOWEROVR", "800"), ("min", 50, "MINPOWEROVR", "50"),
              ("target", 10, "TARGETOVR", "10")]
     for action, value, suffix, payload in cases:
@@ -220,4 +220,6 @@ def test_control_trucki_publishes_ovr_topics_with_prefix(monkeypatch) -> None:
         assert res["via"] == "mqtt"
         assert res["response"]["topic"] == f"trucki/{suffix}"
         assert res["response"]["payload"] == payload
-    assert all(t.startswith("trucki/") and r is False for t, _, r in published)
+    assert published == [
+        (f"trucki/{suffix}", payload, False) for _, _, suffix, payload in cases
+    ]

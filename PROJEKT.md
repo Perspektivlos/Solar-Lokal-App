@@ -118,7 +118,7 @@ App-Bereiche: Dashboard · Geräte · Steuerung · Verlauf · Diagnose · Integr
 | Victron-MPPT- und Trucki/ZEPC-Einstellungen | als Empfehlungen dokumentiert, Eintrag von Hand, noch nicht vor Ort getestet |
 | Verlauf mit Tageswahl | Kalendertag, Vergleich, Spitzentag, A4-Druck; abgenommen und fest übernommen (29.11.2026) |
 | Influx/Grafana Phase 1 | neue Messstruktur + `energy_day`; Import von Übersicht und Geräte-Detail an der Anlage bestätigt (30.11.2026) |
-| Grafana Phase 2 | alle 7 Dashboards in Grafana 192.168.0.202 importiert, Trucki-Dashboard zeigt Daten, `online`-Feld wird für Shelly, Hoymiles, Victron und Trucki geschrieben (06.12.2026); übrige Geräte-Dashboards noch nicht einzeln angesehen |
+| Grafana Phase 2 | alle 7 Dashboards in Grafana 192.168.0.202 importiert, Trucki-Dashboard zeigt Daten, `online`-Feld wird für Shelly, Hoymiles, Victron und Trucki geschrieben (06.12.2026); Shelly-, Hoymiles-, Victron- und SmartShunt-Dashboards geprüft, funktionieren einwandfrei (30.12.2026) |
 | Tageswerte dauerhaft | Mongo-Sammlungen `energy_days`/`device_days`, bleiben nach dem Löschen der Messpunkte erhalten (v1.6.1); Tage ohne Messwerte werden nicht dauerhaft gespeichert, sondern bei späterem Import neu berechnet (Offener Punkt 8) |
 | Ausfallerkennung | MQTT-Stand älter als 120 s → HTTP-Versuch, sonst offline + Alarm (v1.6.2); an der Anlage aktiv (11.12.2026) |
 | Nachtruhe AhoyDTU | kein Alarm „Hoymiles / Ahoy DTU nicht erreichbar“ von 30 min vor Sonnenuntergang bis 60 min nach Sonnenaufgang (Europe/Berlin, Standort aus `location`); DTU bleibt offline sichtbar (`ahoy.night_quiet`, `ahoy_night` in `/api/live`), tagsüber weiter Alarm; einstellbar unter `alarms.ahoy_night` (PR „Nachtruhe AhoyDTU“, Test an der Anlage offen) |
@@ -130,12 +130,12 @@ App-Bereiche: Dashboard · Geräte · Steuerung · Verlauf · Diagnose · Integr
 
 1. **Test vor Ort für Phase 2:** an echten Geräten die Oberfläche und die Werte in InfluxDB prüfen.
 2. **Trucki-Steuerung gegen das Handbuch prüfen:** Die Firmware der Anlage führt `MQTT_MINPOWEROVR_VALUE` in `/jsonlive`,
-   `MINPOWEROVR` wird also gelesen (06.12.2026). Offen bleibt die Payload für `REBOOTOVR`: laut Handbuch `REBOOTOVR`, die App sendet `1`.
-3. **Spannungsgrenzen an der Anlage prüfen:** Trucki 48,0/52,0 V, SUN 47,0/51,0 V, App-Warnung 47,5 V (bisher nur Vorschlag).
-4. **Grafana:** Shelly-, Hoymiles-, Victron- und SmartShunt-Dashboard einzeln ansehen (Import und Datenfluss bestätigt).
+   `MINPOWEROVR` wird also gelesen (06.12.2026). Die App sendete bisher `1` an `REBOOTOVR` (laut Nutzer ohne Neustart); im Code auf die Handbuch-Payload `REBOOTOVR` korrigiert. **Test an der Anlage offen**, dazu Readonly bewusst ausschalten.
+3. **Spannungsgrenzen an der Anlage prüfen:** Trucki 48,0/52,0 V, SUN 47,0/51,0 V, App-Warnung 47,5 V. Bisher keine Auffälligkeiten; Nutzer testet weiter (offen).
+4. **Grafana (erledigt):** Shelly-, Hoymiles-, Victron- und SmartShunt-Dashboard einzeln geprüft; alle funktionieren einwandfrei (Nutzerbestätigung 30.12.2026).
 5. **Trucki-Steuerung:** „Readonly“ ist im Trucki aktiv (06.12.2026); Steuerbefehle erst nach bewusstem Ausschalten testen.
 6. **AhoyDTU nachts nicht erreichbar:** Die DTU antwortet nachts weder per MQTT noch per HTTP (11.12.2026, 02:00 Uhr). Gewünschtes Verhalten geklärt: nachts kein Alarm, tagsüber weiter Alarm. Umgesetzt als Nachtruhe (`backend/night_quiet.py`, Einstellung `alarms.ahoy_night`). **Offen an der Anlage:** eine Nacht und einen Morgen beobachten: in `alarm_events` kein `ahoy-unreachable` zwischen Abend und Morgen, und prüfen, wann die DTU abends verschwindet und morgens wiederkommt; bei Bedarf `before_sunset_min`/`after_sunrise_min` anpassen.
-7. **Datenlücke 10.12.2026, ca. 08:08–18:41 Uhr:** keine Influx-Schreibvorgänge, kurz davor „MQTT-Broker nicht verbunden“. Ursache per `journalctl -u solar-backend` und Proxmox-Aufgabenprotokoll klären.
+7. **Datenlücke 10.12.2026, ca. 08:08–18:41 Uhr (erledigt):** Ursache war ein Server-Ausfall (Nutzerbestätigung 30.12.2026).
 8. **`device_days`:** ~~Tage ohne Messwerte werden dauerhaft gespeichert und bei späterem Import nicht neu berechnet.~~ Behoben im Code (Branch `fix/device-days-leere-tage`, 28.12.2026): Nur Tage mit Messwerten werden gespeichert, leere Tage bei jedem Zugriff neu berechnet, alte leere Einträge beim ersten Zugriff verworfen; `energy_days`-Marker ohne Messdauer werden bei neuen Messpunkten neu berechnet. Prüfung an der Anlage offen.
 
 Erledigt seit 06.12.2026: Trucki-MQTT mit Veraltet-Erkennung, Schonfrist-Cooldown, `CallbackAPIVersion` explizit, Alarm-Abschluss nach Neustart (v1.6.2/1.7.0).

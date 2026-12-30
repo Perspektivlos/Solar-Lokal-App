@@ -410,7 +410,7 @@ async def control_trucki(cmd: TruckiControl) -> Dict[str, Any]:
         "limit":    (f"{p}/ACSETPOINTOVR", str(int(cmd.value or 0))),
         "zepc_on":  (f"{p}/ZEPCOVR",       "1"),
         "zepc_off": (f"{p}/ZEPCOVR",       "0"),
-        "restart":  (f"{p}/REBOOTOVR",     "1"),
+        "restart":  (f"{p}/REBOOTOVR",     "REBOOTOVR"),
         "max":      (f"{p}/MAXPOWEROVR",   str(int(cmd.value or 0))),
         "min":      (f"{p}/MINPOWEROVR",   str(int(cmd.value or 0))),
         "target":   (f"{p}/TARGETOVR",     str(int(cmd.value or 0))),
