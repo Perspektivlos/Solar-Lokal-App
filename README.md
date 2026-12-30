@@ -49,7 +49,7 @@ Die App ist für den ressourcensparenden Betrieb auf Mini-PCs (z. B. via Proxmox
 - Live-Dashboard mit animiertem, DC-gekoppeltem Energiefluss im Dark-Glassmorphism-Stil
 - Steuerung von Hoymiles-Limit, Trucki-Sollwert und Nulleinspeisung
 - Messwert Bilanzen, Tagesverlauf mit Vergleich und A4-Druck
-- Auslastung je Gerät und Akku-Rechner
+- Auslastung je Gerät
 - Alarme mit Historie
 - Diagnose-Zentrale (Self-Tests & Raw Data), Geräte-Erkennung und Firmware-Vergleich
 - Export nach InfluxDB mit sieben Grafana-Dashboards
@@ -71,27 +71,31 @@ Die App ist für den ressourcensparenden Betrieb auf Mini-PCs (z. B. via Proxmox
 
    App Ordner im Container ist in `/opt/solar-dashboard` (Dienst `solar-backend`)
 
-```bash
 1.  **Repository klonen & Code vorbereiten**:
     Klonen Sie das Repository auf Ihrem lokalen Rechner und packen Sie die relevanten Verzeichnisse:
 
+    ```bash
     tar czf solar-dashboard.tar.gz --exclude='node_modules' --exclude='__pycache__' --exclude='.venv' --exclude='build' --exclude='.git' backend frontend deploy
     scp solar-dashboard.tar.gz root@<DEIN_PROXMOX_IP>:/root/
+    ```
 
 2.  **LXC-Container erstellen (auf dem Proxmox-Host)**:
     Legen Sie die Skripte `pve-create-lxc.sh` und `install.sh` im Proxmox-Host unter `/tmp` ab und führen Sie sie aus:
 
-    bash pve-create-lxc.sh
+    ```bash
+    CT_ID=220 CT_IP="192.168.0.210/24" CT_GW="192.168.0.1" bash pve-create-lxc.sh
+    ```
 
-    Das Skript erstellt einen Debian-basierten LXC-Container, installiert MongoDB, Python 3, Node.js, Yarn, Nginx und konfiguriert die Systemd-Dienste.
+    Das Skript erstellt einen Ubuntu-24.04-basierten LXC-Container, installiert MongoDB, Python 3, Node.js, Yarn, Nginx und konfiguriert die Systemd-Dienste.
 
 3.  **Code übertragen und App bauen**:
 
+    ```bash
     pct push 220 /root/solar-dashboard.tar.gz /opt/solar-dashboard.tar.gz
     pct exec 220 -- bash -lc 'cd /opt && mkdir -p solar-dashboard && tar xzf solar-dashboard.tar.gz -C solar-dashboard && rm solar-dashboard.tar.gz'
     pct exec 220 -- bash -lc '/opt/solar-dashboard/deploy/proxmox/build-app.sh'
-```
-    Die App ist danach im lokalen Netzwerk unter `http://192.168.0.210/` erreichbar. Die Skripte verwenden standardmäßig DHCP. Update und häufige Probleme: [Proxmox-Anleitung](deploy/proxmox/README.md).
+    ```
+    Die App ist danach im lokalen Netzwerk unter `http://192.168.0.210/` erreichbar. Ohne `CT_IP` verwenden die Skripte DHCP; der Befehl in Schritt 2 setzt die Adresse fest (`CT_IP` und `CT_GW` an dein Netz anpassen). Update und häufige Probleme: [Proxmox-Anleitung](deploy/proxmox/README.md).
 
 ### Lokale Entwicklung
 
