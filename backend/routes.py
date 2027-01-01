@@ -31,8 +31,8 @@ from smartshunt import SMARTSHUNT_INSTANCE, build_smartshunt_state
 from smartshunt_routes import router as smartshunt_router
 from phase2_routes import router as phase2_router
 from energy_balance import _summarize_energy_rows
-from energy_days import ensure_days, load_days, safe_first_day, summarize_day, to_buckets, utc_today
-from verlauf import map_battery_fields
+from energy_days import berlin_days, ensure_days, load_days, safe_first_day, summarize_day, to_buckets, utc_today
+from verlauf import MAX_DAY_ROWS, local_day_bounds, local_today, map_battery_fields
 from verlauf_routes import router as verlauf_router
 from utilization_routes import router as utilization_router
 
@@ -40,6 +40,10 @@ api_router = APIRouter(prefix="/api")
 api_router.include_router(smartshunt_router)
 api_router.include_router(phase2_router)
 api_router.include_router(verlauf_router)
+from assist_routes import router as assist_router
+from approval import router as approval_router
+api_router.include_router(approval_router)
+api_router.include_router(assist_router)
 api_router.include_router(utilization_router)
 
 
@@ -69,9 +73,12 @@ def _eval_alarms(cfg: Dict[str, Any], data: Dict[str, Any]):
 
 
 @api_router.get("/energy/balance")
-async def energy_balance(period: str = "day", limit: int = 14) -> Dict[str, Any]:
+async def energy_balance(period: str = "day", limit: int = 14, local_days: bool = False) -> Dict[str, Any]:
     period = "month" if period == "month" else "day"
     limit = max(1, min(int(limit), 60))
+    if local_days and period == "day":
+        days = await berlin_days(db, await get_config(), limit)
+        return {"period": period, "tz": "Europe/Berlin", "buckets": to_buckets(days, period)}
     today = utc_today()
     yesterday = today - timedelta(days=1)
     first = today - timedelta(days=limit if period == "day" else limit * 31)
@@ -228,7 +235,11 @@ def merge_roadmap(items: List[Dict[str, Any]], shipped: Optional[Dict[str, Dict[
     """Standard-Einträge eines Updates einpflegen: neue ergänzen, unveränderte nachziehen;
     vom Nutzer bearbeitete oder gelöschte Einträge bleiben. Ohne `shipped` (Altbestand):
     fehlende ergänzen, frühere Standardfassungen und Statusfortschritte auf „erledigt“ übernehmen."""
-    merged = [dict(i) for i in items]
+    # Collapse identical copies only. Never discard divergent user edits.
+    merged = []
+    for item in items:
+        if item not in merged:
+            merged.append(dict(item))
     index = {i.get("id"): n for n, i in enumerate(merged)}
     for default in DEFAULT_ROADMAP:
         n = index.get(default["id"])
@@ -250,10 +261,14 @@ def merge_roadmap(items: List[Dict[str, Any]], shipped: Optional[Dict[str, Dict[
 async def roadmap_get() -> Dict[str, Any]:
     doc = await db.roadmap.find_one({"_id": "main"})
     shipped_now = {d["id"]: d for d in DEFAULT_ROADMAP}
-    if not doc or not doc.get("items"):
+    if not doc or "items" not in doc:
         await db.roadmap.update_one({"_id": "main"}, {"$set": {"items": DEFAULT_ROADMAP, "shipped": shipped_now}}, upsert=True)
         return {"items": DEFAULT_ROADMAP}
-    items = merge_roadmap(doc["items"], doc.get("shipped"))
+    # An empty legacy list can be an intentional deletion of every item.
+    previous = doc.get("shipped")
+    if previous is None and not doc["items"]:
+        previous = shipped_now
+    items = merge_roadmap(doc["items"], previous)
     if items != doc["items"] or doc.get("shipped") != shipped_now:
         await db.roadmap.update_one({"_id": "main"}, {"$set": {"items": items, "shipped": shipped_now}})
     return {"items": items}
@@ -271,7 +286,7 @@ async def roadmap_put(update: RoadmapUpdate) -> Dict[str, Any]:
         for it in update.items
         if str(it.get("title") or "").strip()
     ]
-    await db.roadmap.update_one({"_id": "main"}, {"$set": {"items": items}}, upsert=True)
+    await db.roadmap.update_one({"_id": "main"}, {"$set": {"items": items, "shipped": {d["id"]: d for d in DEFAULT_ROADMAP}}}, upsert=True)
     return {"items": items}
 
 
@@ -358,29 +373,30 @@ async def history(range: str = "1h") -> Dict[str, Any]:
 
 @api_router.get("/today")
 async def today(day_offset: int = 0) -> Dict[str, Any]:
-    """Trapez-integration for one UTC day; day_offset=1 returns yesterday."""
+    """Trapez-integration for one Berlin calendar day; day_offset=1 returns yesterday."""
     day_offset = max(0, min(int(day_offset), 3650))
     now = datetime.now(timezone.utc)
-    today_midnight = now.replace(hour=0, minute=0, second=0, microsecond=0)
-    day_start = today_midnight - timedelta(days=day_offset)
-    day_end = min(now, day_start + timedelta(days=1)) if day_offset == 0 else day_start + timedelta(days=1)
+    day_start, day_end = local_day_bounds(local_today(now) - timedelta(days=day_offset))
+    day_end = min(now, day_end)
     cur = db.snapshots.find(
         {"ts": {"$gte": day_start.isoformat(), "$lt": day_end.isoformat()}},
         {"_id": 0},
-    ).sort("ts", 1).limit(20000)
-    rows = await cur.to_list(20000)
+    ).sort("ts", 1).limit(MAX_DAY_ROWS)
+    rows = await cur.to_list(MAX_DAY_ROWS)
     return _summarize_energy_rows(rows)
 
 
 @api_router.post("/control/hoymiles")
 async def control_hoymiles(cmd: HoymilesControl) -> Dict[str, Any]:
+    if cmd.action == "limit" and (cmd.value is None or not 0 <= cmd.value <= 1500):
+        raise HTTPException(422, "HM1500 benötigt ein Limit in W (0–1500)")
     cfg = await get_config()
     if cfg.get("demo_mode"):
         return {"ok": True, "demo": True, "response": {"action": cmd.action, "value": cmd.value, "result": "Simuliert"}}
     ip = cfg["devices"]["ahoy"]["ip"]
     inv = cfg["devices"]["ahoy"].get("inverter_id", 0)
     cmd_map = {
-        "limit": {"cmd": "limit_nonpersistent_absolute", "val": cmd.value or 100},
+        "limit": {"cmd": "limit_nonpersistent_absolute", "val": cmd.value},
         "start": {"cmd": "power", "val": 1},
         "stop": {"cmd": "power", "val": 0},
         "power_on": {"cmd": "power", "val": 1},

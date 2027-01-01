@@ -445,6 +445,7 @@ async def poller_loop() -> None:
                 "pv_dc_power_w": phase2_summary.get("pv_dc_power"),
                 "house_ac_power_w": phase2_summary.get("house_power"),
                 **_pv_source_fields(data),
+                **extra_fields(data),
             })
             await db.snapshots.insert_one(snap)
             if new_dc_measurement:
@@ -577,6 +578,7 @@ async def retention_loop() -> None:
 
 # ---------- App lifecycle ----------
 
+from assist import extra_fields
 from routes import api_router  # noqa: E402  (späte Bindung gegen Zirkularimport)
 
 app.include_router(api_router)

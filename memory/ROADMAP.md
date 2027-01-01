@@ -18,7 +18,7 @@
 - ~~Veraltete Werte als offline zeigen~~ erledigt 06.12.2026; ~~Schonfrist-Cooldown + CallbackAPIVersion 2~~ erledigt 07.12.2026
 - ~~SmartShunt-Restlaufzeit beim Laden leer~~ erledigt 07.12.2026
 - Zukunft (vom Nutzer 08.12.2026 zurückgestellt): Grafana-Link je Gerätekarte; Tagesauslastung je Gerät nach InfluxDB/Grafana
-- ~~Auslastung je Gerät Tag/Monat mit Hinweisen~~ erledigt 07.12.2026 (08.12.: Monatsdiagramm mit allen Tagen + Text „Keine Messwerte“ erledigt; offen: device_days-Neuberechnung bei Nachimport)
+- ~~Auslastung je Gerät Tag/Monat mit Hinweisen~~ erledigt 07.12.2026 (08.12.: Monatsdiagramm mit allen Tagen + Text „Keine Messwerte“ erledigt; Der nächste Abruf erkennt zusätzliche Messpunkte und korrigierte Werte bei gleicher Punktzahl.)
 - Abgelehnt 07.12.2026: Energiekosten (€/kWh); Push vorerst nicht
 - Aus Phase 2 offen (nur nach Freigabe): SmartShunt-Protokoll-Export, Handbücher, Akku-Rechner
 
@@ -134,11 +134,11 @@
   - Animations-Politur: weicheres Easing (cubic-bezier) für Energiefluss-Hover/Dimming; gestaffelte Seiten-/Karten-Einblendung (`.page-reveal` in index.css, auf allen 6 Seiten-Wurzeln)
   - **Reduced-Motion als Nutzer-Option** (`lib/motion.jsx` MotionProvider): Tri-State Automatisch/Immer an/Reduziert, in localStorage (`solar.motionPref`) persistiert, Segmented-Control auf Geräte-Seite (`motion-toggle`). Setzt `.reduce-motion` / `.motion-force-on` auf <html>; EnergyFlow & SunTimeline überspringen SMIL-Photonen/`flow-particles` im reduzierten Modus
   - Mobile/Tablet/Desktop-Responsive-Check: testing_agent iteration_19 – 0 horizontaler Overflow an 390/768/1024 auf allen 6 Routen, Reveals verdecken keine Inhalte; Nav schmalseitig scrollbar gemacht (`min-w-0 flex-1`, Untertitel `hidden sm:block`)
-- [ ] Geräte-Favoriten aufs Dashboard pinnen
-- [ ] Push-Benachrichtigungen bei kritischen Alarmen (akustischer Alarm vom Nutzer abgelehnt)
-- [ ] Energiekosten (€/kWh) für Bezug/Einspeisung
+- [x] Geräte-Favoriten aufs Dashboard pinnen
+- Zurückgestellt gemäß Entscheidung vom 07.12.2026 · Push-Benachrichtigungen bei kritischen Alarmen. Akustischer Alarm abgelehnt.
+- Abgelehnt am 07.12.2026 · Energiekosten (€/kWh) für Bezug/Einspeisung
 - [ ] **Gerätekennzahlen Phase 2:** Peak-/Nennleistungen in den Geräte-Einstellungen bearbeitbar machen und Abweichungen zu gemeldeten Gerätedaten anzeigen
-- [ ] **Gerätekennzahlen Phase 3:** Tages-/Monatsauslastung je Gerät sowie Diagnosehinweise für Über-/Unterauslastung
+- [x] **Gerätekennzahlen Phase 3:** Tages-/Monatsauslastung je Gerät sowie Diagnosehinweise für Über-/Unterauslastung
 - P3: CSV-Datenexport – vom Nutzer ABGELEHNT
 - P3: Watt-Label am Energiefluss-Pfeil – vom Nutzer ABGELEHNT
 

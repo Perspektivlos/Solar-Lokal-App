@@ -102,6 +102,31 @@ def test_running_day_and_days_cut_by_retention_are_not_stored():
     asyncio.run(_run(check))
 
 
+def test_equal_count_correction_invalidates_device_and_berlin_archives(monkeypatch):
+    async def check(db):
+        monkeypatch.setattr(ed, "local_today", lambda: TODAY)
+        cfg = {"retention": {"enabled": False}}
+        await db.snapshots.insert_many(_rows(GAP_DAY, pv_hoymiles_w=1000, pv_power=1000))
+
+        async def verify(expected):
+            days = await du.stored_days(db, GAP_DAY, GAP_DAY, GAP_DAY, TODAY)
+            assert days[0]["devices"]["hoymiles"]["kwh"] == expected
+            assert (await ed.berlin_days(db, cfg, 14))[0]["pv_kwh"] == expected
+
+        await verify(1)
+        await db.snapshots.update_many({}, {"$set": {"pv_hoymiles_w": 500, "pv_power": 500}})
+        await verify(0.5)
+        await verify(0.5)
+        await db.snapshots.update_many({}, {"$unset": {"pv_hoymiles_w": ""}})
+        assert await du.stored_days(db, GAP_DAY, GAP_DAY, GAP_DAY, TODAY) == []
+        await db.snapshots.update_many({}, {"$set": {"pv_hoymiles_w": 500}})
+        await verify(0.5)
+        await db.snapshots.delete_many({})
+        await verify(0.5)
+
+    asyncio.run(_run(check))
+
+
 def test_energy_day_marker_is_recomputed_after_late_import():
     async def check(db):
         d = date(2026, 12, 10)

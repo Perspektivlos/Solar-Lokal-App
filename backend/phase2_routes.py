@@ -1,4 +1,5 @@
 """Isolierte API für die SmartShunt-Phase-2-Vorschau."""
+from verlauf import local_day_bounds, local_today, MAX_DAY_ROWS
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Literal, Optional
 
@@ -124,11 +125,11 @@ async def phase2_live() -> Phase2LiveResponse:
     )
 
 
-async def _history_points(range_name: str, demo: bool, downsample: bool = False) -> List[Dict[str, Any]]:
+async def _history_points(range_name: str, demo: bool, downsample: bool = False, *, start_iso: Optional[str] = None) -> List[Dict[str, Any]]:
     if demo:
         return mock_phase2_history(range_name)
     since = datetime.now(timezone.utc).timestamp() - RANGE_MINUTES[range_name] * 60
-    since_iso = datetime.fromtimestamp(since, timezone.utc).isoformat()
+    since_iso = start_iso or datetime.fromtimestamp(since, timezone.utc).isoformat()
     projection = {
         "_id": 0, "ts": 1, "smartshunt_status": 1, "smartshunt_dc_power_w": 1,
         "smartshunt_voltage_v": 1, "smartshunt_current_a": 1, "smartshunt_soc_pct": 1,
@@ -137,8 +138,8 @@ async def _history_points(range_name: str, demo: bool, downsample: bool = False)
     }
     cursor = db.snapshots.find(
         {"ts": {"$gte": since_iso}, "phase2_source": "smartshunt", "demo": False}, projection
-    ).sort("ts", 1).limit(10000)
-    rows = await cursor.to_list(10000)
+    ).sort("ts", 1).limit(MAX_DAY_ROWS)
+    rows = await cursor.to_list(MAX_DAY_ROWS)
     points = []
     last_source_ts = None
     for row in rows:
@@ -179,7 +180,8 @@ async def phase2_history(range: str = "6h") -> Phase2HistoryResponse:
 async def phase2_today() -> Phase2TodayResponse:
     cfg = await get_config()
     demo = bool(cfg.get("demo_mode"))
-    points = await _history_points("24h", demo)
-    midnight = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
-    points = [point for point in points if datetime.fromisoformat(point["ts"]) >= midnight]
+    now = datetime.now(timezone.utc)
+    midnight, _ = local_day_bounds(local_today(now))
+    points = await _history_points("24h", demo, start_iso=midnight.isoformat())
+    points = [point for point in points if midnight <= datetime.fromisoformat(point["ts"]) < now]
     return Phase2TodayResponse(**summarize_phase2_points(points))

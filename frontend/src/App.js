@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-route
 import { Toaster } from "@/components/ui/sonner";
 import { MotionProvider } from "./lib/motion";
 import Layout from "./components/Layout";
+import WallDisplay from "./pages/WallDisplay";
 import Dashboard from "./pages/Dashboard";
 import History from "./pages/History";
 import Control from "./pages/Control";
@@ -42,6 +43,7 @@ function App() {
             <Route path="doku" element={<Docs />} />
             <Route path="vorschau" element={<PreviewIndex />} />
           </Route>
+          <Route path="/wanddisplay" element={<WallDisplay />} />
           <Route path="/kpi-preview" element={<KpiPreview />} />
           <Route path="/scadavis-preview" element={<ScadavisPreview />} />
           <Route path="/report-preview" element={<Report />} />

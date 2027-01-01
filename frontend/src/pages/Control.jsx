@@ -1,3 +1,5 @@
+import { RulePanel } from "../components/Assist";
+import Approvals from "../components/Approvals";
 import { useState, useMemo, useEffect } from "react";
 import { controlHoymiles, controlTrucki, getLive } from "../lib/api";
 import IntroCard from "../components/IntroCard";
@@ -11,7 +13,7 @@ const INTRO_SECTIONS = [
   },
   {
     label: "Hoymiles · Parameter",
-    body: <span><b>Limit (%)</b>: 0–100, nicht-persistent, mit Live-Slider · <b>Power ON/OFF</b>: schaltet WR an/aus · <b>Restart</b>: WR-Neustart (Verbindungsabbruch ~30 s). Endpoint: <code className="text-cyan-300">POST /api/control/hoymiles</code> {"{action, value}"}.</span>,
+    body: <span><b>Limit (W)</b> · Temporäre Obergrenze für den HM1500. ON/OFF schaltet den Wechselrichter, Restart startet ihn neu.</span>,
   },
   {
     label: "Trucki · AC-Steuerung",
@@ -68,7 +70,7 @@ function PrimaryButton({ children, accent = "#06B6D4", ...props }) {
   );
 }
 
-function SliderControl({ label, value, onChange, onSend, min = 0, max = 100, step = 1, unit = "%", accent = "#06B6D4", busy, current, testid }) {
+function SliderControl({ label, value, onChange, onSend, min = 0, max = 100, step = 1, unit = "%", accent = "#06B6D4", busy, current, testid, missing }) {
   const sliderValue = useMemo(() => [value], [value]);
   const hasCurrent = current !== null && current !== undefined && !isNaN(current);
   const matchesDevice = hasCurrent && Math.round(current) === Math.round(value);
@@ -106,7 +108,7 @@ function SliderControl({ label, value, onChange, onSend, min = 0, max = 100, ste
       )}
       <div className="flex items-center justify-between">
         <div className="font-mono text-[10px] text-white/40">{min}{unit} ─ {max}{unit}</div>
-        <PrimaryButton onClick={onSend} disabled={busy} accent={accent} data-testid={`${testid}-send`}>
+        <PrimaryButton onClick={onSend} disabled={busy || missing} accent={accent} data-testid={`${testid}-send`}>
           <Send size={12} className="mr-1.5" /> Senden
         </PrimaryButton>
       </div>
@@ -147,7 +149,7 @@ function StatusPill({ label, on }) {
 }
 
 export default function Control() {
-  const [limit, setLimit] = useState(100);
+  const [limit, setLimit] = useState(null);
   const [truLimit, setTruLimit] = useState(300);
   const [truTarget, setTruTarget] = useState(15);
   const [truMin, setTruMin] = useState(0);
@@ -165,7 +167,7 @@ export default function Control() {
 
   const applyDevice = (l) => {
     const a = l?.ahoy || {}, t = l?.trucki || {};
-    if (a.limit_percent != null) setLimit(Math.round(a.limit_percent));
+    setLimit(null);
     if (t.ac_setpoint_w != null) setTruLimit(Math.round(t.ac_setpoint_w));
     if (t.target_w != null) setTruTarget(Math.round(t.target_w));
     if (t.min_power_w != null) setTruMin(Math.round(t.min_power_w));
@@ -205,6 +207,8 @@ export default function Control() {
   return (
     <div className="space-y-6 page-reveal" data-testid="control-page">
       <IntroCard title="Steuerung" sections={INTRO_SECTIONS} accent="#F87171" testid="intro-control" />
+      <RulePanel />
+      <Approvals />
 
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div className="flex items-stretch gap-3">
@@ -238,13 +242,15 @@ export default function Control() {
         {/* Hoymiles — kompakter */}
         <Panel title="Hoymiles HM1500 · Ahoy DTU" accent="#FACC15" testid="control-hoymiles">
           <SliderControl
-            label="Power-Limit"
-            value={limit}
+            label="Temporäres Limit · Wert zuerst wählen"
+            value={limit ?? 0} missing={limit == null}
             onChange={setLimit}
             onSend={() => runHoy("limit", limit)}
-            min={0} max={100} step={1} unit="%" accent="#FACC15"
-            busy={busy} current={dvAhoy("limit_percent")} testid="hoy-limit"
+            min={0} max={1500} step={1} unit="W" accent="#FACC15"
+            busy={busy} current={null} testid="hoy-limit"
           />
+          <button className="text-sm text-cyan-200" disabled={busy} onClick={() => setLimit(0)}>0 W auswählen</button>
+          <p>Gemeldetes Limit · {dvAhoy("limit_percent") ?? "–"} %</p>
           <Divider label="Aktionen" />
           <div className="grid grid-cols-3 gap-2">
             <NeoButton onClick={() => runHoy("power_on")} disabled={busy} data-testid="btn-hoy-on">

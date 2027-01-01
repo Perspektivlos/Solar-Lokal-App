@@ -3,7 +3,7 @@ from datetime import date, datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional
 
 from energy_balance import MAX_ENERGY_GAP_SECONDS, PV_PEAK_W
-from verlauf import load_day_rows
+from verlauf import load_day_rows, samples_per_day
 
 LIMIT_SHARE = 0.97        # ab 97 % der Grenze gilt ein Gerät als „an der Grenze"
 LIMIT_HINT_MIN = 15       # Hinweis ab 15 min an der Grenze je Tag
@@ -225,13 +225,23 @@ async def stored_days(db, first: date, last: date, first_safe: date, today: date
     if empty:  # Altbestand ohne Messwerte (vor dem Fix gespeichert) verwerfen
         await db.device_days.delete_many({"_id": {"$in": empty}, "measured": {"$ne": True}})
     day = max(first, first_safe)
-    while day <= last and day < today:
+    end = min(last, today - timedelta(days=1))
+    counts = await samples_per_day(db, day, end, FIELDS) if day <= end else {}
+    while day <= end:
         key = day.isoformat()
-        if key not in docs:
-            devices = summarize_devices(await load_day_rows(db, day, fields=FIELDS))
+        # Rebuild from source after late inserts. Retention must never shrink an archive.
+        count, revision = counts.get(day, (0, None))
+        cached = docs.get(key, {})
+        if count and count >= cached.get("samples", 0) and revision != cached.get("revision"):
+            rows = await load_day_rows(db, day, fields=FIELDS)
+            devices = summarize_devices(rows)
             if any(v.get("measured") for v in devices.values()):
-                doc = {"_id": key, "devices": devices, "measured": True, "stored_at": datetime.now(timezone.utc).isoformat()}
+                doc = {"_id": key, "devices": devices, "samples": len(rows), "revision": revision, "measured": True, "stored_at": datetime.now(timezone.utc).isoformat()}
                 await db.device_days.update_one({"_id": key}, {"$set": doc}, upsert=True)
                 docs[key] = doc
+            elif cached.get("revision") and len(rows) == count:
+                # A correction can retract the last valid measurement.
+                await db.device_days.delete_one({"_id": key, "revision": cached["revision"]})
+                docs.pop(key, None)
         day += timedelta(days=1)
     return [{"date": k, "devices": v["devices"]} for k, v in sorted(docs.items())]

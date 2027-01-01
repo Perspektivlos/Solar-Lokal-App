@@ -155,10 +155,13 @@ def build_smartshunt_state(
         return _number(raw.get(path), digits)
 
     power = metric("Dc/0/Power", 1)
+    power_ts = field_ts.get("Dc/0/Power") if power is not None else None
     current = metric("Dc/0/Current", 2)
     if power is None and current is not None:
         voltage = metric("Dc/0/Voltage", 2)
         power = round(current * voltage, 1) if voltage is not None else None
+        if power is not None and field_ts.get("Dc/0/Current") and field_ts.get("Dc/0/Voltage"):
+            power_ts = min(field_ts["Dc/0/Current"], field_ts["Dc/0/Voltage"])
     if (power or 0) > 1 or (current or 0) > 0.05:
         direction = "charging"
     elif (power or 0) < -1 or (current or 0) < -0.05:
@@ -201,6 +204,7 @@ def build_smartshunt_state(
         "voltage_v": metric("Dc/0/Voltage", 2),
         "current_a": current,
         "power_w": power,
+        "power_ts": power_ts,
         "soc_pct": metric("Soc", 1),
         "time_to_go_s": metric("TimeToGo", 0) if direction == "discharging" else None,
         "consumed_ah": metric("ConsumedAmphours", 2),

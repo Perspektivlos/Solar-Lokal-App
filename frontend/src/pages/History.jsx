@@ -11,6 +11,8 @@ import { Phase2History } from "../components/dcac/Phase2History";
 import { RANGES, bucketize, hhmm } from "../components/verlauf/shared";
 import DayTitleBar from "../components/verlauf-day/DayTitleBar";
 import DayToolbar from "../components/verlauf-day/DayToolbar";
+import { HistoryAssist } from "../components/Assist";
+import DayReview from "../components/verlauf-day/DayReview";
 import { DayMulti, DayFour } from "../components/verlauf-day/DayCurves";
 import DayBalanceTable from "../components/verlauf-day/DayBalanceTable";
 import GrafanaHint from "../components/verlauf-day/GrafanaHint";
@@ -110,6 +112,8 @@ export default function History() {
             <DayStatus label="Tag" day={day.data} loading={day.loading} error={day.error} best={bestOf(date)} testid="vd-status-day" />
             {compareDate && <DayStatus label="Vergleich" day={cmp.data} loading={cmp.loading} error={cmp.error} best={bestOf(compareDate)} testid="vd-status-compare" />}
           </div>
+          <DayReview day={day.data} key={date} />
+          <HistoryAssist day={date} key={"assist-"+date} />
           {view === "multi"
             ? <DayMulti rows={rows} day={date} compare={compareProps && compareDate} loading={day.loading} />
             : <DayFour rows={rows} day={date} compare={compareProps && compareDate} loading={day.loading} />}

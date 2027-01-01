@@ -61,7 +61,8 @@ async def fetch_shelly(ip: str) -> Optional[Dict[str, Any]]:
         })
     return {
         "online": True,
-        "total_power": data.get("total_act_power", sum(p["power"] for p in phases)),
+        "total_power": data.get("total_act_power", sum(p["power"] for p in phases)
+                                if all(data.get(f"{ch}_act_power") is not None for ch in "abc") else None),
         "phases": phases,
     }
 
@@ -75,7 +76,7 @@ async def fetch_ahoy(ip: str, inverter_id: int = 0) -> Optional[Dict[str, Any]]:
     total = 0.0
     if inv and "ch" in inv:
         for idx, ch in enumerate(inv.get("ch", [])[1:], start=1):
-            p = ch[2] if len(ch) > 2 else 0
+            p = ch[2] if len(ch) > 2 else None
             total += p or 0
             channels.append({
                 "ch": idx,
@@ -86,7 +87,7 @@ async def fetch_ahoy(ip: str, inverter_id: int = 0) -> Optional[Dict[str, Any]]:
             })
     return {
         "online": True,
-        "total_power": total,
+        "total_power": total if channels and all(ch["power"] is not None for ch in channels) else None,
         "max_power_w": (inv or {}).get("max_power_w") or (inv or {}).get("max_power"),
         "limit_percent": (inv or {}).get("power_limit_read", 100),
         "channels": channels,
@@ -130,7 +131,7 @@ async def fetch_victron(ip: str) -> Optional[Dict[str, Any]]:
     data = await _http_get(f"http://{ip}/api/v1/system")
     if not data:
         return None
-    return {"online": True, "mppts": data.get("mppts", []), "total_power": data.get("pv_power", 0)}
+    return {"online": True, "mppts": data.get("mppts", []), "total_power": data.get("pv_power")}
 
 
 # ---------- Live-data aggregator ----------
@@ -228,20 +229,20 @@ async def collect_live(cfg: Dict[str, Any]) -> Dict[str, Any]:
     #  - Hoymiles HM1500 speist AC direkt ins Haus/Netz.
     #  - Trucki/SUN-Wechselrichter entlädt den Akku ins AC-Netz.
     #  - Shelly Pro 3EM misst am Netzanschluss (+Bezug / −Einspeisung).
-    pv_ac_power = ahoy.get("total_power", 0) or 0
-    pv_dc_power = victron.get("total_power", 0) or 0
-    pv_power = pv_ac_power + pv_dc_power
-    grid_power = shelly.get("total_power", 0) or 0
+    pv_ac_power = ahoy.get("total_power") if ahoy.get("online") else None
+    pv_dc_power = victron.get("total_power") if victron.get("online") else None
+    pv_power = (pv_ac_power or 0) + (pv_dc_power or 0)
+    grid_power = shelly.get("total_power") if shelly.get("online") else None
 
     ac_display = trucki.get("ac_display_w") if trucki.get("online") is True else None
     try:
         battery_discharge_w = max(0.0, float(ac_display)) if ac_display is not None else 0.0
     except (TypeError, ValueError):
         battery_discharge_w = 0.0
-    battery_charge_w = max(0.0, pv_dc_power)
+    battery_charge_w = max(0.0, pv_dc_power or 0)
     battery_net = battery_charge_w - battery_discharge_w
 
-    house_power = pv_ac_power + battery_discharge_w + grid_power
+    house_power = (pv_ac_power or 0) + battery_discharge_w + (grid_power or 0)
     house_power = max(0.0, house_power)
 
     result = {
@@ -260,9 +261,9 @@ async def collect_live(cfg: Dict[str, Any]) -> Dict[str, Any]:
         "smartshunt": smartshunt,
         "summary": {
             "pv_power": round(pv_power, 1),
-            "pv_ac_power": round(pv_ac_power, 1),
-            "pv_dc_power": round(pv_dc_power, 1),
-            "grid_power": round(grid_power, 1),
+            "pv_ac_power": round(pv_ac_power, 1) if pv_ac_power is not None else None,
+            "pv_dc_power": round(pv_dc_power, 1) if pv_dc_power is not None else None,
+            "grid_power": round(grid_power, 1) if grid_power is not None else None,
             "battery_power": round(battery_net, 1),
             "battery_charge_w": round(battery_charge_w, 1),
             "battery_discharge_w": round(battery_discharge_w, 1),

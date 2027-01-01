@@ -1,6 +1,7 @@
 /* Einheitliche UI-Primitive für das Solar-Dashboard:
    GlassCard, Status-Badges, dominante Live-Metriken, Sparkline, Delta. */
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { sources } from "./FlowDetails";
 import { Wifi, WifiOff, Radio, TriangleAlert, ArrowDownToLine, ArrowUpFromLine, ExternalLink, ChevronDown, BookOpen, Star } from "lucide-react";
 
 export const COLOR = {
@@ -168,10 +169,29 @@ export function Stat({ label, value, unit, color, testid }) {
 export function SectionHeader({ label, color = "#64748b", icon: Icon, href, details, alarms, testid, pinned, onPin }) {
   const [open, setOpen] = useState(false);
   const hasDetails = Array.isArray(details) && details.length > 0;
+  const help = useRef(null);
+  const heading = useRef(null);
+  const [shown, setShown] = useState([]);
   const alarmList = Array.isArray(alarms) ? alarms : [];
   const hasCritical = alarmList.some((a) => a.severity === "critical");
   return (
-    <div data-testid={testid}>
+    <div data-testid={testid} ref={heading} tabIndex={-1}>
+      <dialog ref={help} aria-label={`Gerätehilfe ${label}`}
+        onClose={() => {
+          const trigger = heading.current?.querySelector("[data-help]");
+          (trigger || heading.current)?.focus({ preventScroll: true });
+        }}
+        className="m-auto max-h-[85dvh] w-[min(26rem,92vw)] overflow-auto rounded-xl border border-amber-300/30 bg-slate-950 p-4 text-slate-100 backdrop:bg-black/70">
+        <h2 className="font-semibold">Gerätehilfe · {label}</h2>
+        {shown.map((alarm, index) => {
+          const key = { trucki: "sun2000", smartshunt: "battery", ahoy: "hoymiles", shelly: "grid", victron: "victron" }[alarm.device];
+          return <section className="my-4 space-y-2 text-sm" key={alarm.id || index}>
+            <p className="text-amber-300">{alarm.message || alarm.label || alarm.code}</p>
+            <p>{sources[key]?.[1] || "Prüfe den Gerätestatus und das Messalter in der Diagnose."}</p>
+          </section>;
+        })}
+        <button type="button" className="w-full rounded-lg bg-cyan-300/15 p-3 text-cyan-200" onClick={() => help.current.close()}>Zurück zur Karte</button>
+      </dialog>
       <div className="relative rounded-xl overflow-hidden flex flex-wrap items-center gap-3 px-4 py-2.5"
         style={{ background: "linear-gradient(150deg, #0d1626 0%, #070c18 100%)", border: `1px solid ${color}3a`, boxShadow: `inset 0 1px 0 rgba(226,232,240,0.05), 0 14px 34px -24px #000, 0 0 22px -14px ${color}` }}>
         <span className="absolute top-0 left-0 right-0 h-[2px] pointer-events-none" style={{ background: `linear-gradient(90deg, ${color}, transparent 70%)`, boxShadow: `0 0 10px ${color}` }} />
@@ -198,11 +218,15 @@ export function SectionHeader({ label, color = "#64748b", icon: Icon, href, deta
           </button>
         )}
         {alarmList.length > 0 && (
+          <button type="button" data-help aria-haspopup="dialog" aria-label={`Gerätehilfe: ${label}, ${alarmList.length} ${alarmList.length === 1 ? "Meldung" : "Meldungen"}`}
+            className="inline-flex min-h-11 items-center gap-2 text-xs text-amber-200"
+            onClick={() => { setShown(alarmList); help.current.showModal(); }}>
           <Badge
             kind={hasCritical ? "KRITISCH" : "WARN"}
             label={`${alarmList.length} ${alarmList.length === 1 ? "Alarm" : "Alarme"}`}
             testid={testid ? `${testid}-alarm` : undefined}
-          />
+          /> Hilfe
+          </button>
         )}
         {href && (
           <a

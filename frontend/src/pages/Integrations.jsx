@@ -1,3 +1,4 @@
+import { LocalAI } from "../components/Assist";
 import { useEffect, useState } from "react";
 import { getConfig, putConfig, getIntegrationsStatus } from "../lib/api";
 import IntroCard from "../components/IntroCard";
@@ -122,6 +123,7 @@ export default function Integrations() {
       </div>
 
       {/* MQTT */}
+      <LocalAI />
       <Section title="MQTT · Mosquitto" accent="#06B6D4" enabled={cfg.mqtt.enabled} onToggle={(v) => upd("mqtt", { enabled: v })} testid="card-mqtt" switchTestid="switch-mqtt-enabled">
         <Field label="Host" data-testid="input-mqtt-host" value={cfg.mqtt.host} onChange={(e) => upd("mqtt", { host: e.target.value })} />
         <Field label="Port" type="number" data-testid="input-mqtt-port" value={cfg.mqtt.port} onChange={(e) => upd("mqtt", { port: Number(e.target.value) })} />

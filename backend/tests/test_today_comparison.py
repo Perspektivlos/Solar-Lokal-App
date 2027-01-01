@@ -1,5 +1,6 @@
-# Tagesvergleich: public today API compatibility and isolated UTC boundary/integration checks.
+# Tagesvergleich: public today API compatibility and isolated Berlin boundary/integration checks.
 import ast
+from verlauf import local_day_bounds, local_today, MAX_DAY_ROWS
 import asyncio
 import os
 from datetime import datetime, timezone, timedelta
@@ -55,12 +56,15 @@ def test_today_public_default_matches_zero():
         assert default[field] == explicit[field]
 
 
-@pytest.mark.parametrize('offset', [0, 1])
-def test_today_utc_boundaries_and_energy(offset):
+@pytest.mark.parametrize('offset,month,day,shift,hours', [
+    (0, 2, 18, 1, 24), (1, 2, 18, 1, 24),
+    (1, 3, 30, 1, 23), (1, 10, 26, 2, 25),
+])
+def test_today_berlin_boundaries_and_energy(offset, month, day, shift, hours):
     # Execute the actual route body with a deterministic in-memory cursor; no API is mocked.
-    now = datetime(2026, 2, 18, 12, 0, tzinfo=timezone.utc)
-    start = now.replace(hour=0) - timedelta(days=offset)
-    end = now if offset == 0 else start + timedelta(days=1)
+    now = datetime(2026, month, day, 12, 0, tzinfo=timezone.utc)
+    start = now.replace(hour=0) - timedelta(days=offset, hours=shift)
+    end = now if offset == 0 else start + timedelta(hours=hours)
 
     class FrozenDatetime(datetime):
         @classmethod
@@ -91,14 +95,14 @@ def test_today_utc_boundaries_and_energy(offset):
         async def to_list(self, count):
             return self.selected
 
-    tree = ast.parse((Path(__file__).parents[1] / 'routes.py').read_text())
+    tree = ast.parse((Path(__file__).parents[1] / 'routes.py').read_text(encoding='utf-8'))
     helper_names = {'_safe_power', '_charge_w', '_discharge_w', '_flow_components', '_summarize_energy_rows'}
-    helper_tree = ast.parse((Path(__file__).parents[1] / 'energy_balance.py').read_text())
+    helper_tree = ast.parse((Path(__file__).parents[1] / 'energy_balance.py').read_text(encoding='utf-8'))
     helpers = [n for n in helper_tree.body if isinstance(n, ast.FunctionDef) and n.name in helper_names]
     route = next(n for n in tree.body if isinstance(n, ast.AsyncFunctionDef) and n.name == 'today')
     route.decorator_list = []
     module = ast.fix_missing_locations(ast.Module(body=helpers + [route], type_ignores=[]))
-    namespace = {'datetime': FrozenDatetime, 'timezone': timezone, 'timedelta': timedelta,
+    namespace = dict(local_day_bounds=local_day_bounds, local_today=local_today, MAX_DAY_ROWS=MAX_DAY_ROWS) | {'datetime': FrozenDatetime, 'timezone': timezone, 'timedelta': timedelta,
                  'Dict': Dict, 'Any': Any, 'List': list, 'MAX_ENERGY_GAP_SECONDS': 600,
                  'db': SimpleNamespace(snapshots=Cursor())}
     exec(compile(module, 'routes.py', 'exec'), namespace)

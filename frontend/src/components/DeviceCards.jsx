@@ -1,6 +1,7 @@
 /* Vier große Geräte-KPI-Karten (SCADA-Control-Room-Look) – ersetzen die
  * bisherige 6-Kachel-LCD-Leiste. Werte kommen aus dem Live-/Today-Payload.
  * Karten: Solar PV · SmartShunt Batterie DC · Hausverbrauch · Stromnetz. */
+import { measuredPower } from "../lib/measuredPower";
 import { Sun, BatteryCharging, Home, Cable } from "lucide-react";
 import { COLOR, formatNum } from "./solar-ui";
 import { HOYMILES_NOMINAL_W, VICTRON_PEAK_W, mpptPeakW, utilizationPercent } from "../lib/mppt";
@@ -127,7 +128,7 @@ export default function DeviceCards({ live, today, display }) {
   const labels = { ...DEFAULT_LABELS, ...(display?.labels || {}) };
   const mppts = victron?.mppts || [];
   const phases = shelly?.phases || [];
-  const grid = summary?.grid_power ?? 0;
+  const grid = measuredPower(shelly);
   const battery = summary?.battery_power;
   const importing = grid >= 0;
   const hoymilesPeak = known(ahoy?.max_power_w) && Number(ahoy.max_power_w) > 0 ? Number(ahoy.max_power_w) : HOYMILES_NOMINAL_W;
@@ -143,7 +144,7 @@ export default function DeviceCards({ live, today, display }) {
       badge: { label: pvActive ? "Aktiv" : "Inaktiv", color: pvActive ? COLOR.pv : "#64748b" },
       bigValue: formatNum(summary?.pv_power, 0), bigUnit: "W", bigPercent: utilizationPercent(summary?.pv_power, solarPeak), peakW: solarPeak, bigNote: `Tagesertrag ${formatNum(today?.pv_kwh, 2)} kWh`,
       rows: [
-        { metric: true, testid: "device-metric-hoymiles", label: "Hoymiles HM-1500", power: ahoy?.total_power, percent: utilizationPercent(ahoy?.total_power, hoymilesPeak), peak: hoymilesPeak, color: COLOR.pv },
+        { metric: true, testid: "device-metric-hoymiles", label: "Hoymiles HM-1500", power: measuredPower(ahoy), percent: utilizationPercent(measuredPower(ahoy), hoymilesPeak), peak: hoymilesPeak, color: COLOR.pv },
         { metric: true, testid: "device-metric-mppt-1", label: `${mppts[0]?.name || "Victron MPPT #1"} (DC)`, power: mppts[0]?.pv_power, percent: utilizationPercent(mppts[0]?.pv_power, mpptPeakW(0)), peak: mpptPeakW(0), color: COLOR.victron },
         { metric: true, testid: "device-metric-mppt-2", label: `${mppts[1]?.name || "Victron MPPT #2"} (DC)`, power: mppts[1]?.pv_power, percent: utilizationPercent(mppts[1]?.pv_power, mpptPeakW(1)), peak: mpptPeakW(1), color: COLOR.victron },
       ],
@@ -163,14 +164,14 @@ export default function DeviceCards({ live, today, display }) {
       badge: { label: "Live", color: HOUSE_ACCENT },
       bigValue: formatNum(summary?.house_power, 0), bigUnit: "W", bigNote: `Tagesbedarf ${formatNum(today?.consumption_kwh, 2)} kWh`,
       rows: [
-        { label: "Hoymiles (direkt)", value: `${formatNum(ahoy?.total_power, 0)} W`, color: COLOR.pv },
+        { label: "Hoymiles (direkt)", value: `${formatNum(measuredPower(ahoy), 0)} W`, color: COLOR.pv },
         { label: "Sun-2000 AC-Ausgang", value: `${formatNum(summary?.inverter_ac_power_w, 0)} W`, color: "#8B5CF6" },
-        { label: "Netz (Shelly 3EM)", value: `${importing ? "+" : "−"}${formatNum(Math.abs(grid), 0)} W`, sub: importing ? "Bezug" : "Einsp.", color: importing ? COLOR.grid_imp : COLOR.grid_exp },
+        { label: "Netz (Shelly 3EM)", value: `${signedPower(grid)} W`, sub: grid == null ? "–" : importing ? "Bezug" : "Einsp.", color: importing ? COLOR.grid_imp : COLOR.grid_exp },
       ],
     },
     {
       testid: "device-card-grid", accent: importing ? COLOR.grid_imp : COLOR.grid_exp, icon: Cable, title: "Stromnetz", desc: labels.grid,
-      badge: { label: importing ? "Bezug" : "Einspeisung", color: importing ? COLOR.grid_imp : COLOR.grid_exp },
+      badge: { label: grid == null ? "Keine Daten" : importing ? "Bezug" : "Einspeisung", color: importing ? COLOR.grid_imp : COLOR.grid_exp },
       bigValue: signedPower(grid), bigUnit: "W", bigPercent: null, percentLabel: "Bezugsanteil", peakW: null, bigNote: `Bezug ${formatNum(today?.grid_import_kwh, 2)} · Export ${formatNum(today?.grid_export_kwh, 2)} kWh`,
       rows: phases.map((p) => ({
         metric: true,

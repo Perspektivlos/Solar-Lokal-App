@@ -5,6 +5,8 @@
  * DC-gekoppelt: Victron-MPPTs laden den Akku, Trucki entlädt ihn ins AC-Netz,
  * Hoymiles speist AC direkt. Energieströme als durchgehende SCADA-Lichtbalken
  * mit runden Photonen; Geschwindigkeit und Dichte skalieren mit der Leistung. */
+import FlowDetails from "./FlowDetails";
+import { measuredPower } from "../lib/measuredPower";
 import { useState, useEffect, useRef } from "react";
 import { Activity } from "lucide-react";
 import { useMotion } from "../lib/motion";
@@ -172,7 +174,7 @@ function Emblem({ node, reduced }) {
 
 // ---------- Knoten-Karte ----------
 
-function NodeCard({ node, dim, reduced, onHover }) {
+function NodeCard({ node, dim, reduced, onHover, onSelect }) {
   const { x, y, color, active, value, unit, label, sub, testid, badge, util, peakUtil, warn, peakW, percent, percentLabel, peakLabel = "Nenn" } = node;
   const left = x - NODE_W / 2;
   const top = y - NODE_H / 2;
@@ -188,7 +190,16 @@ function NodeCard({ node, dim, reduced, onHover }) {
   const powerFontSize = hasComparison && String(value).length >= 6 ? (percentText.length >= 3 ? 14.5 : 16) : (hasComparison ? 18 : 24);
   return (
     <g data-testid={testid}
-       onMouseEnter={() => onHover(node.key)} onMouseLeave={() => onHover(null)} onClick={() => onHover(node.key)}
+       role="button" tabIndex={0} aria-haspopup="dialog" aria-label={`Messwerte: ${node.label}`}
+       className="focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-300"
+       onMouseEnter={() => onHover(node.key)} onMouseLeave={() => onHover(null)}
+       onClick={(event) => { event.currentTarget.focus(); onSelect(node.key); }}
+       onKeyDown={(event) => {
+         if (event.key === "Enter" || event.key === " ") {
+           event.preventDefault();
+           onSelect(node.key);
+         }
+       }}
        style={{ opacity: dim ? 0.28 : 1, transition: "opacity 0.3s cubic-bezier(0.4,0,0.2,1)", cursor: "pointer" }}>
       {active && (
         <rect x={left - 2.5} y={top - 2.5} width={NODE_W + 5} height={NODE_H + 5} rx="10" fill="none"
@@ -340,7 +351,8 @@ const avg = (a) => (a.length ? a.reduce((s, x) => s + (x || 0), 0) / a.length : 
 const sumA = (a) => (a.length ? a.reduce((s, x) => s + (x || 0), 0) : null);
 const f1 = (x) => (x == null || isNaN(x) ? "n/a" : (Math.round(x * 10) / 10).toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 }));
 
-export default function EnergyFlow({ summary, trucki, devices, shelly, ahoy, victron, timestamp, sun, phase2 = false, smartshunt }) {
+export default function EnergyFlow({ demo, summary, trucki, devices, shelly, ahoy, victron, timestamp, sun, phase2 = false, smartshunt }) {
+  const [selected, setSelected] = useState(null);
   const [hover, setHover] = useState(null);
   const { reduced } = useMotion();
 
@@ -349,24 +361,24 @@ export default function EnergyFlow({ summary, trucki, devices, shelly, ahoy, vic
   const _todayKey = new Date().toDateString();
   if (peakRef.current.day !== _todayKey) peakRef.current = { day: _todayKey, vals: {} };
 
-  const pv = summary?.pv_power || 0;
-  const pvAc = summary?.pv_ac_power ?? pv;
-  const pvDc = summary?.pv_dc_power || 0;
-  const grid = summary?.grid_power || 0;
-  const batteryMetric = summary?.battery_power;
+  const pvAc = measuredPower(ahoy);
+  const pvDc = phase2 ? measuredPower(victron) : summary?.pv_dc_power;
+  const pv = pvAc == null && pvDc == null ? null : summary?.pv_power;
+  const grid = measuredPower(shelly);
+  const batteryMetric = smartshunt?.status === "stale" || smartshunt?.status === "unavailable" ? null : summary?.battery_power;
   const battery = known(batteryMetric) ? Number(batteryMetric) : 0;
   const charge = summary?.battery_charge_w || 0;
   const discharge = summary?.battery_discharge_w || 0;
   const house = summary?.house_power || 0;
   const soc = summary?.battery_soc;
   const socMetric = known(summary?.battery_soc) ? Math.max(0, Math.min(100, Number(summary.battery_soc))) : null;
-  const truckiAcOnline = trucki?.online === true;
+  const truckiAcOnline = trucki?.online === true && !trucki.stale && trucki.status !== "stale";
 
   const importActive = grid > 20;
   const exportActive = grid < -20;
   const pvAcActive = pvAc > 5;
-  const chargeActive = charge > 20;
-  const dischargeActive = discharge > 20;
+  const chargeActive = known(batteryMetric) && charge > 20;
+  const dischargeActive = known(batteryMetric) && discharge > 20;
   // SUN offline: kein AC-Wert, auch wenn eine 0 mitgeliefert wird.
   const inverterAcMetric = phase2 ? (truckiAcOnline ? summary?.inverter_ac_power_w : null) : discharge;
   const inverterAc = known(inverterAcMetric) ? Number(inverterAcMetric) : 0;
@@ -393,7 +405,7 @@ export default function EnergyFlow({ summary, trucki, devices, shelly, ahoy, vic
   const pvNightSub = isNight ? `Aufgang in ${sunriseStr}` : "inaktiv";
 
   const gridColor = grid >= 0 ? COLOR.grid_import : COLOR.grid_export;
-  let gridLabel = "ausgeglichen";
+  let gridLabel = grid == null ? "–" : "ausgeglichen";
   if (importActive) gridLabel = "Bezug";
   else if (exportActive) gridLabel = "Einspeisung";
 
@@ -529,9 +541,9 @@ export default function EnergyFlow({ summary, trucki, devices, shelly, ahoy, vic
 
   const buildDetail = (key) => {
     if (key === "pv") {
-      const rows = [{ l: "Gesamt", v: `${round(pv)} W` }, { l: "AC · Hoymiles", v: `${round(pvAc)} W` }];
+      const rows = [{ l: "Gesamt", v: `${powerReadout(pv)} W` }, { l: "AC · Hoymiles", v: `${powerReadout(pvAc)} W` }];
       if (acV != null) rows.push({ l: "· Ø Spannung", v: `${f1(acV)} V` });
-      rows.push({ l: "DC · Victron", v: `${round(pvDc)} W` });
+      rows.push({ l: "DC · Victron", v: `${powerReadout(pvDc)} W` });
       rows.push({ l: "Nenn/Peak", v: compactPvPeak > 0 ? `${compactPvPeak} W` : "–" });
       rows.push({ l: "Auslastung", v: utilizationPercent(pv, compactPvPeak) == null ? "–" : `${round(utilizationPercent(pv, compactPvPeak))} %` });
       if (dcV != null) rows.push({ l: "· Ø PV-Spannung", v: `${f1(dcV)} V` });
@@ -565,8 +577,8 @@ export default function EnergyFlow({ summary, trucki, devices, shelly, ahoy, vic
       return { title: m.name || key.toUpperCase(), badge: "VENUS-OS", color: COLOR.dc, rows };
     }
     if (key === "victron") {
-      const rows = [{ l: "DC-Leistung", v: `${round(pvDc)} W` }];
-      mppts.forEach((m, i) => rows.push({ l: m.name || `MPPT ${i + 1}`, v: `${round(m.pv_power)} W · ${f1(m.pv_voltage)} V` }));
+      const rows = [{ l: "DC-Leistung", v: `${powerReadout(pvDc)} W` }];
+      mppts.forEach((m, i) => rows.push({ l: m.name || `MPPT ${i + 1}`, v: `${powerReadout(m.pv_power)} W · ${f1(m.pv_voltage)} V` }));
       if (dcV != null) rows.push({ l: "Ø PV-Spannung", v: `${f1(dcV)} V` });
       rows.push({ l: "Ertrag heute", v: `${f1(mppts.reduce((a, m) => a + (m.yield_today || 0), 0))} kWh` });
       rows.push({ l: "Modulfelder", v: "4× 425 + 4× 445 Wp" });
@@ -588,8 +600,8 @@ export default function EnergyFlow({ summary, trucki, devices, shelly, ahoy, vic
     }
     if (key === "hoymiles") {
       const rows = [
-        { l: "AC Leistung", v: `${round(pvAc)} W` },
-        { l: "Nenn / Auslastung", v: `${round(hoymilesPeak)} W · ${round(utilizationPercent(pvAc, hoymilesPeak))} %` },
+        { l: "AC Leistung", v: `${powerReadout(pvAc)} W` },
+        { l: "Nenn / Auslastung", v: `${round(hoymilesPeak)} W · ${powerReadout(utilizationPercent(pvAc, hoymilesPeak))} %` },
         { l: "Limit", v: `${ahoy?.limit_percent ?? 100} %` },
       ];
       ahoyCh.forEach((c) => rows.push({ l: `Kanal ${c.ch}`, v: `${round(c.power)} W · ${f1(c.voltage)} V` }));
@@ -620,13 +632,13 @@ export default function EnergyFlow({ summary, trucki, devices, shelly, ahoy, vic
     }
     const rows = [
       { l: "Verbrauch", v: `${round(house)} W` },
-      { l: "von Hoymiles", v: `${round(pvAc)} W` },
+      { l: "von Hoymiles", v: `${powerReadout(pvAc)} W` },
       { l: phase2 ? "aus Akku · AC" : "aus Akku", v: known(inverterAcMetric) ? `${round(inverterAc)} W` : "–" },
-      { l: "aus Netz", v: `${round(Math.max(0, grid))} W` },
+      { l: "aus Netz", v: `${grid == null ? "–" : round(Math.max(0, grid))} W` },
     ];
     return { title: "Haus", badge: "AC-LAST", color: COLOR.house, rows };
   };
-  const detail = isNodeHover ? buildDetail(hover) : null;
+  const detail = !selected && isNodeHover ? buildDetail(hover) : null;
 
   const VIEW_OPTS = [{ v: "auto", l: "Auto" }, { v: "compact", l: "Kompakt" }, { v: "detail", l: "Detail" }];
   const panelAccent = "#22D3EE";
@@ -731,7 +743,7 @@ export default function EnergyFlow({ summary, trucki, devices, shelly, ahoy, vic
 
           {flows.map((f) => <Flow key={f.id} flow={f} hover={hover} reduced={!flowAnim} onHover={setHover} tempo={tempo} />)}
           {nodes.map((n) => (
-            <NodeCard key={n.key} node={n} dim={hover && !nodeKeys[n.key]?.includes(hover)} reduced={reduced} onHover={setHover} />
+            <NodeCard key={n.key} node={n} dim={hover && !nodeKeys[n.key]?.includes(hover)} reduced={reduced} onHover={setHover} onSelect={setSelected} />
           ))}
           {activePills.map((f) => {
             const m = pathMid(f.d);
@@ -739,6 +751,12 @@ export default function EnergyFlow({ summary, trucki, devices, shelly, ahoy, vic
           })}
         </svg>
         </div>
+        {selected && present.has(selected) && (
+          <FlowDetails id={selected} detail={buildDetail(selected)} timestamp={timestamp} demo={demo}
+            readings={{ hoymiles: [ahoy, pvAc], grid: [shelly, grid], sun2000: [trucki, inverterAcMetric],
+              battery: [smartshunt, batteryMetric], victron: [victron, measuredPower(victron)] }}
+            onClose={() => { setSelected(null); setHover(null); }} />
+        )}
       </div>
     </div>
   );
