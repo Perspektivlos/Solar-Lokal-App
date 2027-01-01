@@ -109,9 +109,13 @@ def _handle_victron_topic(topic: str, payload: bytes, now_iso: str) -> None:
             return
         st = _mqtt_data["victron"]["instances"].setdefault(inst, {})
         st[path] = value
+        if path == "Yield/Power":
+            st["power_ts"] = now_iso
         st["_ts"] = now_iso
     elif service == "system" and inst_raw == "0":
         _mqtt_data["victron"]["system"][path] = value
+        if path == "Dc/Pv/Power":
+            _mqtt_data["victron"]["system_power_ts"] = now_iso
     elif service == "grid":
         _mqtt_data["victron"]["grid"][path] = value
     elif service == "battery":
@@ -141,9 +145,10 @@ def _handle_shelly_topic(topic: str, payload: bytes, now_iso: str) -> None:
                 "pf": float(obj.get(f"{ch}_pf", 0) or 0),
             })
         _mqtt_data["shelly"]["phases"] = phases
-        _mqtt_data["shelly"]["total_power"] = float(
-            obj.get("total_act_power", sum(p["power"] for p in phases)) or 0
-        )
+        total = obj.get("total_act_power")
+        if total is None and all(obj.get(f"{ch}_act_power") is not None for ch in "abc"):
+            total = sum(p["power"] for p in phases)
+        _mqtt_data["shelly"]["total_power"] = float(total) if total is not None else None
         _mqtt_data["shelly"]["_ts"] = now_iso
     elif sub == "online":
         _mqtt_data["shelly"]["online"] = (
@@ -154,11 +159,17 @@ def _handle_shelly_topic(topic: str, payload: bytes, now_iso: str) -> None:
 def _handle_ahoy_topic(topic: str, payload: bytes, now_iso: str) -> None:
     sub = topic[len("venus/pv/ahoydtu/"):]
     _mqtt_data["ahoy"]["raw"][sub] = _parse_mqtt_payload(payload)
+    if sub in ("HM1500/total", "total", "HM1500/ack_pwr_limit") or sub.startswith("HM1500/ch"):
+        _mqtt_data["ahoy"].setdefault("power_ts", {})[sub] = now_iso
     _mqtt_data["ahoy"]["_ts"] = now_iso
 
 
 def _handle_trucki_topic(prefix: str, sub: str, payload: bytes, now_iso: str) -> None:
     _mqtt_data["trucki"]["raw"][sub] = _parse_mqtt_payload(payload)
+    if sub in ("STATE", "ZEPC", "MINPOWER", "MAXPOWER", "TARGET", "ACSETPOINT"):
+        _mqtt_data["trucki"].setdefault("rule_ts", {})[sub] = now_iso
+    if sub == "ACDISPLAY":
+        _mqtt_data["trucki"]["ac_display_ts"] = now_iso
     _mqtt_data["trucki"]["prefix"] = prefix
     _mqtt_data["trucki"]["_ts"] = now_iso
 
@@ -227,7 +238,7 @@ def fetch_shelly_from_mqtt() -> Optional[Dict[str, Any]]:
     return {
         "online": s.get("online", True),
         "_ts": s.get("_ts"),
-        "total_power": round(s["total_power"], 1),
+        "total_power": round(s["total_power"], 1) if s["total_power"] is not None else None,
         "phases": [
             {"phase": p["phase"],
              "power": round(p["power"], 1),
@@ -258,7 +269,15 @@ def fetch_ahoy_from_mqtt() -> Optional[Dict[str, Any]]:
 
     total = _obj("HM1500/total") or _obj("total")
     ch0 = _obj("HM1500/ch0")
-    p_ac = float(total.get("P_AC", ch0.get("P_AC", 0)) or 0)
+    p_ac = None
+    power_ts = None
+    stamps = _mqtt_data["ahoy"].get("power_ts", {})
+    for key in ("HM1500/total", "total", "HM1500/ch0"):
+        value = _obj(key).get("P_AC")
+        if value not in (None, "") and not _is_stale(stamps.get(key, _mqtt_data["ahoy"]["_ts"])):
+            power_ts = stamps.get(key)
+            p_ac = float(value)
+            break
     yield_day_wh = float(total.get("YieldDay", ch0.get("YieldDay", 0)) or 0)  # Wh
     max_power_w = float(total.get("MaxPower", 0) or 0)
     available = int(raw.get("HM1500/available", 0) or 0)
@@ -271,6 +290,9 @@ def fetch_ahoy_from_mqtt() -> Optional[Dict[str, Any]]:
         c = _obj(f"HM1500/ch{ch}")
         channels.append({
             "ch": ch,
+            "measured_dc_w": (float(c["P_DC"]) if c.get("P_DC") not in (None, "")
+                              and stamps.get(f"HM1500/ch{ch}")
+                              and not _is_stale(stamps[f"HM1500/ch{ch}"]) else None),
             "power": round(float(c.get("P_DC", 0) or 0), 1),
             "voltage": round(float(c.get("U_DC", 0) or 0), 1),
             "current": round(float(c.get("I_DC", 0) or 0), 2),
@@ -279,9 +301,10 @@ def fetch_ahoy_from_mqtt() -> Optional[Dict[str, Any]]:
     return {
         "online": available > 0,
         "_ts": _mqtt_data["ahoy"].get("_ts"),
-        "total_power": round(p_ac, 1),
+        "power_ts": power_ts,
+        "total_power": round(p_ac, 1) if p_ac is not None else None,
         "max_power_w": round(max_power_w, 1) if max_power_w > 0 else None,
-        "limit_percent": round(float(limit or 100)),
+        "limit_percent": round(float(limit)) if limit not in (None, "") else None,
         "yield_day_kwh": round(yield_day_wh / 1000.0, 3),
         "channels": channels,
         "_via_mqtt": True,
@@ -350,7 +373,15 @@ def fetch_trucki_from_mqtt() -> Optional[Dict[str, Any]]:
     raw = _mqtt_data["trucki"]["raw"]
     if not raw or _is_stale(_mqtt_data["trucki"].get("_ts")):
         return None
-    return trucki_from_raw(raw)
+    display_ts = _mqtt_data["trucki"].get("ac_display_ts")
+    if display_ts and _is_stale(display_ts):
+        raw = {**raw, "ACDISPLAY": None}
+    stamps = _mqtt_data["trucki"].get("rule_ts", {})
+    fresh = all(stamps.get(k) and not _is_stale(stamps[k])
+                for k in ("STATE", "ZEPC", "MINPOWER", "MAXPOWER", "TARGET"))
+    result = trucki_from_raw(raw)
+    return {**result, "power_ts": display_ts,
+            "manual_mode_verified": bool(display_ts and fresh and result["manual_mode_verified"])}
 
 
 def trucki_from_raw(raw: Dict[str, Any]) -> Dict[str, Any]:
@@ -385,6 +416,9 @@ def trucki_from_raw(raw: Dict[str, Any]) -> Dict[str, Any]:
         "grid_meter_w": round(meter, 1),
         "ac_output": state_on,
         "zepc": zepc_on,
+        "manual_mode_verified": (zepc_raw.strip() in ("0", "OFF", "FALSE", "(DISABLED) 0")
+                                 and "ZEPC" in live and all(live.get(k) not in (None, "")
+                                 for k in ("MINPOWER", "MAXPOWER", "TARGET"))),
         "target_w": float(live.get("TARGET", 0) or 0),
         "min_power_w": float(live.get("MINPOWER", 0) or 0),
         "max_power_w": float(live.get("MAXPOWER", live.get("POWERLIMIT", 0)) or 0),
@@ -409,13 +443,15 @@ def fetch_victron_from_mqtt(cfg_victron: Dict[str, Any]) -> Optional[Dict[str, A
         if not st or _is_stale(st.get("_ts")):
             mppts.append({
                 "id": int(inst), "name": f"MPPT 150/35 [{inst}]",
-                "pv_power": 0, "pv_voltage": 0, "battery_voltage": 0,
+                "pv_power": None, "pv_voltage": 0, "battery_voltage": 0,
                 "yield_today": 0, "state": "–",
             })
             continue
         any_data = True
-        p = float(st.get("Yield/Power", 0) or 0)
-        total += p
+        stamp = st.get("power_ts", st.get("_ts"))
+        power = st.get("Yield/Power")
+        p = float(power) if power is not None and not _is_stale(stamp) else None
+        total += p or 0
         state_code = st.get("State")
         try:
             state_name = _VICTRON_STATE_NAMES.get(int(state_code), str(state_code)) if state_code is not None else "–"
@@ -424,7 +460,8 @@ def fetch_victron_from_mqtt(cfg_victron: Dict[str, Any]) -> Optional[Dict[str, A
         mppts.append({
             "id": int(inst),
             "name": f"MPPT 150/35 [{inst}]",
-            "pv_power": round(p, 1),
+            "pv_power": round(p, 1) if p is not None else None,
+            "power_ts": stamp,
             "pv_voltage": round(float(st.get("Pv/V", 0) or 0), 1),
             "battery_voltage": round(float(st.get("Dc/0/Voltage", 0) or 0), 2),
             "yield_today": round(float(st.get("History/Daily/0/Yield", 0) or 0), 3),
@@ -434,11 +471,17 @@ def fetch_victron_from_mqtt(cfg_victron: Dict[str, Any]) -> Optional[Dict[str, A
     if not any_data:
         return None
     sys_pv = _mqtt_data["victron"]["system"].get("Dc/Pv/Power")
+    stamp = _mqtt_data["victron"].get("system_power_ts")
+    if sys_pv is None or _is_stale(stamp):
+        complete = all(m["pv_power"] is not None for m in mppts)
+        sys_pv = total if complete else None
+        stamp = min((m["power_ts"] for m in mppts), default=None) if complete else None
     return {
         "online": True,
         "_via_mqtt": True,
         "mppts": mppts,
-        "total_power": round(float(sys_pv) if sys_pv is not None else total, 1),
+        "total_power": round(float(sys_pv), 1) if sys_pv is not None else None,
+        "power_ts": stamp,
     }
 
 

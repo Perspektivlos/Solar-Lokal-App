@@ -3,6 +3,7 @@ from datetime import date, datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional
 
 from energy_balance import _summarize_energy_rows
+from verlauf import load_day_rows, samples_per_day, local_today
 
 PROJECTION = {"_id": 0, "ts": 1, "pv_power": 1, "house_power": 1, "grid_power": 1,
               "battery_power": 1, "battery_charge_w": 1, "battery_discharge_w": 1,
@@ -31,6 +32,10 @@ async def summarize_day(db, day: date) -> Optional[Dict[str, Any]]:
     """Tageswerte eines UTC-Tags aus den Snapshots; None ohne Messdauer."""
     query = {"ts": {"$gte": day.isoformat(), "$lt": (day + timedelta(days=1)).isoformat()}}
     rows = await db.snapshots.find(query, PROJECTION).sort("ts", 1).to_list(MAX_DAY_ROWS)
+    return _day_values(day, rows)
+
+
+def _day_values(day, rows):
     summary = _summarize_energy_rows(rows)
     if not summary["measurement_available"]:
         return None
@@ -41,6 +46,33 @@ async def summarize_day(db, day: date) -> Optional[Dict[str, Any]]:
         "import_kwh": round(summary["grid_import_kwh"], 3),
         "export_kwh": round(summary["grid_export_kwh"], 3),
     }
+
+
+async def berlin_days(db, cfg, limit: int) -> List[Dict[str, Any]]:
+    """Local chart archive. UTC aggregates cannot reconstruct Berlin midnights."""
+    today = local_today()
+    first = today - timedelta(days=limit - 1)
+    safe = safe_first_day(cfg, first)
+    query = {"_id": {"$gte": first.isoformat(), "$lt": today.isoformat()}}
+    saved = {d["_id"]: d async for d in db.energy_days_berlin.find(query)}
+    counts = await samples_per_day(db, safe, today, PROJECTION)
+    for day, (count, revision) in sorted(counts.items()):
+        key = day.isoformat()
+        cached = saved.get(key, {})
+        if day < safe or count < cached.get("samples", 0) or cached.get("revision") == revision:
+            continue
+        rows = await load_day_rows(db, day, fields=tuple(k for k in PROJECTION if k != "_id"))
+        values = _day_values(day, rows)
+        if values:
+            saved[key] = values
+            if day < today:
+                await db.energy_days_berlin.update_one(
+                    {"_id": key}, {"$set": {**values, "samples": len(rows), "revision": revision}}, upsert=True
+                )
+        elif cached.get("revision") and len(rows) == count:
+            await db.energy_days_berlin.delete_one({"_id": key, "revision": cached["revision"]})
+            saved.pop(key, None)
+    return [saved[key] for key in sorted(saved)]
 
 
 async def ensure_days(db, first: date, last: date) -> int:

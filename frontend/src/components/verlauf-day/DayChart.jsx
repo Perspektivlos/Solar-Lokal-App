@@ -36,14 +36,14 @@ export function DayEmpty({ loading, height = 320 }) {
   );
 }
 
-export default function DayChart({ rows, series, compare, height = 320, soc = false, testid }) {
+export default function DayChart({ rows, series, compare, height = 320, soc = false, testid, range }) {
   const mobile = useIsMobile();
   return (
     <div style={{ height }} data-testid={testid}>
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={rows} margin={{ top: 8, right: soc || mobile ? 4 : 12, left: 0, bottom: 0 }}>
           <CartesianGrid stroke={GRID_STROKE} vertical={false} />
-          <XAxis type="number" dataKey="tod" domain={[0, 1440]} ticks={mobile ? MOBILE_TICKS : TOD_TICKS} tickFormatter={todLabel} tick={TICK} axisLine={false} tickLine={false} />
+          <XAxis type="number" dataKey="tod" domain={range || [0, 1440]} ticks={range ? [range[0], Math.floor((range[0]+range[1])/2), range[1]] : mobile ? MOBILE_TICKS : TOD_TICKS} tickFormatter={v => v === 1440 ? "24:00" : todLabel(v)} tick={TICK} axisLine={false} tickLine={false} />
           <YAxis yAxisId="w" tick={TICK} axisLine={false} tickLine={false} width={mobile ? 36 : 64}
             tickFormatter={(v) => (mobile ? compactW(v) : `${formatNum(v, 0)}\u00a0W`)} />
           {soc && <YAxis yAxisId="soc" orientation="right" domain={[0, 100]} tick={TICK} axisLine={false} tickLine={false} width={mobile ? 32 : 44} tickFormatter={(v) => `${v}${mobile ? "" : "\u00a0"}%`} />}

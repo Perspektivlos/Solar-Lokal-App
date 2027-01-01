@@ -1,3 +1,4 @@
+import { SystemCheck } from "../components/Assist";
 import { useCallback, useEffect, useState } from "react";
 import { api, getAlarms, getSmartShuntPhase2Live, getSmartShuntPreview } from "../lib/api";
 import IntroCard from "../components/IntroCard";
@@ -154,6 +155,7 @@ export default function Diagnose() {
 
       {/* Live-Statusbanner */}
       <StatusBanner alarms={alarms} />
+      <SystemCheck alarms={alarms} />
 
       {phase2Error && <div role="alert" className="glass border-l-[3px] border-l-red-400 p-4 text-sm text-red-200" data-testid="diagnose-phase2-error">{phase2Error}</div>}
       {phase1Error && <div role="alert" className="glass border-l-[3px] border-l-amber-400 p-4 text-sm text-amber-200" data-testid="diagnose-phase1-error">{phase1Error}</div>}

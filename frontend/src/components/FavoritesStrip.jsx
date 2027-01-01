@@ -2,20 +2,21 @@
  * Dashboard. Unterstützt ganze Geräte (shelly/ahoy/trucki/victron) sowie einzelne
  * MPPT-Strings (mppt:<index>) und Shelly-Phasen (phase:<L1|L2|L3>).
  * Reihenfolge per Drag & Drop umsortierbar (nativ, persistiert über onReorder). */
+import { measuredPower } from "../lib/measuredPower";
 import { useState } from "react";
 import { Cable, Sun, BatteryCharging, Zap, Star, GripVertical } from "lucide-react";
 import { COLOR, formatNum } from "./solar-ui";
 
 // Liefert Anzeige-Metadaten + aktuellen KPI-Wert für einen Favoriten-Schlüssel,
 // oder null wenn gerade keine Daten vorliegen.
-function favItem(key, live) {
+export function favItem(key, live) {
   const { shelly, ahoy, smartshunt, victron, summary } = live || {};
   if (key === "shelly") {
-    const p = shelly?.total_power ?? 0;
-    return { label: "Shelly · Netz", icon: Cable, color: p >= 0 ? COLOR.grid_imp : COLOR.grid_exp, value: formatNum(Math.abs(p), 0), unit: "W", sub: p >= 0 ? "Netzbezug" : "Einspeisung" };
+    const p = measuredPower(shelly);
+    return { label: "Shelly · Netz", icon: Cable, color: p >= 0 ? COLOR.grid_imp : COLOR.grid_exp, value: p == null ? "–" : formatNum(Math.abs(p), 0), unit: "W", sub: p == null ? "Keine Daten" : p >= 0 ? "Netzbezug" : "Einspeisung" };
   }
   if (key === "ahoy") {
-    return { label: "Hoymiles · AC", icon: Zap, color: COLOR.pv, value: formatNum(ahoy?.total_power, 0), unit: "W", sub: `Limit ${formatNum(ahoy?.limit_percent, 0)} %` };
+    return { label: "Hoymiles · AC", icon: Zap, color: COLOR.pv, value: formatNum(measuredPower(ahoy), 0), unit: "W", sub: `Limit ${formatNum(ahoy?.limit_percent, 0)} %` };
   }
   if (key === "trucki") {
     const bp = summary?.battery_power;
@@ -24,7 +25,7 @@ function favItem(key, live) {
   }
   if (key === "victron") {
     const mppts = victron?.mppts || [];
-    const pv = mppts.reduce((a, m) => a + (m.pv_power || 0), 0);
+    const pv = measuredPower(victron);
     const yld = mppts.reduce((a, m) => a + (m.yield_today || 0), 0);
     return { label: "Victron · PV", icon: Sun, color: COLOR.victron, value: formatNum(pv, 0), unit: "W", sub: `Ertrag ${formatNum(yld, 2)} kWh` };
   }
@@ -32,14 +33,14 @@ function favItem(key, live) {
     const ph = key.slice(6);
     const p = (shelly?.phases || []).find((x) => x.phase === ph);
     if (!p) return null;
-    const pw = p.power ?? 0;
-    return { label: `Shelly · ${ph}`, icon: Cable, color: pw >= 0 ? COLOR.grid_imp : COLOR.grid_exp, value: formatNum(Math.abs(pw), 0), unit: "W", sub: pw >= 0 ? "Bezug" : "Einspeisung" };
+    const pw = measuredPower(shelly, p.power ?? null);
+    return { label: `Shelly · ${ph}`, icon: Cable, color: pw >= 0 ? COLOR.grid_imp : COLOR.grid_exp, value: pw == null ? "–" : formatNum(Math.abs(pw), 0), unit: "W", sub: pw == null ? "Keine Daten" : pw >= 0 ? "Bezug" : "Einspeisung" };
   }
   if (key.startsWith("mppt:")) {
     const idx = Number(key.slice(5));
     const m = (victron?.mppts || [])[idx];
     if (!m) return null;
-    return { label: m.name || `MPPT #${idx + 1}`, icon: Sun, color: COLOR.pv_dc || "#F59E0B", value: formatNum(m.pv_power, 0), unit: "W", sub: `Ertrag ${formatNum(m.yield_today, 2)} kWh` };
+    return { label: m.name || `MPPT #${idx + 1}`, icon: Sun, color: COLOR.pv_dc || "#F59E0B", value: formatNum(measuredPower(victron, m.pv_power ?? null), 0), unit: "W", sub: `Ertrag ${formatNum(m.yield_today, 2)} kWh` };
   }
   return null;
 }

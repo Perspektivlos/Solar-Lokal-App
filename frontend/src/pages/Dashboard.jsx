@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { getLive, getToday, getHistory, getConfig, putConfig } from "../lib/api";
+import { measuredPower } from "../lib/measuredPower";
+import { Link } from "react-router-dom";
 import EnergyFlow from "../components/EnergyFlow";
 import IntroCard from "../components/IntroCard";
 import PhaseBalance from "../components/PhaseBalance";
@@ -25,7 +27,7 @@ const INTRO_SECTIONS = [
   },
   {
     label: "Aktualisierung",
-    body: "Frontend pollt /api/live + /api/today alle 3 Sekunden. Die Sparkline-Trendlinien (Batterie, Netz, Haus) zeigen ein gleitendes 15-Minuten-Fenster (beim Laden aus der History vorbefüllt). Tageswerte aus Trapez-Integration seit Mitternacht (UTC).",
+    body: "Frontend pollt /api/live + /api/today alle 3 Sekunden. Die Sparkline-Trendlinien (Batterie, Netz, Haus) zeigen ein gleitendes 15-Minuten-Fenster (beim Laden aus der History vorbefüllt). Tageswerte aus Trapez-Integration seit Mitternacht (Europe/Berlin).",
   },
   {
     label: "Layout-Gruppen",
@@ -183,7 +185,8 @@ export default function Dashboard() {
   const phases = shelly?.phases || [];
   const maxPh = phases.reduce((a, p) => (Math.abs(p.power || 0) > Math.abs(a?.power || 0) ? p : a), phases[0]);
   const hoymilesPeak = Number(ahoy?.max_power_w) > 0 ? Number(ahoy.max_power_w) : HOYMILES_NOMINAL_W;
-  const hoymilesUtil = utilizationPercent(ahoy?.total_power, hoymilesPeak);
+  const gridW = measuredPower(shelly);
+  const hoymilesUtil = utilizationPercent(measuredPower(ahoy), hoymilesPeak);
 
   const batteryDetails = [
     { label: "Zweck & Funktion", body: `SmartShunt misst den LiFePO4-Speicher DC-seitig. Aktuell ${batteryKind === "LADEN" ? "lädt" : batteryKind === "ENTLADEN" ? "entlädt" : "im Leerlauf"} er mit ${formatNum(summary.battery_power == null ? null : Math.abs(summary.battery_power), 0)} W bei ${formatNum(smartshunt?.soc_pct, 0)} % SoC.` },
@@ -202,7 +205,7 @@ export default function Dashboard() {
     { label: "Mögliche Fehler", body: "Kein Update → VenusOS-MQTT prüfen. ‚FALLBACK'-Badge → HTTP-Erreichbarkeit des GX-Geräts prüfen." },
   ];
   const pvGridDetails = [
-    { label: "Zweck & Funktion", body: `Hoymiles HM1500 Mikro-Wechselrichter via Ahoy DTU. Aktuell ${formatNum(ahoy?.total_power, 0)} W AC über ${ahoy?.channels?.length || 0} Kanäle bei Limit ${formatNum(ahoy?.limit_percent, 0)} %. Netz: ${summary.grid_power >= 0 ? "Bezug" : "Einspeisung"} ${formatNum(Math.abs(summary.grid_power), 0)} W, Hausverbrauch ${formatNum(summary.house_power, 0)} W.` },
+    { label: "Zweck & Funktion", body: `Hoymiles HM1500 Mikro-Wechselrichter via Ahoy DTU. Aktuell ${formatNum(measuredPower(ahoy), 0)} W AC über ${ahoy?.channels?.length || 0} Kanäle bei Limit ${formatNum(ahoy?.limit_percent, 0)} %. Netz: ${gridW == null ? "–" : gridW >= 0 ? "Bezug" : "Einspeisung"} ${formatNum(gridW == null ? null : Math.abs(gridW), 0)} W, Hausverbrauch ${formatNum(summary.house_power, 0)} W.` },
     { label: "Datenquellen", body: `Quelle aktuell: ${srcLabel(ahoy)}. MQTT bevorzugt, sonst HTTP /api; Netzwerte stammen vom Shelly.${demo_mode ? " Demo-Modus: simulierte Werte." : ""}` },
     { label: "Aktualisierung", body: demo_mode ? "Live alle 3 s. Demo-YDay-Werte sind deterministische, kumulative Tageszähler und fallen innerhalb eines Tages nicht. Die Dashboard-Kennzahl wird separat aus dem Messverlauf integriert." : "Live alle 3 s; Tageserträge je Kanal (YDay) seit Mitternacht kumuliert. Die Dashboard-Kennzahl wird unabhängig davon aus dem Messverlauf integriert." },
     { label: "Layout-Gruppen", body: "Hoymiles-Kanaltabelle (P/U/I/YDay + Limit) · Einspeisung & Hausverbrauch." },
@@ -210,7 +213,7 @@ export default function Dashboard() {
     { label: "Mögliche Fehler", body: "Kanäle 0 W trotz Sonne → Ahoy-DTU/Wechselrichter prüfen. ‚FALLBACK' → Ahoy-IP prüfen." },
   ];
   const shellyDetails = [
-    { label: "Zweck & Funktion", body: `Shelly Pro 3EM misst alle 3 Phasen am Netzübergang. Σ aktuell ${formatNum(Math.abs(shelly?.total_power), 0)} W ${shelly?.total_power >= 0 ? "Bezug" : "Einspeisung"}${maxPh?.phase ? `, höchste Last auf Phase ${maxPh.phase}` : ""}.` },
+    { label: "Zweck & Funktion", body: `Shelly Pro 3EM misst alle 3 Phasen am Netzübergang. Σ aktuell ${formatNum(gridW == null ? null : Math.abs(gridW), 0)} W ${gridW == null ? "" : gridW >= 0 ? "Bezug" : "Einspeisung"}${maxPh?.phase ? `, höchste Last auf Phase ${maxPh.phase}` : ""}.` },
     { label: "Datenquellen", body: `Quelle aktuell: ${srcLabel(shelly)}. MQTT bevorzugt, sonst HTTP /rpc (EM.GetStatus).${demo_mode ? " Demo-Modus: simulierte Werte." : ""}` },
     { label: "Aktualisierung", body: "Live alle 3 s; positive Werte = Netzbezug, negative = Einspeisung." },
     { label: "Layout-Gruppen", body: "Phasen L1/L2/L3 (U/I/PF) + Σ Total · Phasen-Schieflast (Spread & Unbalance)." },
@@ -241,6 +244,7 @@ export default function Dashboard() {
           </div>
         </div>
         <div className="ml-auto flex items-center justify-end gap-3 flex-wrap" data-testid="dashboard-header-right">
+          <Link to="/wanddisplay" className="rounded-lg border border-cyan-300/30 px-3 py-2 text-sm text-cyan-200 hover:bg-cyan-300/10">Wanddisplay</Link>
           {demo_mode && (
             <div className="border border-yellow-400/40 bg-yellow-400/10 text-yellow-300 px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.2em] rounded" data-testid="demo-banner">
               ⚠ Demo-Modus aktiv<span className="hidden sm:inline"> · Werte werden simuliert</span>
@@ -262,13 +266,13 @@ export default function Dashboard() {
       {/* ÜBERSICHT · Geräte-Karten + Energiefluss + Kennzahlen */}
       <div data-testid="row-overview" className="space-y-8">
         <DeviceCards live={live} today={today} display={display} />
-        <EnergyFlow phase2 summary={summary} smartshunt={smartshunt} trucki={trucki} devices={devices} shelly={shelly} ahoy={ahoy} victron={victron} timestamp={timestamp} sun={sun} />
+        <EnergyFlow phase2 demo={demo_mode} summary={summary} smartshunt={smartshunt} trucki={trucki} devices={devices} shelly={shelly} ahoy={ahoy} victron={victron} timestamp={timestamp} sun={sun} />
         <FlowSummary live={live} today={today} usableKwh={display?.usable_kwh} />
       </div>
 
       {/* SEKTION · BATTERIE */}
       <div className="space-y-4">
-        <SectionHeader label="Batterie · SmartShunt DC / SUN AC" color={COLOR.battery} icon={BatteryCharging} details={batteryDetails} alarms={alarmsFor("smartshunt")} testid="section-battery" pinned={favorites.includes("trucki")} onPin={() => toggleFavorite("trucki")} />
+        <SectionHeader label="Batterie · SmartShunt DC / SUN AC" color={COLOR.battery} icon={BatteryCharging} details={batteryDetails} alarms={[...alarmsFor("smartshunt"), ...alarmsFor("trucki")]} testid="section-battery" pinned={favorites.includes("trucki")} onPin={() => toggleFavorite("trucki")} />
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6" data-testid="battery-row">
           <div className="lg:col-span-5">
             <TruckiCard trucki={trucki} acOnly />
@@ -327,7 +331,7 @@ export default function Dashboard() {
               <div className="grid grid-cols-1 lg:grid-cols-4 gap-4">
                 <div className="lg:col-span-1 grid grid-cols-1 gap-3">
                   <div className="grid grid-cols-2 gap-3 lg:grid-cols-1" data-testid="ahoy-power-percent">
-                    <div data-testid="ahoy-power"><MetricBig label="Total AC" value={formatNum(ahoy.total_power, 0)} unit="W" color="text-yellow-300 neon-text-yellow" size="sm" /></div>
+                    <div data-testid="ahoy-power"><MetricBig label="Total AC" value={formatNum(measuredPower(ahoy), 0)} unit="W" color="text-yellow-300 neon-text-yellow" size="sm" /></div>
                     <div data-testid="ahoy-percent"><MetricBig label="Auslastung" value={hoymilesUtil == null ? "–" : formatNum(hoymilesUtil, 0)} unit={hoymilesUtil == null ? "" : "%"} color="text-white" size="sm" /></div>
                   </div>
                   <div className="font-mono text-[10px] text-white/45" data-testid="ahoy-peak">Nennleistung {formatNum(hoymilesPeak, 0)} W</div>
@@ -411,13 +415,13 @@ export default function Dashboard() {
                   <div className="font-sans text-[11px] font-semibold uppercase tracking-[0.16em] text-white/70">Σ Total</div>
                   <div className="flex items-baseline justify-between gap-3 mt-1.5">
                     <div className={`font-mono text-2xl font-semibold tracking-tight ${shelly.total_power >= 0 ? "text-red-300 neon-text-red" : "text-emerald-300 neon-text-green"}`} data-testid="shelly-total-power">
-                      <span className="opacity-70">{shelly.total_power >= 0 ? "+" : "−"}</span>{formatNum(Math.abs(shelly.total_power), 1)}
+                      <span className="opacity-70">{gridW == null ? "" : gridW >= 0 ? "+" : "−"}</span>{formatNum(gridW == null ? null : Math.abs(gridW), 1)}
                       <span className="text-sm ml-1 text-white/45 font-normal">W</span>
                     </div>
                     <div className="font-mono text-2xl font-semibold tracking-tight text-white" data-testid="shelly-total-percent">–</div>
                   </div>
                   <div className="font-mono text-[10px] text-white/55 mt-3">
-                    {shelly.total_power >= 0 ? "Bezug aus dem Netz" : "Einspeisung ins Netz"}
+                    {gridW == null ? "Keine Daten" : gridW >= 0 ? "Bezug aus dem Netz" : "Einspeisung ins Netz"}
                   </div>
                   <div className="font-mono text-[9px] text-white/35 mt-1" data-testid="shelly-total-peak">Nennleistung – · Bezugsanteil nicht verfügbar</div>
                 </div>

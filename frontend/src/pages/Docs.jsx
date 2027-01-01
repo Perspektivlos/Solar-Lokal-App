@@ -3,7 +3,8 @@
  * Verschieben per Ziehen) und wird lokal (Backend) dauerhaft gespeichert.
  * Anleitung spiegelt aktuelle Werte (Kapazität, Labels, Modus, erkannte Geräte). */
 import { useEffect, useRef, useState } from "react";
-import { Link, useOutletContext } from "react-router-dom";
+import { Link, useLocation, useOutletContext } from "react-router-dom";
+import Handbook from "../components/Handbook";
 import { ArrowLeft, Map, BookOpen, ChevronDown, Monitor, Cpu, Workflow, Server, CircleCheck, Clock, CircleDashed, Plus, Trash2, GripVertical, Pencil, Sparkles, FileText, FlaskConical, Bell, Database, Gauge } from "lucide-react";
 import { getConfig, getDeviceInfo, getRoadmap, putRoadmap } from "../lib/api";
 import { APP_NAME, APP_VERSION, APP_LAST_UPDATED, ROADMAP as FALLBACK_ROADMAP, ROADMAP_GROUPS } from "../lib/appmeta";
@@ -249,13 +250,27 @@ function GuideView({ config, devInfo, allOpen }) {
 
 export default function Docs() {
   const outlet = useOutletContext();
-  const [tab, setTab] = useState("roadmap");
+  const {hash} = useLocation();
+  const [tab, setTab] = useState(hash.startsWith("#pass-") ? "guide" : "roadmap");
   const [config, setConfig] = useState(null);
   const [devInfo, setDevInfo] = useState(null);
   const [items, setItems] = useState(FALLBACK_ROADMAP);
   const [editing, setEditing] = useState(false);
   const [printing, setPrinting] = useState(false);
   const saveTimer = useRef(null);
+  useEffect(() => {
+    if (hash.startsWith("#pass-")) setTab("guide");
+  }, [hash]);
+  useEffect(() => {
+    const before = () => setPrinting(true);
+    const after = () => setPrinting(false);
+    window.addEventListener("beforeprint", before);
+    window.addEventListener("afterprint", after);
+    return () => {
+      window.removeEventListener("beforeprint", before);
+      window.removeEventListener("afterprint", after);
+    };
+  }, []);
 
   useEffect(() => {
     try { localStorage.setItem("solar.seenVersion", APP_VERSION); } catch { /* ignore */ }
@@ -324,7 +339,7 @@ export default function Docs() {
         </div>
       </div>
 
-      {(printing || tab === "roadmap") && (
+      {!printing && tab === "roadmap" && (
         <>
           <h2 className={printTitle}>Roadmap</h2>
           <div className="flex items-center justify-between gap-3 mb-4 print:hidden">
@@ -341,8 +356,21 @@ export default function Docs() {
       )}
       {(printing || tab === "guide") && (
         <>
-          <h2 className={printTitle} style={{ breakBefore: "page" }}>Anleitung</h2>
-          <GuideView config={config} devInfo={devInfo} allOpen={printing} />
+          <h2 className={printTitle}>Anleitung</h2>
+          <section className="glass p-5 space-y-3 mb-5 text-sm">
+            <h3 className="text-lg font-semibold">Schnellstart · Vom Messwert zur Entscheidung</h3>
+            <p>Öffne die <Link className="underline" to="/geraete">Gerätepässe</Link>, prüfe die Zuordnung und danach in der <Link className="underline" to="/diagnose">Diagnose</Link> den Broker und das Messalter.</p>
+            <ul className="list-disc pl-5 space-y-1">
+              <li>PV fehlt · Tagsüber Hoymiles über Ahoy und beide MPPT-Instanzen über Venus OS getrennt prüfen. Nachts kann der Wechselrichter ruhen.</li>
+              <li>Netz fehlt · Shelly und die drei Phasen prüfen. Ohne Netzwert bleibt die Berechnung gesperrt.</li>
+              <li>Batterie fehlt · SmartShunt, MQTT-Instanz und letzten Empfang prüfen. Der SUN-Sollwert ersetzt keine Batteriemessung.</li>
+            </ul>
+            <p>Beispiel mit gültigen Grenzen und inaktivem ZEPC · 300 W AC-Ist plus 120 W Netzbezug minus 20 W Netzziel ergeben 400 W. Unter <Link className="underline" to="/steuerung">Steuerung</Link> kannst du die Regel prüfen. Reserve begrenzt die Entladung, Wartung sperrt Vorschläge. Eine KI-Antwort erteilt keine Freigabe.</p>
+            <p>Auf dem separaten Heimnetzrechner Ollama mit einem lokalen Modell installieren und den Zugriff auf das Solar-Backend beschränken. Unter <Link className="underline" to="/integrationen">Integrationen → Lokale KI · Ollama</Link> private IPv4-Adresse, Port und installierten Modellnamen speichern und einschalten. Bei Ausfall bleiben Regel und Einzelprüfung verfügbar. Ausschalten trennt nur die Solar-App.</p>
+            <p>Rücknahme · Rückmeldung aktualisieren und zurückgelesenes Limit prüfen. Unter Rücknahme den vorherigen Wert vergleichen und separat bestätigen. Bei unbekannter Wirkung keine Wiederholung auslösen.</p>
+          </section>
+          <Handbook config={config}/>
+          <GuideView config={printing ? {demo_mode:config?.demo_mode} : config} devInfo={printing ? null : devInfo} allOpen={printing} />
         </>
       )}
     </div>

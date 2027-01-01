@@ -146,7 +146,7 @@ export default function DayBalance({ today, yesterday }) {
         <BalanceCard color={CH.battery.color} icon={BatteryCharging} title="SmartShunt Speicherumsatz" badge="DC · Instanz 290" value={dcDischarge} previous={previous.dcDischarge} unit="kWh entl." testid="vp-bal-battery"
           rows={[{ label: "DC-Ladung:", value: kwh(dcCharge), raw: dcCharge, previous: previous.dcCharge }, { label: "DC-Entladung:", value: kwh(dcDischarge), raw: dcDischarge, previous: previous.dcDischarge }, { label: "SUN-Ausgang AC:", value: kwh(acOutput), raw: acOutput, previous: previous.acOutput, color: "#A78BFA" }]} />
         <BalanceCard color={CH.grid.color} icon={Activity} title="Netzübertritt (Shelly)" badge="Saldierend" value={imp} previous={previous.imp} unit="kWh Bezug" testid="vp-bal-grid"
-          rows={[{ label: "Netzbezug Heute:", value: `+${kwh(imp)}`, raw: imp, previous: previous.imp, color: CH.grid.color }, { label: "Netzeinspeisung:", value: `−${kwh(exp)}`, raw: exp, previous: previous.exp, color: EXPORT_COLOR }, { label: "Netto-Netzsaldo:", value: `${net >= 0 ? "+" : "−"}${kwh(Math.abs(net))}`, raw: net, previous: previous.net }]} />
+          rows={[{ label: "Netzbezug Heute:", value: imp == null ? "–" : `+${kwh(imp)}`, raw: imp, previous: previous.imp, color: CH.grid.color }, { label: "Netzeinspeisung:", value: exp == null ? "–" : `−${kwh(exp)}`, raw: exp, previous: previous.exp, color: EXPORT_COLOR }, { label: "Netto-Netzsaldo:", value: net == null ? "–" : `${net >= 0 ? "+" : "−"}${kwh(Math.abs(net))}`, raw: net, previous: previous.net }]} />
       </div>
 
       <div className="mt-4 grid grid-cols-1 lg:grid-cols-2 gap-4">

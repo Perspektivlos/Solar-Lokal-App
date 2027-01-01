@@ -85,6 +85,26 @@ async def load_day_rows(db, day: date, live_only: bool = False, fields: Optional
     return await cursor.to_list(MAX_DAY_ROWS)
 
 
+async def samples_per_day(db, first: date, last: date, fields=("pv_power",)) -> Dict[date, tuple[int, str]]:
+    """Messpunkte je Ortstag mit einer Abfrage: Gruppen je UTC-Stunde, Berlin-Versatz ist immer ganzstündig."""
+    start, _ = local_day_bounds(first)
+    _, end = local_day_bounds(last)
+    # Include the timestamp so moving a reading also invalidates the integral.
+    # Decimal sums preserve all 64 bits, independent of MongoDB scan order.
+    content = {field: "$" + field for field in ("ts", *fields) if field != "_id"}
+    pipeline = [
+        {"$match": {"ts": {"$gte": start.isoformat(), "$lt": end.isoformat()}}},
+        {"$group": {"_id": {"$substrBytes": ["$ts", 0, 13]}, "n": {"$sum": 1},
+                    "revision": {"$sum": {"$toDecimal": {"$toHashedIndexKey": content}}}}},
+    ]
+    totals = {}
+    async for group in db.snapshots.aggregate(pipeline):
+        day = datetime.fromisoformat(f"{group['_id']}:00:00+00:00").astimezone(LOCAL_TZ).date()
+        count, revision = totals.get(day, (0, 0))
+        totals[day] = count + group["n"], revision + int(group["revision"].to_decimal())
+    return {day: (n, str(rev)) for day, (n, rev) in totals.items()}
+
+
 def best_days_by_month(days: List[Dict[str, Any]]) -> Dict[str, Dict[str, Any]]:
     """Ertragsstärkster Tag je Monat (höchster PV-Ertrag > 0; bei Gleichstand der frühere Tag)."""
     best: Dict[str, Dict[str, Any]] = {}

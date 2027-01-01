@@ -57,7 +57,7 @@ export default function BalanceHistoryBars() {
     <div className="mt-5 pt-5 border-t border-white/[0.06] overflow-hidden" data-testid="vp-balance-history-bars">
       <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
         <div className="flex items-center gap-2 text-[12.5px] font-semibold text-white">
-          <BarChart2 size={15} className="text-amber-300" /> Tageswerte · letzte 14 Tage
+          <BarChart2 size={15} className="text-amber-300" /> Tageswerte · letzte 14 Tage (Europe/Berlin)
         </div>
         <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-white/45" data-testid="vp-balance-history-unit">kWh pro Tag</span>
       </div>
